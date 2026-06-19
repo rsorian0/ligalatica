@@ -4135,6 +4135,27 @@ export default function App() {
   // Bug20: persist user (incluindo avatarId) no localStorage
   useEffect(()=>{try{if(user)localStorage.setItem('ligalatica_user',JSON.stringify(user));else localStorage.removeItem('ligalatica_user');}catch{}},[user]);
 
+  // ── Listener de mensagens do Service Worker (push → sininho) ────────────
+  useEffect(()=>{
+    if(!('serviceWorker' in navigator)) return;
+    const handler=(event)=>{
+      if(event.data?.type!=='PUSH_NOTIFICATION') return;
+      const {notifType='push',title,body,url}=event.data;
+      addNotification({
+        for:    user?.email||'',
+        type:   notifType,
+        message: body||title,
+        campTitle: title,
+        read:   false,
+        createdAt: new Date().toLocaleDateString('pt-BR'),
+        url,
+      });
+      showToast(body||title,'info');
+    };
+    navigator.serviceWorker.addEventListener('message',handler);
+    return ()=>navigator.serviceWorker.removeEventListener('message',handler);
+  },[user]); // eslint-disable-line
+
   // ── Supabase Auth: sessão existente + listener ───────────────────────────
   useEffect(()=>{
     if(!hasSb) return;
@@ -4460,7 +4481,7 @@ export default function App() {
           });
           // Push para o convidado (se já tiver conta e subscrição)
           getUserIdByEmail(email).then(uid=>{
-            if(uid) sendPush(uid,`Convite para "${camp.title}"`,`${user.name||user.email} convidou você para jogar!`,`/?invite=${token}`);
+            if(uid) sendPush(uid,`Convite para "${camp.title}"`,`${user.name||user.email} convidou você para jogar!`,`/?invite=${token}`,'convite');
           });
           showToast("Convite enviado por e-mail!","info");
         } else {
@@ -4509,7 +4530,7 @@ export default function App() {
     // notificar mestre (in-app + push)
     if(target.ownerEmail) addNotification({for:target.ownerEmail,type:"convite_aceito",campId:target.id,campTitle:target.title,message:`${user?.name||user?.email} aceitou o convite para a mesa "${target.title}" e vai criar sua ficha!`});
     getUserIdByEmail(target.ownerEmail).then(uid=>{
-      if(uid) sendPush(uid,`Convite aceito — ${target.title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/');
+      if(uid) sendPush(uid,`Convite aceito — ${target.title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
     });
     // entrar na mesa como jogador
     setCamp(prev=>camps.find(c=>c.id===notif.campId)||target);setChar(null);setNotifPanel(false);goTo("mesa");
@@ -4693,7 +4714,7 @@ export default function App() {
             const xpGanho=data.xp[p.char]??0;
             addNotification({for:p.email,type:"ep_registrado",campId:c.id,campTitle:c.title,message:`"${title}" foi registrado! Você ganhou ${xpGanho} XP na mesa "${c.title}".`});
             getUserIdByEmail(p.email).then(uid=>{
-              if(uid) sendPush(uid,`Sessão registrada — ${c.title}`,`"${title}" foi encerrada! Você ganhou ${xpGanho} XP.`,'/');
+              if(uid) sendPush(uid,`Sessão registrada — ${c.title}`,`"${title}" foi encerrada! Você ganhou ${xpGanho} XP.`,'/','ep_registrado');
             });
           }
         });

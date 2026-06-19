@@ -56,9 +56,14 @@ export async function subscribePush(userId) {
 
 /**
  * Envia push para um usuário (pelo user_id) via Edge Function push-notify.
+ * @param {string} targetUserId
+ * @param {string} title
+ * @param {string} body
+ * @param {string} url
+ * @param {string} type  — tipo da notificação: convite | convite_aceito | ep_registrado | ficha_criada | ficha_aprovada
  * Silencia erros — push nunca deve quebrar o fluxo principal.
  */
-export async function sendPush(targetUserId, title, body, url = '/') {
+export async function sendPush(targetUserId, title, body, url = '/', type = 'push') {
   if (!sb || !targetUserId) return
   try {
     const { data: { session } } = await sb.auth.getSession()
@@ -70,7 +75,7 @@ export async function sendPush(targetUserId, title, body, url = '/') {
         'Content-Type':  'application/json',
         'Authorization': `Bearer ${session.access_token}`,
       },
-      body: JSON.stringify({ user_id: targetUserId, title, body, url }),
+      body: JSON.stringify({ user_id: targetUserId, title, body, url, type }),
     })
   } catch (e) {
     console.warn('[push] falha ao enviar:', e.message)

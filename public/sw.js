@@ -90,16 +90,27 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ── Push (Fase 4 — placeholder) ───────────────────────────────────────────────
+// ── Push ─────────────────────────────────────────────────────────────────────
 self.addEventListener('push', (event) => {
   if (!event.data) return;
-  const { title = 'Ligalatica', body = '', url = '/' } = event.data.json();
+  const { title = 'Ligalatica', body = '', url = '/', type = 'push' } = event.data.json();
+
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: '/logo1.svg',
-      badge: '/logo.svg',
-      data: { url },
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      // App aberto → envia mensagem para o sininho in-app
+      if (clientList.length > 0) {
+        clientList.forEach(client =>
+          client.postMessage({ type: 'PUSH_NOTIFICATION', notifType: type, title, body, url })
+        );
+        return;
+      }
+      // App fechado → notificação nativa do SO
+      return self.registration.showNotification(title, {
+        body,
+        icon: '/logo1.svg',
+        badge: '/logo.svg',
+        data: { url },
+      });
     })
   );
 });
