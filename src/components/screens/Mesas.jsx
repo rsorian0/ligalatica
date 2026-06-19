@@ -1,4 +1,4 @@
-import { C, S } from "../../constants/theme.js";
+import { C, S, BF } from "../../constants/theme.js";
 import { SISTEMA_META } from "../../constants/sistemas.js";
 import { SCENES, CAT_ICON } from "../../constants/scenes.js";
 import { Ico } from "../ui/Ico.jsx";
