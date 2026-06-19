@@ -1,14 +1,18 @@
 // ── Ligalatica Service Worker ─────────────────────────────────────────────────
-// Estratégia: Cache-First para assets estáticos, Network-First para API/auth.
-// Preparado para Web Push (Fase 4) via VAPID.
+// Estratégia:
+//   - Network-First para index.html / navegação SPA (sempre busca versão nova)
+//   - Cache-First para logos (assets imutáveis — mesmo nome entre deploys)
+//   - JS/CSS da Vite: Cache-First (têm hash no nome, são imutáveis por definição)
+//   - Network-Only para Supabase (auth, API, storage)
+//
+// ⚠️ Incrementar CACHE_VERSION a cada deploy para forçar invalidação do cache antigo.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'ligalatica-v1';
+const CACHE_VERSION = 3; // ← incrementar a cada deploy
+const CACHE_NAME = `ligalatica-v${CACHE_VERSION}`;
 
-// Assets para pré-cachear na instalação
+// Assets imutáveis para pré-cachear (logos — nome fixo entre deploys)
 const PRECACHE = [
-  '/',
-  '/index.html',
   '/logo.svg',
   '/logo1.svg',
   '/logo2.svg',
@@ -24,7 +28,7 @@ const NETWORK_ONLY = [
   'supabase.co',     // qualquer chamada ao Supabase
 ];
 
-// ── Install: pré-cacheia assets críticos ─────────────────────────────────────
+// ── Install: pré-cacheia assets imutáveis ────────────────────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -33,7 +37,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// ── Activate: limpa caches antigos ───────────────────────────────────────────
+// ── Activate: limpa caches de versões anteriores ─────────────────────────────
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -46,46 +50,74 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// ── Fetch: Cache-First para estático, Network-First para API ─────────────────
+// ── Fetch ─────────────────────────────────────────────────────────────────────
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
   // Ignora requisições não-GET
   if (request.method !== 'GET') return;
 
-  // Ignora extensões de browser e chrome-extension
+  // Ignora extensões de browser
   if (!request.url.startsWith('http')) return;
 
   // Network-Only para Supabase e APIs
   const isNetworkOnly = NETWORK_ONLY.some((pattern) =>
     request.url.includes(pattern)
   );
-  if (isNetworkOnly) return; // deixa o browser lidar normalmente
+  if (isNetworkOnly) return;
 
-  // Cache-First para assets estáticos
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
+  const url = new URL(request.url);
 
-      return fetch(request)
+  // ── Network-First para navegação SPA (index.html) ─────────────────────────
+  // Crítico: evita servir index.html desatualizado após novos deploys,
+  // o que causaria carregamento de chunks JS com hashes errados.
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(request)
         .then((response) => {
-          // Cacheia apenas respostas OK de mesma origem
-          if (
-            response.ok &&
-            response.type === 'basic' &&
-            !request.url.includes('vite') // não cacheia HMR
-          ) {
+          if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
           return response;
         })
         .catch(() => {
-          // Offline fallback: retorna index.html para navegação SPA
-          if (request.mode === 'navigate') {
-            return caches.match('/index.html');
+          // Offline: usa cache (melhor que nada)
+          return caches.match('/index.html') || caches.match('/');
+        })
+    );
+    return;
+  }
+
+  // ── Cache-First para assets com hash Vite (imutáveis por definição) ────────
+  // Arquivos como /assets/index-Abc123.js têm hash no nome: nunca mudam.
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
+          return response;
         });
+      })
+    );
+    return;
+  }
+
+  // ── Cache-First para logos e outros assets estáticos ──────────────────────
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      });
     })
   );
 });
