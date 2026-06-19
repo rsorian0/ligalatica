@@ -2287,11 +2287,14 @@ function Login({onLogin}) {
     );
   }
 
-  // ── Modo Supabase: Magic Link ────────────────────────────────────────────
+  // ── Modo Supabase: Email + Senha ─────────────────────────────────────────
+  const [mode,setMode]=useState("login"); // "login" | "signup" | "reset"
   const [email,setEmail]=useState("");
-  const [sent,setSent]=useState(false);
+  const [password,setPassword]=useState("");
+  const [name,setName]=useState("");
   const [loading,setLoading]=useState(false);
   const [err,setErr]=useState("");
+  const [msg,setMsg]=useState("");
 
   const inp={
     display:"block",width:"100%",boxSizing:"border-box",
@@ -2305,53 +2308,88 @@ function Login({onLogin}) {
   };
   const linkBtn={background:"none",border:"none",color:`${C.parch}55`,fontSize:11,cursor:"pointer",padding:0,fontFamily:BF};
 
-  async function handleSend(e){
+  const switchMode=(m)=>{setMode(m);setErr("");setMsg("");};
+
+  async function handleSubmit(e){
     e.preventDefault();
     if(!email.trim()){setErr("Informe seu e-mail.");return;}
-    setLoading(true);setErr("");
-    const {error}=await sb.auth.signInWithOtp({
+    setLoading(true);setErr("");setMsg("");
+
+    if(mode==="reset"){
+      const {error}=await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(),{
+        redirectTo:`${window.location.origin}?reset=1`,
+      });
+      setLoading(false);
+      if(error){setErr(error.message);return;}
+      setMsg("E-mail de recuperação enviado! Verifique sua caixa de entrada.");
+      return;
+    }
+
+    if(mode==="signup"){
+      if(!password||password.length<6){setErr("Senha deve ter pelo menos 6 caracteres.");setLoading(false);return;}
+      const {data,error}=await sb.auth.signUp({
+        email:email.trim().toLowerCase(),
+        password,
+        options:{data:{name:name.trim()||email.split("@")[0]}},
+      });
+      setLoading(false);
+      if(error){setErr(error.message);return;}
+      if(data?.user?.identities?.length===0){setErr("E-mail já cadastrado. Tente fazer login.");return;}
+      setMsg("Conta criada! Verifique seu e-mail para confirmar e depois faça login.");
+      switchMode("login");
+      return;
+    }
+
+    // login
+    if(!password){setErr("Informe sua senha.");setLoading(false);return;}
+    const {data,error}=await sb.auth.signInWithPassword({
       email:email.trim().toLowerCase(),
-      options:{emailRedirectTo:window.location.origin},
+      password,
     });
     setLoading(false);
-    if(error){setErr(error.message);return;}
-    setSent(true);
+    if(error){
+      if(error.message.includes("Invalid login")||error.message.includes("invalid_credentials"))
+        setErr("E-mail ou senha incorretos.");
+      else if(error.message.includes("Email not confirmed"))
+        setErr("Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.");
+      else setErr(error.message);
+      return;
+    }
+    const u=data.user;
+    onLogin({id:u.id,email:u.email,name:u.user_metadata?.name||u.email.split("@")[0]});
   }
 
-  if(sent) return (
-    <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
-      <div style={{marginBottom:20}}><Logo variant={1} size={100}/></div>
-      <div style={card}>
-        <p style={{fontFamily:BF,fontWeight:700,fontSize:18,color:C.gold,marginBottom:8,textAlign:"center"}}>✉️ Verifique seu e-mail</p>
-        <p style={{fontFamily:BF,fontSize:13,color:`${C.parch}90`,lineHeight:1.6,textAlign:"center",marginBottom:20}}>
-          Enviamos um <strong style={{color:C.gold}}>link mágico</strong> para<br/>
-          <span style={{color:C.parch}}>{email}</span>.<br/><br/>
-          Clique nele para entrar — sem senha.
-        </p>
-        <p style={{fontFamily:BF,fontSize:11,color:`${C.parch}40`,textAlign:"center",marginBottom:16,lineHeight:1.5}}>
-          Não encontrou? Cheque a pasta de spam.<br/>O link expira em 1 hora.
-        </p>
-        <button style={linkBtn} onClick={()=>{setSent(false);setEmail("");}}>← Usar outro e-mail</button>
-      </div>
-    </div>
-  );
+  const titles={login:"Entrar no acervo",signup:"Criar conta",reset:"Recuperar senha"};
+  const btnLabels={login:"Entrar ✦",signup:"Criar conta ✦",reset:"Enviar e-mail de recuperação"};
 
   return (
     <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
       <div style={{marginBottom:8}}><Logo variant={2} height={210}/></div>
       <p style={{fontFamily:BF,fontStyle:"italic",color:`${C.parch}50`,fontSize:15,marginBottom:32,textAlign:"center"}}>"Onde campanhas ganham memória."</p>
       <div style={card}>
-        <p style={{fontFamily:BF,fontWeight:700,fontSize:15,color:C.gold,marginBottom:4,textAlign:"center"}}>Entrar no acervo</p>
-        <p style={{fontFamily:BF,fontSize:12,color:`${C.parch}50`,marginBottom:16,textAlign:"center"}}>Sem senha — enviamos um link por e-mail.</p>
-        <form onSubmit={handleSend}>
+        <p style={{fontFamily:BF,fontWeight:700,fontSize:15,color:C.gold,marginBottom:16,textAlign:"center"}}>{titles[mode]}</p>
+        <form onSubmit={handleSubmit}>
+          {mode==="signup"&&<input style={inp} type="text" placeholder="Seu nome" value={name}
+            onChange={e=>{setName(e.target.value);setErr("");}} autoComplete="name" autoFocus/>}
           <input style={inp} type="email" placeholder="seu@email.com" value={email}
-            onChange={e=>{setEmail(e.target.value);setErr("");}} autoComplete="email" autoFocus/>
+            onChange={e=>{setEmail(e.target.value);setErr("");}} autoComplete="email" autoFocus={mode!=="signup"}/>
+          {mode!=="reset"&&<input style={{...inp,marginBottom:4}} type="password" placeholder="Senha"
+            value={password} onChange={e=>{setPassword(e.target.value);setErr("");}} autoComplete={mode==="login"?"current-password":"new-password"}/>}
+          {mode==="login"&&<div style={{textAlign:"right",marginBottom:12}}>
+            <button type="button" style={linkBtn} onClick={()=>switchMode("reset")}>Esqueci a senha</button>
+          </div>}
           {err&&<p style={{color:C.red,fontSize:12,marginBottom:8,lineHeight:1.4}}>{err}</p>}
+          {msg&&<p style={{color:C.emerald,fontSize:12,marginBottom:8,lineHeight:1.4}}>{msg}</p>}
           <button type="submit" disabled={loading}
             style={{...S.btnGold,width:"100%",fontSize:14,padding:"11px 0",marginTop:4,opacity:loading?.6:1}}>
-            {loading?"Enviando…":"Enviar link mágico ✦"}
+            {loading?"Aguarde…":btnLabels[mode]}
           </button>
         </form>
+        <div style={{textAlign:"center",marginTop:16}}>
+          {mode==="login"&&<button style={linkBtn} onClick={()=>switchMode("signup")}>Não tem conta? Criar agora</button>}
+          {mode==="signup"&&<button style={linkBtn} onClick={()=>switchMode("login")}>Já tem conta? Entrar</button>}
+          {mode==="reset"&&<button style={linkBtn} onClick={()=>switchMode("login")}>← Voltar ao login</button>}
+        </div>
       </div>
     </div>
   );
