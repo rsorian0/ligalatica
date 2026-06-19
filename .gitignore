@@ -1,7 +1,12 @@
 node_modules/
 dist/
 .env.local
+.env.test.local
 *.env
 .DS_Store
 vite.config.js.timestamp-*
 supabase/.temp/
+# Playwright
+playwright/.auth/
+playwright-report/
+test-results/

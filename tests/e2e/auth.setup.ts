@@ -1,0 +1,58 @@
+/**
+ * auth.setup.ts
+ *
+ * Gera uma sessão Supabase para os testes E2E usando a service role key.
+ * Salva o storageState em playwright/.auth/user.json para ser reutilizado
+ * por todos os specs sem precisar logar a cada teste.
+ *
+ * Requer as variáveis de ambiente:
+ *   VITE_SUPABASE_URL          — já está em .env.local
+ *   VITE_SUPABASE_ANON_KEY     — já está em .env.local
+ *   SUPABASE_SERVICE_ROLE_KEY  — adicionar em .env.test.local (nunca commitar!)
+ *   TEST_USER_EMAIL            — email do usuário de teste (ex: test@ligalatica.com)
+ */
+import { test as setup, expect } from '@playwright/test'
+import { createClient } from '@supabase/supabase-js'
+import path from 'path'
+
+const AUTH_FILE = path.join(__dirname, '../../playwright/.auth/user.json')
+
+setup('autenticar usuário de teste', async ({ page }) => {
+  const supabaseUrl  = process.env.VITE_SUPABASE_URL!
+  const serviceKey   = process.env.SUPABASE_SERVICE_ROLE_KEY!
+  const testEmail    = process.env.TEST_USER_EMAIL!
+
+  if (!serviceKey || !testEmail) {
+    throw new Error(
+      'Defina SUPABASE_SERVICE_ROLE_KEY e TEST_USER_EMAIL em .env.test.local'
+    )
+  }
+
+  // Cliente admin (service role bypassa RLS)
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  // Gera um magic link para o email de teste
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: 'magiclink',
+    email: testEmail,
+  })
+
+  if (error || !data?.properties?.action_link) {
+    throw new Error(`Falha ao gerar magic link: ${error?.message}`)
+  }
+
+  const magicLink = data.properties.action_link
+
+  // Navega para o magic link → o app vai processar e criar a sessão
+  await page.goto(magicLink)
+
+  // Aguarda a tela de mesas aparecer (indica login bem-sucedido)
+  await expect(page.getByText('Minhas Mesas')).toBeVisible({ timeout: 15_000 })
+
+  // Salva o estado da sessão (cookies + localStorage com tokens Supabase)
+  await page.context().storageState({ path: AUTH_FILE })
+
+  console.log(`✓ Sessão salva para ${testEmail}`)
+})
