@@ -3,7 +3,7 @@
 -- Valida que existe um convite aceito antes de permitir a modificação
 
 create or replace function join_camp_as_player(
-  p_campanha_id uuid,
+  p_campanha_id bigint,
   p_player_name  text
 )
 returns jsonb
@@ -79,4 +79,4 @@ end;
 $$;
 
 -- Garante que qualquer usuário autenticado pode chamar a função
-grant execute on function join_camp_as_player(uuid, text) to authenticated;
+grant execute on function join_camp_as_player(bigint, text) to authenticated;
