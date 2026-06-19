@@ -4569,7 +4569,13 @@ export default function App() {
     syncTimerRef.current=setTimeout(async()=>{
       const userCamps=camps.filter(c=>c.id!==1&&c.id!==2&&c.ownerEmail===user.email);
       for(const camp of userCamps){
-        try{ await upsertCampanha(camp,user.id); }
+        try{
+          const sbId=await upsertCampanha(camp,user.id);
+          // Salva _supabaseId no estado local se ainda não existia
+          if(sbId&&!camp._supabaseId){
+            setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:sbId}:c));
+          }
+        }
         catch(e){ console.warn('[ligalatica] upsert falhou para camp',camp.id,e.message); }
       }
     },3000);

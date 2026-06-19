@@ -54,11 +54,13 @@ export async function fetchCampanhas(ownerId) {
 export async function upsertCampanha(camp, ownerId) {
   if (!sb || SEED_IDS.has(camp.id)) return null
   const row = campToRow(camp, ownerId)
-  const { error } = await sb
+  const { data, error } = await sb
     .from('campanhas')
     .upsert(row, { onConflict: 'local_id,owner_id' })
+    .select('id')
+    .single()
   if (error) throw error
-  return null
+  return data?.id ?? null  // retorna o Supabase ID para popular _supabaseId
 }
 
 /**
