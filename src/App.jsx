@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
 import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
@@ -198,6 +198,32 @@ export default function App() {
       }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
     };
 
+    const syncPendingInvites=async(email)=>{
+      // Detecta convites pendentes no banco para este email.
+      // Crucial para novos usuários que foram convidados antes de se cadastrar.
+      try{
+        const pending=await fetchPendingInvitesByEmail(email);
+        if(!pending.length) return;
+        setNotifications(prev=>{
+          const existingTokens=new Set(prev.filter(n=>n.type==="convite").map(n=>n.url).filter(Boolean));
+          const novas=pending
+            .filter(inv=>!existingTokens.has(inv.token))
+            .map(inv=>({
+              id:Date.now()+Math.random(),
+              read:false,
+              createdAt:new Date().toLocaleDateString('pt-BR'),
+              for:email,
+              type:"convite",
+              campTitle:inv.camp_title,
+              url:inv.token,
+              message:`Você foi convidado para a mesa "${inv.camp_title}". Clique em Aceitar para entrar.`,
+            }));
+          if(!novas.length) return prev;
+          return [...novas,...prev];
+        });
+      }catch(e){ console.warn('[ligalatica] sync convites pendentes falhou:',e.message); }
+    };
+
     const processInviteToken=async(uid)=>{
       const params=new URLSearchParams(window.location.search);
       const token=params.get("invite");
@@ -229,6 +255,7 @@ export default function App() {
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
         syncNotifs(session.user.id, session.user.email);
+        syncPendingInvites(session.user.email);
         processInviteToken(session.user.id);
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
@@ -245,6 +272,7 @@ export default function App() {
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
         syncNotifs(session.user.id, session.user.email);
+        syncPendingInvites(session.user.email);
         processInviteToken(session.user.id);
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
@@ -490,19 +518,22 @@ export default function App() {
         const token=sbCampId
           ?await createInvite(sbCampId,camp.id,camp.title,user.id,email)
           :null;
+        // Notificação in-app: o token fica no campo url para aceite posterior
+        addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,url:token||undefined,message:`${user.name||user.email} te convidou para a mesa "${camp.title}". Abra as notificações para aceitar.`});
         if(token){
+          // Email: apenas aviso, sem link de token — aceite acontece no app
           const {data:{session}}=await sb.auth.getSession();
-          await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-invite`,{
+          fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-invite`,{
             method:"POST",
             headers:{"Content-Type":"application/json","Authorization":`Bearer ${session?.access_token}`},
-            body:JSON.stringify({campanha_id:sbCampId,local_camp_id:camp.id,camp_title:camp.title,invitee_email:email,token}),
-          });
+            body:JSON.stringify({campanha_id:sbCampId,local_camp_id:camp.id,camp_title:camp.title,invitee_email:email,inviter_name:user.name||user.email}),
+          }).catch(e=>console.warn('[ligalatica] email de convite falhou:',e.message));
           getUserIdByEmail(email).then(uid=>{
-            if(uid) sendPush(uid,`Convite para "${camp.title}"`,`${user.name||user.email} convidou você para jogar!`,`/?invite=${token}`,'convite');
+            if(uid) sendPush(uid,`Convite para "${camp.title}"`,`${user.name||user.email} te convidou para jogar!`,'/','convite');
           });
-          showToast("Convite enviado por e-mail!","info");
+          showToast("Convite enviado!","success");
         } else {
-          showToast("Convite salvo. E-mail será enviado após sync.","info");
+          showToast("Convite salvo. Sincronize a campanha para enviar e-mail.","info");
         }
       }catch(e){
         console.warn('[ligalatica] envio de convite falhou:',e.message);
@@ -529,9 +560,51 @@ export default function App() {
     showToast("Ficha aprovada e liberada!");
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
   };
-  const acceptInvite=(notif)=>{
+  const acceptInvite=async(notif)=>{
+    // ── Caminho Supabase: tem token guardado em notif.url ─────────────────────
+    if(hasSb&&notif.url){
+      try{
+        const {invite,camp:row}=await acceptInviteByToken(notif.url);
+        if(!row){showToast("Mesa não encontrada no servidor.","error");return;}
+        const newCamp=normalizeCamps([{
+          id:parseInt(row.local_id,10)||row.id,
+          title:row.title,
+          sistema:row.sistema||"yze",
+          status:row.status||"ativa",
+          _supabaseId:row.id,
+          ...(row.data||{}),
+        }])[0];
+        const newPlayer={name:user?.name||user?.email?.split("@")[0]||"Jogador",char:"",role:"",status:"convidado",email:user?.email,xp:0};
+        setCamps(prev=>{
+          const exists=prev.find(c=>c.id===newCamp.id);
+          if(exists){
+            return prev.map(c=>{
+              if(c.id!==newCamp.id) return c;
+              if((c.players||[]).some(p=>p.email===user?.email)) return c;
+              return {...c,players:[...(c.players||[]),newPlayer]};
+            });
+          }
+          return [...prev,{...newCamp,players:[...(newCamp.players||[]),newPlayer]}];
+        });
+        setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
+        // Notifica mestre
+        if(invite.inviter_id){
+          addNotification({for:null,type:"convite_aceito",campTitle:invite.camp_title,message:`${user?.name||user?.email} aceitou o convite para "${invite.camp_title}" e vai criar sua ficha!`});
+          sendPush(invite.inviter_id,`Convite aceito — ${invite.camp_title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
+        }
+        showToast(`Você entrou em "${invite.camp_title}"!`,"success");
+        const joinedCamp=normalizeCamps([{id:parseInt(row.local_id,10)||row.id,...(row.data||{}),_supabaseId:row.id,title:row.title,sistema:row.sistema||"yze",players:[...(row.data?.players||[]),newPlayer]}])[0];
+        setCamp(joinedCamp);setChar(null);setNotifPanel(false);goTo("mesa");
+        setTimeout(()=>setModal("ficha"),50);
+      }catch(e){
+        console.warn('[ligalatica] aceite de convite falhou:',e.message);
+        showToast("Erro ao aceitar convite: "+e.message,"error");
+      }
+      return;
+    }
+    // ── Caminho local: sem Supabase ou sem token ───────────────────────────────
     const target=camps.find(c=>c.id===notif.campId);
-    if(!target){alert("Mesa não encontrada. Peça ao mestre para reenviar o convite.");return;}
+    if(!target){showToast("Mesa não encontrada. Peça ao mestre para reenviar o convite.","error");return;}
     const alreadyPlayer=(target.players||[]).some(p=>p.email===user?.email);
     setCamps(prev=>prev.map(c=>{
       if(c.id!==notif.campId) return c;
@@ -545,7 +618,7 @@ export default function App() {
     getUserIdByEmail(target.ownerEmail).then(uid=>{
       if(uid) sendPush(uid,`Convite aceito — ${target.title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
     });
-    setCamp(prev=>camps.find(c=>c.id===notif.campId)||target);setChar(null);setNotifPanel(false);goTo("mesa");
+    setCamp(target);setChar(null);setNotifPanel(false);goTo("mesa");
     setTimeout(()=>setModal("ficha"),50);
   };
   const declineInvite=(notif)=>{

@@ -109,7 +109,7 @@ export async function acceptInviteByToken(token) {
     .from('invites')
     .update({ status: 'aceito' })
     .eq('token', token)
-    .select('campanha_id, local_camp_id, camp_title')
+    .select('campanha_id, local_camp_id, camp_title, inviter_id')
     .single()
   if (invErr) throw invErr
 
@@ -122,4 +122,19 @@ export async function acceptInviteByToken(token) {
   if (campErr) throw campErr
 
   return { invite, camp }
+}
+
+/**
+ * Busca convites pendentes pelo email do jogador.
+ * Usado no login para detectar convites de mesas onde o jogador ainda não tinha conta.
+ */
+export async function fetchPendingInvitesByEmail(email) {
+  if (!sb || !email) return []
+  const { data, error } = await sb
+    .from('invites')
+    .select('token, camp_title, campanha_id, local_camp_id, inviter_id')
+    .eq('invitee_email', email)
+    .eq('status', 'pendente')
+  if (error) { console.warn('[invites] erro ao buscar pendentes:', error.message); return [] }
+  return data || []
 }

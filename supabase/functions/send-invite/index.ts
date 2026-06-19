@@ -15,42 +15,21 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
 
   try {
-    const { campanha_id, local_camp_id, camp_title, invitee_email, token } =
+    const { camp_title, invitee_email, inviter_name } =
       await req.json()
 
-    if (!invitee_email || !camp_title || !token) {
+    if (!invitee_email || !camp_title) {
       return new Response(JSON.stringify({ error: "Parâmetros inválidos" }), {
         status: 400, headers: { ...cors, "Content-Type": "application/json" },
       })
     }
 
-    // Identifica o mestre pelo token de auth
-    const authHeader = req.headers.get("Authorization") ?? ""
-    const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {
-      global: { headers: { Authorization: authHeader } },
-    })
-    const { data: { user } } = await sb.auth.getUser()
-    if (!user) {
-      return new Response(JSON.stringify({ error: "Não autorizado" }), {
-        status: 401, headers: { ...cors, "Content-Type": "application/json" },
-      })
-    }
-
-    // Busca nome do mestre
-    const { data: profile } = await sb
-      .from("profiles")
-      .select("name")
-      .eq("id", user.id)
-      .single()
-    const inviterName = profile?.name || user.email?.split("@")[0] || "Um mestre"
-
-    // Monta URL de aceite
-    const joinUrl = `${APP_URL}?invite=${token}`
+    // Usa o nome enviado pelo app (sem precisar buscar no banco)
+    const inviterName = inviter_name || "Um mestre"
 
     // Envia email via Resend
     if (!RESEND_API_KEY) {
       console.warn("[send-invite] RESEND_API_KEY não configurada — email simulado")
-      console.log(`[send-invite] Convite para ${invitee_email}: ${joinUrl}`)
       return new Response(JSON.stringify({ success: true, simulated: true }), {
         status: 200, headers: { ...cors, "Content-Type": "application/json" },
       })
@@ -65,7 +44,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from:    "Ligalatica <no-reply@ligalatica.com.br>",
         to:      [invitee_email],
-        subject: `${inviterName} te convidou para "${camp_title}"`,
+        subject: `${inviterName} te convidou para "${camp_title}" na Ligalatica`,
         html: `
 <!DOCTYPE html>
 <html>
@@ -78,16 +57,25 @@ serve(async (req) => {
     <p style="font-size:16px;color:#e8d8b4;line-height:1.6;margin:0 0 8px;">
       <strong style="color:#d4a84b;">${inviterName}</strong> te convidou para a campanha
     </p>
-    <p style="font-size:22px;font-weight:700;color:#e8d8b4;margin:0 0 28px;">"${camp_title}"</p>
+    <p style="font-size:22px;font-weight:700;color:#e8d8b4;margin:0 0 8px;">"${camp_title}"</p>
 
-    <a href="${joinUrl}"
+    <p style="font-size:14px;color:#e8d8b490;line-height:1.6;margin:0 0 24px;">
+      Para aceitar, siga os passos:
+    </p>
+    <ol style="font-size:14px;color:#e8d8b490;line-height:2;margin:0 0 28px;padding-left:20px;">
+      <li>Acesse <strong style="color:#d4a84b;">ligalatica.com</strong></li>
+      <li>Crie sua conta (ou faça login se já tiver)</li>
+      <li>Clique no <strong style="color:#d4a84b;">sininho 🔔</strong> de notificações</li>
+      <li>Clique em <strong style="color:#d4a84b;">Aceitar</strong> no convite da mesa</li>
+    </ol>
+
+    <a href="${APP_URL}"
        style="display:inline-block;padding:14px 28px;background:#d4a84b;color:#0e0c1a;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:.5px;">
-      Entrar na mesa →
+      Entrar no Ligalatica →
     </a>
 
     <p style="font-size:12px;color:#e8d8b440;margin:28px 0 0;line-height:1.5;">
-      Se você não esperava este convite, pode ignorar este e-mail.<br/>
-      O link é válido para uso único.
+      Se você não esperava este convite, pode ignorar este e-mail.
     </p>
   </div>
 </body>
