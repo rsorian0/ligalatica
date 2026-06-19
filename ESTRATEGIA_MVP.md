@@ -1,23 +1,33 @@
 # Estratégia de Implementação do MVP — Ligalatica
 
-> **Versão:** 1.2 · **Data:** Junho 2026 · **Status:** ✅ Aprovada para execução
+> **Versão:** 1.3 · **Data:** Junho 2026 · **Status:** ✅ Fases 1–3 concluídas · Fase 4 em andamento
 >
 > **Histórico:**
 > - v1.0 — Estratégia inicial: Supabase + Vercel, schema, roadmap, custos, migração
 > - v1.1 — Cache offline (React Query + IndexedDB), Storage RLS, lookup de email, Supabase CLI, Resend SMTP, thumbnails, modularização
 > - v1.2 — Três ambientes (local/staging/prod), cache key conventions, size policy no Storage, `user_id` em convites, onboarding, `pg_stat_statements`, dual-write fallback, Service Worker base, E2E em staging, Política de Privacidade
+> - v1.3 — Status real atualizado: Fases 1–3 totalmente implementadas; Fase 4A (Web Push) concluída; modularização completa (35+ arquivos); Playwright E2E configurado; IA removida do roadmap (não viável no MVP)
 
 ---
 
 ## 1. Resumo Executivo
 
-O Ligalatica possui uma base sólida: ~5 000 linhas de lógica de negócio bem estruturada, dois sistemas de RPG implementados, e um fluxo de UX já validado. O que falta é a **camada de dados compartilhada** — sem ela, cada usuário vive em sua própria bolha de `localStorage` e nenhuma das funcionalidades multiplayer funciona de verdade.
+### Estado atual (Junho 2026)
 
-**Stack recomendada: Supabase + Vercel + React Query.**
+O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase real. Fases 1, 2 e 3 foram concluídas. A arquitetura de componentes foi completamente modularizada. Web Push está operacional.
 
-Supabase entrega autenticação, PostgreSQL com JSONB, armazenamento de arquivos, WebSocket realtime e Row Level Security (RLS) em um único produto. React Query + IndexedDB garante resiliência em redes instáveis. O custo fica em **US$ 0–25/mês** durante os primeiros meses.
+| Fase | Status | Entregou |
+|------|--------|----------|
+| 0 — Estabilização | ✅ Concluída | Bugs críticos corrigidos, UX validada |
+| 1 — Backend mínimo | ✅ Concluída | Auth Magic Link, campanhas/fichas no banco, dual-write |
+| 2 — Multiplayer | ✅ Concluída | Convites por email, notificações realtime, fichas sync |
+| 3 — Arquivos + SW + Testes | ✅ Concluída | Upload S3, Service Worker, Vitest, modularização |
+| 4A — Web Push | ✅ Concluída | VAPID, Edge Function, sininho in-app + notif nativa |
+| 4B — Exportação PDF | 🔜 Próximo | Ficha PDF, diário PDF, exportar campanha |
+| 4C — Polish | 🔜 Pendente | PWA install prompt, landing page, onboarding wizard |
+| 4D — Backup | 🔜 Pendente | pg_dump semanal via cron → S3 |
 
-**Prazo:** 8–10 semanas com dois devs. O frontend não será reescrito — apenas a camada de persistência é substituída.
+**Stack em uso: Supabase + Vercel + React 18 (SPA modular).**
 
 ---
 
@@ -90,7 +100,7 @@ AMBIENTES:
 - **Next.js** — sem SEO crítico; adiciona complexidade sem ganho.
 - **GraphQL** — PostgREST cobre todos os casos de uso.
 - **Redis** — React Query + IndexedDB substitui o cache.
-- **Web Push completo** — reservado para Fase 4; Service Worker base entra na Fase 3.
+- **IA (Claude API / GPT)** — removido do roadmap; latência e custo não justificam no MVP. Pode ser revisitado em v2 se houver demanda real dos usuários.
 
 ---
 
@@ -883,49 +893,36 @@ if ('serviceWorker' in navigator) {
 
 Quando a Fase 4 chegar, o SW já estará ativo e pronto para receber push payloads via VAPID.
 
-#### 3c. Testes
+#### 3c. Testes ✅ Concluído
 
-**Unitários (Vitest):**
-```bash
-# src/utils/__tests__/charCalc.test.js
-describe('initData._attrs', () => {
-  it('atributo chave recebe max:5', () => {
-    const attrs = mockCamp.attrs.map((k,i) => ({k, cur:2, max:i===0?5:4, key:i===0}))
-    expect(attrs[0].max).toBe(5)
-    expect(attrs[1].max).toBe(4)
-  })
-  it('carryMax usa .max não .cur', () => {
-    const força = { k:'Força', cur:2, max:4 }
-    expect(força.max * 2).toBe(8)  // C2 fix
-  })
-})
-```
-
-**E2E em staging (Playwright + banco isolado):**
+**Unitários (Vitest)** — `src/utils/__tests__/`:
+- `charCalc.test.js` — `calcCarryMax`, `buildAttrs`, XP budget
+- `normalizeCamps.test.js` — defaults YZE e Vaesen, preservação de `recursos=0`
 
 ```bash
-# Ambiente staging com dados seed
-supabase db reset --linked --project-ref <staging-ref>
-npx playwright test
+npm test          # Vitest (roda localmente)
+npm run test:watch  # modo watch
 ```
 
-```js
-// tests/e2e/fluxo-completo.spec.js
-test('mestre cria campanha e convida jogador', async ({ page }) => {
-  await page.goto(process.env.STAGING_URL)
-  await loginMagicLink(page, 'mestre@test.com')
-  await page.click('text=Nova Mesa')
-  await page.fill('[placeholder="Ex: Sombras de Coriolis"]', 'Mesa de Teste')
-  await page.click('text=YZE')
-  await page.click('text=Continuar')
-  // ... continuar fluxo
-  await expect(page.locator('text=Mesa de Teste')).toBeVisible()
-})
+**E2E (Playwright)** — `tests/e2e/`:
 
-test('jogador aceita convite e cria ficha', async ({ page }) => { /* ... */ })
-test('mestre registra sessão e distribui XP', async ({ page }) => { /* ... */ })
-test('upload de arquivo — jogador vê', async ({ page }) => { /* ... */ })
+| Spec | Cobre |
+|------|-------|
+| `auth.setup.ts` | Login global via magic link (service role key) |
+| `smoke.spec.ts` | Todas as telas abrem sem erro JS |
+| `mesas.spec.ts` | Criar, editar, excluir mesa |
+| `invite.spec.ts` | Enviar convite por email |
+| `ficha-yze.spec.ts` | Wizard ficha YZE |
+| `ficha-vaesen.spec.ts` | Wizard ficha Vaesen |
+| `episodio.spec.ts` | Registrar episódio + diário |
+
+```bash
+npm run test:e2e           # todos os specs
+npm run test:e2e:smoke     # smoke tests (mais rápido)
+npm run test:e2e:ui        # modo visual interativo
 ```
+
+Requer `.env.test.local` com `TEST_USER_EMAIL` e `SUPABASE_SERVICE_ROLE_KEY`. Ver `TESTING.md`.
 
 #### 3d. Monitoramento de performance de queries
 
@@ -962,47 +959,72 @@ select cron.schedule(
 
 A Edge Function `perf-alert` posta no canal Discord/Slack da equipe quando encontra queries lentas.
 
-#### 3e. Modularização gradual do frontend
+#### 3e. Modularização do frontend ✅ Concluído
+
+O monolito de ~5 000 linhas foi dividido em 35+ arquivos. Build: `✓ 1841 modules transformed`.
 
 ```
 src/
-├── lib/
-│   ├── supabase.js          ← cliente Supabase
-│   └── queryClient.js       ← React Query config + IndexedDB
+├── App.jsx                        ← state + routing (~915 linhas)
+├── constants/
+│   ├── theme.js                   ← C, S, px, BF, VC, toNum
+│   ├── vaesen.js                  ← VAESEN_ATTRS, VAESEN_SKILLS, WIZ0, CHAR0
+│   ├── scenes.js                  ← SCENES, MOOD_ICON, CAT_ICON
+│   └── sistemas.js                ← SISTEMA_META, MESA_CATS, SISTEMAS
 ├── hooks/
-│   ├── useCamps.js          ← useCamps, useCreateCamp, useUpdateCamp
-│   ├── useChar.js           ← useChar, useUpdateChar, useLiberar
-│   ├── useNotifs.js         ← useNotifs, useMarkRead, useRealtime
-│   └── useUpload.js         ← useUpload, useFileUrl, useThumb
-├── utils/
-│   ├── normalizeCamps.js    ← normalizeCamps, SEED, SEED_VAESEN
-│   ├── charCalc.js          ← calcCarryMax, initData, attrCap
-│   └── vaesen.js            ← VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_AGE
+│   └── useMobile.js
 ├── components/
-│   ├── ui/                  ← Logo, Ico, KebabMenu, Overlay, Toast
-│   ├── camp/                ← Mesa, WizardModal, EditCampModal
-│   ├── ficha/               ← FichaModal, FichaModalVaesen, VaesenEditFichaModal
-│   ├── diario/              ← Diario, EpisodioWizard
-│   └── mestre/              ← NotasMestre, AvatarPickerModal
-└── App.jsx                  ← apenas roteamento e estado global
+│   ├── ui/                        ← Toast, Logo, PixelArt, Ico, Pips, Buttons, InlineField, Overlay, NavBtn
+│   ├── notifications/             ← NotificationsPanel
+│   ├── modals/                    ← ConviteModal, NpcModal, QuickEditModal, EditCampModal, EditEpisodeModal, AvatarPickerModal
+│   ├── wizards/                   ← WizardModal, FichaWizardYZE, FichaWizardVaesen, EpisodioWizard
+│   └── screens/                   ← Login, Mesas, Mesa, Ficha, Diario, Vinculos, Arquivos, NotasJogador, NotasMestre, Celebracao, ContaSettings
+├── lib/
+│   ├── supabase.js
+│   ├── campanhas.js
+│   ├── fichas.js
+│   ├── arquivos.js
+│   ├── push.js                    ← Web Push (Fase 4A)
+│   └── notifications.js           ← notificações persistentes (Fase 4A)
+└── utils/
+    ├── normalizeCamps.js
+    ├── charCalc.js
+    └── vaesen.js
 ```
-
-Extração por sprint: um módulo de cada vez, com build passando após cada extração.
 
 **Esforço estimado:** 2 devs × 3 semanas = ~120h
 
 ---
 
-### Fase 4 — Escalabilidade (a partir do mês 4)
+### Fase 4 — Funcionalidades avançadas (em andamento)
 
-**Condição de entrada:** >200 usuários ativos ou produto validado por feedback real.
+#### 4A — Web Push ✅ Concluído
 
-- **Web Push:** Service Worker já instalado (Fase 3) + VAPID keys + Edge Function para disparar push em eventos críticos (convite, aprovação de ficha, nova sessão)
-- **Paginação infinita:** `useInfiniteQuery` já configurado; apenas ativar o gatilho de scroll
-- **Exportação de campanha:** JSON (fidelidade total) e PDF (fichas formatadas) — feature de retenção importante
-- **Integração de IA:** geração de NPCs, ganchos de história e resumos de sessão via API da Anthropic
-- **CDN de imagens:** Cloudinary se o Image Transform do Supabase mostrar latência
-- **Backup automatizado:** `pg_dump` semanal via cron → S3
+- VAPID keys geradas e configuradas no Supabase + `.env.local`
+- Tabela `push_subscriptions` com RLS
+- Edge Function `push-notify` (Deno + `npm:web-push@3.6.7`)
+- SW atualizado: app aberto → `postMessage` para sininho; app fechado → notificação nativa do SO
+- Notificações persistentes na tabela `notifications` + Realtime sync cross-device
+- Push disparado em: convite recebido (`convite`), convite aceito (`convite_aceito`), episódio registrado (`ep_registrado`)
+
+#### 4B — Exportação PDF 🔜 Próximo
+
+- Ficha individual em PDF (YZE e Vaesen) — botão na tela de ficha
+- Diário da campanha em PDF — resumo de episódios
+- Exportação completa da campanha — JSON estruturado para backup/portabilidade
+
+#### 4C — Polish 🔜 Pendente
+
+- `favicon.ico` e ícones PWA (`192×192`, `512×512`)
+- PWA install prompt nativo (evento `beforeinstallprompt`)
+- Landing page pública (sem login) com proposta de valor
+- Onboarding wizard para usuário novo (sem campanhas)
+
+#### 4D — Backup 🔜 Pendente
+
+- `pg_dump` semanal via `pg_cron` → S3 ou Google Drive
+- Retenção: 4 semanas rotativas
+- Alerta no Discord em caso de falha
 
 ---
 
@@ -1206,27 +1228,29 @@ Deploy:
 
 ### Prioridade das melhorias por impacto
 
-| Melhoria | Impacto | Sprint |
+| Melhoria | Impacto | Status |
 |----------|---------|--------|
-| React Query + IndexedDB | ⭐⭐⭐ Alto — resiliência offline | 1 |
-| Três ambientes CLI | ⭐⭐⭐ Alto — manutenibilidade | 1 |
-| Dual-write fallback | ⭐⭐⭐ Alto — segurança na transição | 1 |
-| Onboarding primeiro uso | ⭐⭐⭐ Alto — retenção | 1 |
-| Trigger match_pending_invites | ⭐⭐ Médio — convites sem conta | 1 |
-| Storage RLS + size policy | ⭐⭐⭐ Alto — segurança | 3 |
-| Convenção de cache keys | ⭐⭐ Médio — manutenibilidade | 1 |
-| pg_stat_statements + alerta | ⭐⭐ Médio — observabilidade | 3 |
-| Service Worker base | ⭐⭐ Médio — prep para Fase 4 | 3 |
-| Política de Privacidade | ⭐⭐ Médio — conformidade LGPD | 3 |
-| E2E em staging isolado | ⭐⭐ Médio — qualidade | 3 |
-| Modularização frontend | ⭐ Baixo — dívida técnica | 3 (gradual) |
-| Web Push completo | ⭐ Baixo — engajamento | 4 |
+| React Query + IndexedDB | ⭐⭐⭐ Alto — resiliência offline | ✅ Fase 1 |
+| Três ambientes CLI | ⭐⭐⭐ Alto — manutenibilidade | ✅ Fase 1 |
+| Dual-write fallback | ⭐⭐⭐ Alto — segurança na transição | ✅ Fase 1 |
+| Convites reais + notificações realtime | ⭐⭐⭐ Alto — multiplayer | ✅ Fase 2 |
+| Storage RLS + upload arquivos | ⭐⭐⭐ Alto — segurança + feature | ✅ Fase 3 |
+| Service Worker + PWA base | ⭐⭐ Médio — prep push + offline | ✅ Fase 3 |
+| Vitest (unitários) | ⭐⭐ Médio — qualidade | ✅ Fase 3 |
+| Modularização frontend (35+ arquivos) | ⭐⭐ Médio — manutenibilidade | ✅ Fase 3 |
+| Web Push end-to-end | ⭐⭐ Médio — engajamento | ✅ Fase 4A |
+| Notificações persistentes cross-device | ⭐⭐ Médio — engajamento | ✅ Fase 4A |
+| Playwright E2E | ⭐⭐ Médio — qualidade | ✅ Configurado |
+| **Exportação PDF** | ⭐⭐⭐ Alto — retenção | 🔜 **4B (próximo)** |
+| Polish / PWA install / landing | ⭐⭐ Médio — aquisição | 🔜 4C |
+| Backup automatizado | ⭐⭐ Médio — segurança operacional | 🔜 4D |
+| Onboarding wizard | ⭐⭐ Médio — retenção | 🔜 4C |
 
 ### Frase-resumo para o time
 
-> "Não reescrever. Não sobre-engenheirar. Conectar o que já funciona a um banco real — com três ambientes versionados, RLS no banco e Storage, e React Query no meio para garantir que a experiência seja fluida mesmo quando a internet falha. A lógica de negócio já está pronta; o que falta é ela ter memória."
+> "O backend está no ar, os dados persistem, os convites funcionam, as notificações chegam em tempo real e em push. O código está modularizado e com testes. O que resta é acabamento: exportar uma ficha em PDF, instalar o app como PWA e garantir que o primeiro usuário que chegar entenda o produto em 30 segundos."
 
 ---
 
-*Documento v1.2 — aprovado para execução em 18 de junho de 2026.*
-*Gerado com base na análise completa do código `ligalatica-v3.jsx` (~5 000 linhas) e em três rodadas de revisão com análise crítica. Revisitar a cada sprint.*
+*Documento v1.3 — atualizado em 19 de junho de 2026.*
+*Reflete o estado real da implementação após conclusão das Fases 1–3 e Fase 4A. Revisitar a cada sprint.*
