@@ -4582,6 +4582,13 @@ export default function App() {
     return()=>clearTimeout(syncTimerRef.current);
   },[camps,user?.id]); // eslint-disable-line
 
+  // ── Mantém camp sincronizado com camps (ex: _supabaseId populado pelo dual-write) ──
+  useEffect(()=>{
+    if(!camp?.id) return;
+    const updated=camps.find(c=>c.id===camp.id);
+    if(updated&&JSON.stringify(updated)!==JSON.stringify(camp)) setCamp(updated);
+  },[camps]); // eslint-disable-line
+
   // ── Realtime: fichas da campanha atual ────────────────────────────────────
   useEffect(()=>{
     if(!hasSb||!camp?.id) return;
