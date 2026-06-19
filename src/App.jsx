@@ -391,7 +391,8 @@ export default function App() {
         });
         return {...c,players};
       });
-      if(hasSb&&user?.id&&updated&&camp?.id){
+      // Só persiste ficha quando o jogador edita a própria — não quando o mestre aprova
+    if(hasSb&&user?.id&&updated&&camp?.id&&user.email===char?.email){
         clearTimeout(fichaTimerRef.current);
         fichaTimerRef.current=setTimeout(()=>{
           upsertFicha(updated,camp.id,user.id)
@@ -572,6 +573,11 @@ export default function App() {
     if(!char) return;
     updChar(p=>({...p, status:"liberada"}));
     showToast("Ficha aprovada e liberada!");
+    // Persiste o camp no Supabase com o status atualizado do jogador
+    if(hasSb&&user?.id&&camp){
+      const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===char.email?{...p,status:"liberada"}:p)};
+      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFicha] falhou:',e.message));
+    }
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
   };
   const acceptInvite=async(notif)=>{
