@@ -4,6 +4,7 @@ import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
+import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
 
 // ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
 (()=>{
@@ -4182,6 +4183,8 @@ export default function App() {
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
         processInviteToken(session.user.id);
+        // Subscreve push (silencioso — não interrompe o fluxo)
+        setTimeout(()=>subscribePush(session.user.id), 3000);
       }
     });
 
@@ -4197,6 +4200,8 @@ export default function App() {
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
         processInviteToken(session.user.id);
+        // Subscreve push após login
+        setTimeout(()=>subscribePush(session.user.id), 3000);
       }
       if(event==="SIGNED_OUT"){
         setUser(null);
@@ -4453,6 +4458,10 @@ export default function App() {
             headers:{"Content-Type":"application/json","Authorization":`Bearer ${session?.access_token}`},
             body:JSON.stringify({campanha_id:sbCampId,local_camp_id:camp.id,camp_title:camp.title,invitee_email:email,token}),
           });
+          // Push para o convidado (se já tiver conta e subscrição)
+          getUserIdByEmail(email).then(uid=>{
+            if(uid) sendPush(uid,`Convite para "${camp.title}"`,`${user.name||user.email} convidou você para jogar!`,`/?invite=${token}`);
+          });
           showToast("Convite enviado por e-mail!","info");
         } else {
           // Campanha ainda não foi sincronizada — avisa
@@ -4497,8 +4506,11 @@ export default function App() {
     }));
     // marcar notif como lida
     setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
-    // notificar mestre
+    // notificar mestre (in-app + push)
     if(target.ownerEmail) addNotification({for:target.ownerEmail,type:"convite_aceito",campId:target.id,campTitle:target.title,message:`${user?.name||user?.email} aceitou o convite para a mesa "${target.title}" e vai criar sua ficha!`});
+    getUserIdByEmail(target.ownerEmail).then(uid=>{
+      if(uid) sendPush(uid,`Convite aceito — ${target.title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/');
+    });
     // entrar na mesa como jogador
     setCamp(prev=>camps.find(c=>c.id===notif.campId)||target);setChar(null);setNotifPanel(false);goTo("mesa");
     setTimeout(()=>setModal("ficha"),50);
@@ -4675,11 +4687,14 @@ export default function App() {
           }
           return base;
         });
-        // notificar jogadores com e-mail cadastrado
+        // notificar jogadores com e-mail cadastrado (in-app + push)
         players.forEach(p=>{
           if(p.status==="liberada"&&p.email){
             const xpGanho=data.xp[p.char]??0;
             addNotification({for:p.email,type:"ep_registrado",campId:c.id,campTitle:c.title,message:`"${title}" foi registrado! Você ganhou ${xpGanho} XP na mesa "${c.title}".`});
+            getUserIdByEmail(p.email).then(uid=>{
+              if(uid) sendPush(uid,`Sessão registrada — ${c.title}`,`"${title}" foi encerrada! Você ganhou ${xpGanho} XP.`,'/');
+            });
           }
         });
         return{...c,episodes:eps,journal:jrnl,timeline:tl,players};
