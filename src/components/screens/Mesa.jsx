@@ -45,7 +45,6 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                       <p style={{fontWeight:700,color:`${C.parch}70`,fontSize:15}}>{p.char||"Aguardando ficha…"}</p>
                       <p style={{fontSize:12,color:`${C.parch}40`}}>{p.email}</p>
                     </div>
-                    {role==="mestre"&&<button onClick={()=>liberarFichaFor(p)} style={{...S.btnGold,fontSize:11,padding:"6px 12px",flexShrink:0}}>Aprovar</button>}
                   </div>
                 :<div onClick={canOpenFicha?()=>{setChar(p);setUpgrade(null);goTo("ficha");}:undefined} style={{display:"flex",alignItems:"center",gap:12,flex:1,cursor:canOpenFicha?"pointer":"default",minWidth:0}}>
                     {p.avatar
@@ -67,9 +66,9 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
             );
           })}
           {/* Convites pendentes (mestre) */}
-          {role==="mestre"&&(camp?.invites||[]).filter(i=>!i.accepted).length>0&&<>
+          {role==="mestre"&&(camp?.invites||[]).filter(i=>!i.accepted&&!(camp.players||[]).some(p=>p.email===i.email)).length>0&&<>
             <p style={{...S.label,marginTop:16,marginBottom:8}}>Convites pendentes</p>
-            {(camp.invites||[]).filter(i=>!i.accepted).map((inv,i)=>(
+            {(camp.invites||[]).filter(i=>!i.accepted&&!(camp.players||[]).some(p=>p.email===i.email)).map((inv,i)=>(
               <div key={i} style={{...S.card,padding:"10px 14px",marginBottom:6,display:"flex",alignItems:"center",gap:10,opacity:.7}}>
                 <Ico k="env" sz={3}/>
                 <div style={{flex:1,minWidth:0}}>
