@@ -13,12 +13,18 @@
  */
 import { test as setup, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
+import dotenv from 'dotenv'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
 // ESM não tem __dirname
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(__dirname, '../..')
 const AUTH_FILE = path.join(__dirname, '../../playwright/.auth/user.json')
+
+// Carrega envs aqui também — workers Playwright não herdam dotenv do config
+dotenv.config({ path: path.join(ROOT, '.env.local'), override: true })
+dotenv.config({ path: path.join(ROOT, '.env.test.local'), override: true })
 
 setup('autenticar usuário de teste', async ({ page }) => {
   const supabaseUrl  = process.env.VITE_SUPABASE_URL!
