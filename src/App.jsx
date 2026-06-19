@@ -3,6 +3,7 @@ import { Shield, Sword, Swords, Pen, Mail, Bell, Search, Lock, BookOpen, Trash2,
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken } from './lib/fichas.js';
+import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 
 // ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
 (()=>{
@@ -3563,12 +3564,26 @@ function Vinculos({camp,goTo,setChar,role="mestre",char=null}) {
   );
 }
 
-function Arquivos({camp, role, updCamp, goTo}) {
+function Arquivos({camp, role, updCamp, goTo, user}) {
   const fileInputRef = useRef(null);
-  const [fileModal, setFileModal] = useState(null); // {file, url} para modal de download
+  const [fileModal, setFileModal]   = useState(null);   // {file, url}
+  const [sbFiles, setSbFiles]       = useState(null);   // null = não carregado ainda
+  const [uploading, setUploading]   = useState(false);
+  const [signedUrls, setSignedUrls] = useState({});     // {storage_path: signedUrl}
   if (!camp) return null;
 
-  const biblioteca = camp.biblioteca || [];
+  const usingSb = hasSb && !!user?.id;
+
+  // Carrega arquivos do Supabase ao montar
+  useEffect(() => {
+    if (!usingSb || !camp?.id) return;
+    fetchArquivos(camp.id)
+      .then(rows => setSbFiles(rows))
+      .catch(e => console.warn('[arquivos] fetch falhou:', e.message));
+  }, [camp?.id, usingSb]);
+
+  // Biblioteca: Supabase quando disponível, localStorage como fallback
+  const biblioteca = usingSb ? (sbFiles || []) : (camp.biblioteca || []);
 
   const fileIcon = (ftype) =>
     ftype?.startsWith("image/") ? "image_"
@@ -3582,50 +3597,102 @@ function Arquivos({camp, role, updCamp, goTo}) {
     : b > 1024   ? `${(b/1024).toFixed(0)} KB`
     : `${b} B`;
 
-  const handleUpload = (files) => {
-    const newFiles = Array.from(files).map(f => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      _blobStore.set(id, URL.createObjectURL(f));
-      return {id, name:f.name, size:f.size, ftype:f.type, uploadedAt:new Date().toLocaleDateString('pt-BR')};
-    });
-    if (newFiles.length) { updCamp(c=>({...c, biblioteca:[...(c.biblioteca||[]), ...newFiles]})); showToast(`${newFiles.length} arquivo${newFiles.length>1?"s":""} adicionado${newFiles.length>1?"s":""}`); }
+  const handleUpload = async (files) => {
+    if (!files || !files.length) return;
+    if (usingSb) {
+      // Supabase Storage
+      setUploading(true);
+      const uploaded = [];
+      for (const f of Array.from(files)) {
+        if (f.size > 10 * 1024 * 1024) { showToast(`"${f.name}" é grande demais (máx 10 MB)`, "warning"); continue; }
+        try {
+          const row = await uploadArquivo(f, camp.id, user.id);
+          if (row) uploaded.push(row);
+        } catch(e) {
+          showToast(`Erro ao enviar "${f.name}": ${e.message}`, "error");
+        }
+      }
+      setUploading(false);
+      if (uploaded.length) {
+        setSbFiles(prev => [...uploaded, ...(prev || [])]);
+        showToast(`${uploaded.length} arquivo${uploaded.length>1?"s":""} enviado${uploaded.length>1?"s":""}`);
+      }
+    } else {
+      // Fallback localStorage + blob
+      const newFiles = Array.from(files).map(f => {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        _blobStore.set(id, URL.createObjectURL(f));
+        return {id, name:f.name, size:f.size, ftype:f.type, uploadedAt:new Date().toLocaleDateString('pt-BR')};
+      });
+      if (newFiles.length) {
+        updCamp(c=>({...c, biblioteca:[...(c.biblioteca||[]), ...newFiles]}));
+        showToast(`${newFiles.length} arquivo${newFiles.length>1?"s":""} adicionado${newFiles.length>1?"s":""}`);
+      }
+    }
   };
 
-  const handleDelete = (id) => {
-    const url = _blobStore.get(id);
-    if (url) { URL.revokeObjectURL(url); _blobStore.delete(id); }
-    updCamp(c=>({...c, biblioteca:(c.biblioteca||[]).filter(f=>f.id!==id)}));
+  const handleDelete = async (file) => {
+    if (usingSb && file.storage_path) {
+      try {
+        await deleteArquivo(file.id, file.storage_path);
+        setSbFiles(prev => (prev||[]).filter(f => f.id !== file.id));
+        setSignedUrls(prev => { const n={...prev}; delete n[file.storage_path]; return n; });
+        showToast("Arquivo removido");
+      } catch(e) {
+        showToast("Erro ao remover arquivo", "error");
+      }
+    } else {
+      const url = _blobStore.get(file.id);
+      if (url) { URL.revokeObjectURL(url); _blobStore.delete(file.id); }
+      updCamp(c=>({...c, biblioteca:(c.biblioteca||[]).filter(f=>f.id!==file.id)}));
+    }
   };
 
-  const openFileModal = (file, url) => setFileModal({file, url});
+  const getUrl = async (file) => {
+    if (usingSb && file.storage_path) {
+      if (signedUrls[file.storage_path]) return signedUrls[file.storage_path];
+      try {
+        const url = await getSignedUrl(file.storage_path);
+        if (url) setSignedUrls(prev => ({...prev, [file.storage_path]: url}));
+        return url;
+      } catch(e) { return null; }
+    }
+    return file.mock ? null : _blobStore.get(file.id);
+  };
+
+  const openFileModal = async (file) => {
+    const url = await getUrl(file);
+    if (url) setFileModal({file, url});
+  };
 
   function FileCard({file}) {
-    const url = file.mock ? null : _blobStore.get(file.id);
+    const localUrl = file.mock ? null : _blobStore.get(file.id);
+    const cachedUrl = file.storage_path ? signedUrls[file.storage_path] : localUrl;
+    const hasUrl = !!cachedUrl;
     const isImg = file.ftype?.startsWith("image/");
-    const thumbKey = file.mock ? fileIcon(file.ftype) : (isImg&&url ? null : fileIcon(file.ftype));
+    const thumbKey = file.mock ? fileIcon(file.ftype) : (isImg&&hasUrl ? null : fileIcon(file.ftype));
+    const dateStr = file.uploadedAt || (file.created_at ? new Date(file.created_at).toLocaleDateString('pt-BR') : '');
     return (
       <div style={{...S.card, overflow:"hidden", display:"flex", flexDirection:"column"}}>
         <div
-          onClick={()=>!file.mock&&url&&openFileModal(file, url)}
-          style={{height:90, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:!file.mock&&url?"pointer":"default", overflow:"hidden", flexShrink:0, position:"relative"}}
+          onClick={()=>!file.mock&&openFileModal(file)}
+          style={{height:90, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:!file.mock?"pointer":"default", overflow:"hidden", flexShrink:0, position:"relative"}}
         >
-          {!thumbKey&&url
-            ? <img src={url} style={{width:"100%",height:"100%",objectFit:"cover"}} alt={file.name}/>
-            : <Ico k={thumbKey} sz={6}/>
+          {!thumbKey&&cachedUrl
+            ? <img src={cachedUrl} style={{width:"100%",height:"100%",objectFit:"cover"}} alt={file.name}/>
+            : <Ico k={thumbKey||"clip_"} sz={6}/>
           }
           {file.mock&&<span style={{position:"absolute",top:4,right:6,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",color:`${C.gold}70`,background:`${C.gold}10`,border:`1px solid ${C.gold}20`,borderRadius:4,padding:"1px 5px"}}>exemplo</span>}
         </div>
         <div style={{padding:"10px 12px", flex:1, display:"flex", flexDirection:"column", gap:4}}>
           <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={file.name}>{file.name}</p>
-          <p style={{fontSize:10,color:`${C.parch}30`}}>{fmtSize(file.size)} · {file.uploadedAt}</p>
+          <p style={{fontSize:10,color:`${C.parch}30`}}>{fmtSize(file.size)} · {dateStr}</p>
           <div style={{display:"flex",gap:6,marginTop:6,alignItems:"center"}}>
             {file.mock
               ? <span style={{fontSize:10,color:`${C.parch}25`,fontStyle:"italic",flex:1}}>arquivo de exemplo</span>
-              : url
-                ? <button onClick={()=>openFileModal(file, url)} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,flex:1,display:"inline-flex",alignItems:"center",gap:4}}><Ico k="folder_" sz={2}/> Ver arquivo</button>
-                : <span style={{fontSize:10,color:C.amber,flex:1}} title="O arquivo existe na lista mas o conteúdo foi perdido ao recarregar a página. Faça upload novamente para acessar.">⚠ recarregue o arquivo</span>
+              : <button onClick={()=>openFileModal(file)} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,flex:1,display:"inline-flex",alignItems:"center",gap:4}}><Ico k="folder_" sz={2}/> Ver arquivo</button>
             }
-            {role==="mestre"&&!file.mock&&<KebabMenu items={[{label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover "${file.name}"?`,toastLabel:"Arquivo removido",onClick:()=>handleDelete(file.id)}]}/>}
+            {role==="mestre"&&!file.mock&&<KebabMenu items={[{label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover "${file.name}"?`,toastLabel:"Arquivo removido",onClick:()=>handleDelete(file)}]}/>}
           </div>
         </div>
       </div>
@@ -3643,15 +3710,18 @@ function Arquivos({camp, role, updCamp, goTo}) {
       {/* Zona de upload — só para o mestre */}
       {role==="mestre"&&(
         <div
-          onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.background=`${C.gold}08`;}}
+          onDragOver={e=>{if(uploading)return;e.preventDefault();e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.background=`${C.gold}08`;}}
           onDragLeave={e=>{e.currentTarget.style.borderColor="rgba(255,255,255,.12)";e.currentTarget.style.background="transparent";}}
-          onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="rgba(255,255,255,.12)";e.currentTarget.style.background="transparent";handleUpload(e.dataTransfer.files);}}
-          onClick={()=>fileInputRef.current?.click()}
-          style={{border:"2px dashed rgba(255,255,255,.12)",borderRadius:14,padding:"28px 20px",textAlign:"center",cursor:"pointer",transition:"border-color .15s,background .15s",marginBottom:28}}
+          onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="rgba(255,255,255,.12)";e.currentTarget.style.background="transparent";if(!uploading)handleUpload(e.dataTransfer.files);}}
+          onClick={()=>!uploading&&fileInputRef.current?.click()}
+          style={{border:`2px dashed ${uploading?C.gold:"rgba(255,255,255,.12)"}`,borderRadius:14,padding:"28px 20px",textAlign:"center",cursor:uploading?"wait":"pointer",transition:"border-color .15s,background .15s",marginBottom:28,background:uploading?`${C.gold}06`:"transparent"}}
         >
           <div style={{display:"flex",justifyContent:"center",marginBottom:8}}><Ico k="folder_" sz={5}/></div>
-          <p style={{color:C.parch,fontWeight:600,fontSize:14,marginBottom:4}}>Arraste arquivos aqui</p>
-          <p style={{color:`${C.parch}40`,fontSize:12}}>ou clique para selecionar · imagens, PDFs, áudio, mapas…</p>
+          {uploading
+            ? <p style={{color:C.gold,fontWeight:600,fontSize:14,marginBottom:4}}>Enviando arquivos…</p>
+            : <p style={{color:C.parch,fontWeight:600,fontSize:14,marginBottom:4}}>Arraste arquivos aqui</p>
+          }
+          <p style={{color:`${C.parch}40`,fontSize:12}}>ou clique para selecionar · imagens, PDFs, áudio, mapas · máx 10 MB</p>
           <input ref={fileInputRef} type="file" multiple style={{display:"none"}} onChange={e=>{handleUpload(e.target.files);e.target.value="";}}/>
         </div>
       )}
@@ -4983,7 +5053,7 @@ export default function App() {
     ficha:    <Ficha {...sharedFicha}/>,
     celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} updCamp={updCamp}/>,
     diario:   <Diario camp={camp} goTo={goTo} role={role} updCamp={updCamp}/>,
-    arquivos: <Arquivos camp={camp} role={role} updCamp={updCamp} goTo={goTo}/>,
+    arquivos: <Arquivos camp={camp} role={role} updCamp={updCamp} goTo={goTo} user={user}/>,
     vinculos: <Vinculos camp={camp} goTo={goTo} setChar={setChar} role={role} char={char}/>,
     notas:          <NotasMestre camp={camp} updCamp={updCamp} goTo={goTo}/>,
     notasjogador:   <NotasJogador char={char} updChar={updChar} goTo={goTo} camp={camp}/>,
