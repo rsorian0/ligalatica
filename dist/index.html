@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liga Galática</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        background: #141d30;
+        font-family: 'Courier Prime', Georgia, serif;
+        font-size: 16px;
+        image-rendering: pixelated;
+      }
+      /* scanlines */
+      body::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 3px,
+          rgba(0,0,0,.08) 3px,
+          rgba(0,0,0,.08) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+      /* pixel scrollbar */
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: #0d1220; }
+      ::-webkit-scrollbar-thumb { background: #D4A65A; }
+      /* remove outlines — navegação por tab está OK */
+      button:focus { outline: 2px solid #D4A65A; outline-offset: 1px; }
+    </style>
+    <script type="module" crossorigin src="/assets/index-CEd6xg8y.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
