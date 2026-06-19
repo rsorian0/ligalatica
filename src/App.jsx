@@ -592,12 +592,17 @@ export default function App() {
   };
   const liberarFicha=()=>{
     if(!char) return;
+    console.log('[liberarFicha] char=',char?.char,'char.email=',char?.email,'camp.id=',camp?.id,'camp._supabaseId=',camp?._supabaseId);
+    console.log('[liberarFicha] camp.players=',JSON.stringify((camp?.players||[]).map(p=>({email:p.email,char:p.char,status:p.status}))));
     updChar(p=>({...p, status:"liberada"}));
     showToast("Ficha aprovada e liberada!");
     // Persiste o camp no Supabase com o status atualizado do jogador
     if(hasSb&&user?.id&&camp){
       const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===char.email?{...p,status:"liberada"}:p)};
-      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFicha] falhou:',e.message));
+      console.log('[liberarFicha] updatedPlayers=',JSON.stringify(updatedCamp.players.map(p=>({email:p.email,char:p.char,status:p.status}))));
+      upsertCampanha(updatedCamp,user.id)
+        .then(()=>console.log('[liberarFicha] upsertCampanha ok'))
+        .catch(e=>console.warn('[liberarFicha] upsertCampanha falhou:',e.message));
     }
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
   };
