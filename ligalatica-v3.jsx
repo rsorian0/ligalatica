@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Shield, Sword, Swords, Pen, Mail, Bell, Search, Lock, BookOpen, Trash2, Star, Trophy, Skull, AlertTriangle, Flame, Eye, Settings, Wand2, User, Camera, Image as LucideImage, Music, Clapperboard, Paperclip, Package, Zap, Sparkles, Lightbulb, Users, ScrollText, Smile, Frown, Meh, Moon, Rocket, Check, X, Cpu, Heart, Coins, Folder, FolderOpen, Dices, Target, Drama, Gamepad2, Network, Menu, ClipboardList, Files, StickyNote, Layers, Cpu as Chip, CircleAlert } from "lucide-react";
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken } from './lib/fichas.js';
 
 // ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
 (()=>{
@@ -4363,7 +4364,8 @@ export default function App() {
   const [notifPanel, setNotifPanel] = useState(false);
   const mobile = useMobile();
   const [drawer,     setDrawer]     = useState(false);
-  const syncTimerRef = useRef(null);
+  const syncTimerRef  = useRef(null);
+  const fichaTimerRef = useRef(null);
 
   useEffect(()=>{
     try{localStorage.setItem('ligalatica_camps',JSON.stringify(camps));}catch{}
@@ -4392,6 +4394,29 @@ export default function App() {
       }catch(e){ console.warn('[ligalatica] sync remoto falhou:',e.message); }
     };
 
+    // Processa token de convite na URL (?invite=TOKEN)
+    const processInviteToken=async(uid)=>{
+      const params=new URLSearchParams(window.location.search);
+      const token=params.get("invite");
+      if(!token) return;
+      // Limpa URL sem reload
+      window.history.replaceState({},"",window.location.pathname);
+      try{
+        const {invite,camp:row}=await acceptInviteByToken(token);
+        if(!row) return;
+        // Converte row Supabase → camp local e adiciona
+        const newCamp={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,_supabaseId:row.id,...(row.data||{})};
+        setCamps(prev=>{
+          if(prev.some(c=>c.id===newCamp.id)) return prev;
+          return normalizeCamps([...prev,newCamp]);
+        });
+        showToast(`Você entrou em "${invite.camp_title}"!`,"success");
+      }catch(e){
+        console.warn('[ligalatica] aceite de convite falhou:',e.message);
+        showToast("Link de convite inválido ou expirado","error");
+      }
+    };
+
     // Rehydrate sessão existente (ex: volta após clicar no magic link)
     sb.auth.getSession().then(({data:{session}})=>{
       if(session){
@@ -4403,6 +4428,7 @@ export default function App() {
         setUser(prev=>prev?.id?prev:u);
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
+        processInviteToken(session.user.id);
       }
     });
 
@@ -4417,6 +4443,7 @@ export default function App() {
         }));
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
+        processInviteToken(session.user.id);
       }
       if(event==="SIGNED_OUT"){
         setUser(null);
@@ -4441,6 +4468,42 @@ export default function App() {
     return()=>clearTimeout(syncTimerRef.current);
   },[camps,user?.id]); // eslint-disable-line
 
+  // ── Realtime: fichas da campanha atual ────────────────────────────────────
+  useEffect(()=>{
+    if(!hasSb||!camp?.id) return;
+    const ch=sb.channel(`fichas:${camp.id}`)
+      .on('postgres_changes',{event:'*',schema:'public',table:'fichas',filter:`local_camp_id=eq.${camp.id}`},
+        (payload)=>{
+          if(payload.eventType==='DELETE') return;
+          const updated=payload.new?.data;
+          if(!updated?.char) return;
+          setCamps(prev=>prev.map(c=>{
+            if(c.id!==camp.id) return c;
+            const exists=c.players.some(p=>p.char===updated.char);
+            return {...c,players:exists
+              ?c.players.map(p=>p.char===updated.char?{...p,...updated}:p)
+              :[...c.players,updated]};
+          }));
+        })
+      .subscribe();
+    return()=>sb.removeChannel(ch);
+  },[camp?.id]); // eslint-disable-line
+
+  // ── Realtime: atualizações de campanha (mestre edita → jogador vê) ───────
+  useEffect(()=>{
+    if(!hasSb||!camp?.id) return;
+    const ch=sb.channel(`campanhas:${camp.id}`)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`local_id=eq.${camp.id}`},
+        (payload)=>{
+          const row=payload.new;
+          if(!row) return;
+          const updated={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,...(row.data||{})};
+          setCamps(prev=>prev.map(c=>c.id===updated.id?{...c,...updated}:c));
+        })
+      .subscribe();
+    return()=>sb.removeChannel(ch);
+  },[camp?.id]); // eslint-disable-line
+
   const addNotification=(n)=>setNotifications(prev=>[...prev,{id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n}]);
   const markAllRead=(email)=>setNotifications(prev=>prev.map(n=>n.for===email?{...n,read:true}:n));
   const myNotifs=(email)=>notifications.filter(n=>n.for===email);
@@ -4455,8 +4518,26 @@ export default function App() {
     if(hasSb&&user?.id) deleteCampanha(id,user.id).catch(e=>console.warn('[ligalatica] delete remoto falhou:',e.message));
   };
   const updChar=(fn)=>{
-    if(char?.isNpc) updCamp(c=>({...c,npcs:(c.npcs||[]).map(n=>n.id===char?.id?fn(n):n)}));
-    else updCamp(c=>({...c,players:c.players.map(p=>p.char===char?.char?fn(p):p)}));
+    if(char?.isNpc){
+      updCamp(c=>({...c,npcs:(c.npcs||[]).map(n=>n.id===char?.id?fn(n):n)}));
+    } else {
+      let updated=null;
+      updCamp(c=>{
+        const players=c.players.map(p=>{
+          if(p.char!==char?.char) return p;
+          updated=fn(p); return updated;
+        });
+        return {...c,players};
+      });
+      // Dual-write: sincroniza ficha do jogador no Supabase (debounced 2s)
+      if(hasSb&&user?.id&&updated&&camp?.id){
+        clearTimeout(fichaTimerRef.current);
+        fichaTimerRef.current=setTimeout(()=>{
+          upsertFicha(updated,camp.id,user.id)
+            .catch(e=>console.warn('[ligalatica] ficha upsert falhou:',e.message));
+        },2000);
+      }
+    }
   };
 
   const createCamp=(data)=>{
@@ -4584,15 +4665,41 @@ export default function App() {
     }
     setModal(null);showToast("Ficha atualizada");
   };
-  const submitConvite=(email)=>{
+  const submitConvite=async(email)=>{
     if(!camp)return;
-    // Bug4: checar se email já está em players com qualquer status
     if((camp.players||[]).some(p=>p.email===email)){alert("Este jogador já está na mesa.");return;}
-    // B2: checar convite pendente OU aceito
     if((camp.invites||[]).some(i=>i.email===email)){alert("Este e-mail já recebeu um convite.");return;}
-    addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,message:`Você foi convidado para participar da mesa "${camp.title}". Aceite para criar seu personagem!`});
+    // Atualiza estado local imediatamente
     updCamp(c=>({...c,invites:[...(c.invites||[]),{email,sentAt:new Date().toLocaleDateString('pt-BR'),accepted:false}]}));
-    setModal(null);showToast("Convite enviado","info");
+    setModal(null);
+    if(hasSb&&user?.id){
+      try{
+        // Cria invite no Supabase e obtém token
+        const sbCampId=camp._supabaseId;
+        const token=sbCampId
+          ?await createInvite(sbCampId,camp.id,camp.title,user.id,email)
+          :null;
+        if(token){
+          // Chama Edge Function para enviar email real
+          const {data:{session}}=await sb.auth.getSession();
+          await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-invite`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":`Bearer ${session?.access_token}`},
+            body:JSON.stringify({campanha_id:sbCampId,local_camp_id:camp.id,camp_title:camp.title,invitee_email:email,token}),
+          });
+          showToast("Convite enviado por e-mail!","info");
+        } else {
+          // Campanha ainda não foi sincronizada — avisa
+          showToast("Convite salvo. E-mail será enviado após sync.","info");
+        }
+      }catch(e){
+        console.warn('[ligalatica] envio de convite falhou:',e.message);
+        showToast("Convite salvo localmente","info");
+      }
+    } else {
+      addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,message:`Você foi convidado para participar da mesa "${camp.title}". Aceite para criar seu personagem!`});
+      showToast("Convite enviado","info");
+    }
   };
   const submitNpc=(d)=>{
     if(!camp)return;

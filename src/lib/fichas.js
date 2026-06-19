@@ -1,0 +1,125 @@
+import { sb } from './supabase.js'
+
+// ── Serialização ──────────────────────────────────────────────────────────────
+
+function playerToRow(player, localCampId, ownerId) {
+  const { char, email: playerEmail, isNpc, ...rest } = player
+  return {
+    local_camp_id: String(localCampId),
+    owner_id:      ownerId,
+    char_name:     char || '',
+    player_email:  playerEmail || '',
+    is_npc:        isNpc || false,
+    data:          { char, email: playerEmail, isNpc, ...rest },
+  }
+}
+
+function rowToPlayer(row) {
+  return { ...(row.data || {}), _fichaId: row.id }
+}
+
+// ── CRUD ──────────────────────────────────────────────────────────────────────
+
+/**
+ * Cria ou atualiza uma ficha no Supabase.
+ * Chamado pelo jogador ao criar/editar sua ficha.
+ */
+export async function upsertFicha(player, localCampId, ownerId) {
+  if (!sb || !player?.char) return null
+  const row = playerToRow(player, localCampId, ownerId)
+  const { error } = await sb
+    .from('fichas')
+    .upsert(row, { onConflict: 'local_camp_id,owner_id,char_name' })
+  if (error) throw error
+  return null
+}
+
+/**
+ * Busca todas as fichas de uma campanha.
+ * Chamado pelo mestre ao carregar uma mesa.
+ */
+export async function fetchFichas(localCampId) {
+  if (!sb) return []
+  const { data, error } = await sb
+    .from('fichas')
+    .select('*')
+    .eq('local_camp_id', String(localCampId))
+  if (error) throw error
+  return (data || []).map(rowToPlayer)
+}
+
+/**
+ * Remove uma ficha do Supabase.
+ */
+export async function deleteFicha(charName, localCampId, ownerId) {
+  if (!sb) return
+  const { error } = await sb
+    .from('fichas')
+    .delete()
+    .eq('local_camp_id', String(localCampId))
+    .eq('char_name', charName)
+    .eq('owner_id', ownerId)
+  if (error) throw error
+}
+
+// ── Invites ───────────────────────────────────────────────────────────────────
+
+/**
+ * Cria um convite no Supabase e retorna o token.
+ * Usado antes de enviar o email via Edge Function.
+ */
+export async function createInvite(campanhaId, localCampId, campTitle, inviterUserId, inviteeEmail) {
+  if (!sb) return null
+  const { data, error } = await sb
+    .from('invites')
+    .upsert({
+      campanha_id:   campanhaId,
+      local_camp_id: String(localCampId),
+      camp_title:    campTitle,
+      inviter_id:    inviterUserId,
+      invitee_email: inviteeEmail,
+      status:        'pendente',
+    }, { onConflict: 'campanha_id,invitee_email' })
+    .select('token')
+    .single()
+  if (error) throw error
+  return data?.token || null
+}
+
+/**
+ * Busca convites pendentes para o email do usuário logado.
+ */
+export async function fetchMyInvites() {
+  if (!sb) return []
+  const { data, error } = await sb
+    .from('invites')
+    .select('*')
+    .eq('status', 'pendente')
+  if (error) throw error
+  return data || []
+}
+
+/**
+ * Aceita um convite por token e retorna os dados da campanha.
+ */
+export async function acceptInviteByToken(token) {
+  if (!sb) return null
+  // Atualiza status
+  const { data: invite, error: invErr } = await sb
+    .from('invites')
+    .update({ status: 'aceito' })
+    .eq('token', token)
+    .select('campanha_id, local_camp_id, camp_title')
+    .single()
+  if (invErr) throw invErr
+
+  // Busca campanha
+  const { data: camp, error: campErr } = await sb
+    .from('campanhas')
+    .select('*')
+    .eq('id', invite.campanha_id)
+    .single()
+  if (campErr) throw campErr
+
+  return { invite, camp }
+}
