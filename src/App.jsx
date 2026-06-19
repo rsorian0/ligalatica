@@ -5,6 +5,7 @@ import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './li
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
+import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
 
 // ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
 (()=>{
@@ -4156,6 +4157,33 @@ export default function App() {
     return ()=>navigator.serviceWorker.removeEventListener('message',handler);
   },[user]); // eslint-disable-line
 
+  // ── Realtime: novas notificações chegam em tempo real ───────────────────
+  useEffect(()=>{
+    if(!hasSb||!user?.id) return;
+    const channel=sb.channel(`notifs-${user.id}`)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`user_id=eq.${user.id}`},(payload)=>{
+        const row=payload.new;
+        setNotifications(prev=>{
+          if(prev.some(n=>n._dbId===row.id)) return prev;
+          return [{
+            _dbId: row.id,
+            id: row.id,
+            for: user.email,
+            type: row.type,
+            message: row.message,
+            campTitle: row.camp_title,
+            campId: row.camp_id,
+            url: row.url,
+            read: row.read,
+            createdAt: new Date(row.created_at).toLocaleDateString('pt-BR'),
+          },...prev];
+        });
+        showToast(row.message,'info');
+      })
+      .subscribe();
+    return ()=>sb.removeChannel(channel);
+  },[user?.id]); // eslint-disable-line
+
   // ── Supabase Auth: sessão existente + listener ───────────────────────────
   useEffect(()=>{
     if(!hasSb) return;
@@ -4167,6 +4195,33 @@ export default function App() {
         const remote = await fetchCampanhas(uid);
         if(remote.length>0) setCamps(prev=>mergeCamps(prev,remote,normalizeCamps));
       }catch(e){ console.warn('[ligalatica] sync remoto falhou:',e.message); }
+    };
+
+    // Busca notificações do banco ao entrar
+    const syncNotifs = async (uid, email)=>{
+      if(!uid) return;
+      try{
+        const rows = await fetchNotifs(uid);
+        if(!rows.length) return;
+        setNotifications(prev=>{
+          const dbIds = new Set(prev.map(n=>n._dbId).filter(Boolean));
+          const novas = rows
+            .filter(r=>!dbIds.has(r.id))
+            .map(r=>({
+              _dbId: r.id,
+              id: r.id,
+              for: email,
+              type: r.type,
+              message: r.message,
+              campTitle: r.camp_title,
+              campId: r.camp_id,
+              url: r.url,
+              read: r.read,
+              createdAt: new Date(r.created_at).toLocaleDateString('pt-BR'),
+            }));
+          return [...novas,...prev];
+        });
+      }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
     };
 
     // Processa token de convite na URL (?invite=TOKEN)
@@ -4203,8 +4258,8 @@ export default function App() {
         setUser(prev=>prev?.id?prev:u);
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
+        syncNotifs(session.user.id, session.user.email);
         processInviteToken(session.user.id);
-        // Subscreve push (silencioso — não interrompe o fluxo)
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
     });
@@ -4220,8 +4275,8 @@ export default function App() {
         }));
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
+        syncNotifs(session.user.id, session.user.email);
         processInviteToken(session.user.id);
-        // Subscreve push após login
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
       if(event==="SIGNED_OUT"){
@@ -4296,8 +4351,19 @@ export default function App() {
     return()=>sb.removeChannel(ch);
   },[camp?.id]); // eslint-disable-line
 
-  const addNotification=(n)=>setNotifications(prev=>[...prev,{id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n}]);
-  const markAllRead=(email)=>setNotifications(prev=>prev.map(n=>n.for===email?{...n,read:true}:n));
+  // Insere notificação no banco (cross-device) + adiciona ao estado local para feedback imediato
+  const addNotification=(n)=>{
+    const localNotif={id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n};
+    setNotifications(prev=>[localNotif,...prev]);
+    // Persiste no banco para o destinatário ver no device dele
+    if(hasSb&&n.for){
+      addNotifToDb({forEmail:n.for,type:n.type,message:n.message,campTitle:n.campTitle,campId:n.campId,url:n.url}).catch(()=>{});
+    }
+  };
+  const markAllRead=async(email)=>{
+    setNotifications(prev=>prev.map(n=>n.for===email?{...n,read:true}:n));
+    if(hasSb&&user?.id) await markAllNotifsRead(user.id).catch(()=>{});
+  };
   const myNotifs=(email)=>notifications.filter(n=>n.for===email);
   const unreadCount=(email)=>notifications.filter(n=>n.for===email&&!n.read).length;
 
