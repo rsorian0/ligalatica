@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
 import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
@@ -158,7 +158,21 @@ export default function App() {
         showToast(row.message,'info');
       })
       .subscribe();
-    return ()=>sb.removeChannel(channel);
+
+    // Real-time: atualiza camp quando um jogador aceita convite (mestre vê o novo player)
+    const campChannel=sb.channel(`camps-${user.id}`)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},(payload)=>{
+        const row=payload.new;
+        if(!row) return;
+        const updatedPlayers=(row.data?.players)||[];
+        setCamps(prev=>prev.map(c=>{
+          if(c._supabaseId!==row.id) return c;
+          return {...c,players:updatedPlayers};
+        }));
+      })
+      .subscribe();
+
+    return ()=>{sb.removeChannel(channel);sb.removeChannel(campChannel);};
   },[user?.id]); // eslint-disable-line
 
   useEffect(()=>{
@@ -566,6 +580,8 @@ export default function App() {
       try{
         const {invite,camp:row}=await acceptInviteByToken(notif.url);
         if(!row){showToast("Mesa não encontrada no servidor.","error");return;}
+        // Adiciona o jogador ao camp do mestre no Supabase (via RPC security-definer)
+        await joinCampAsPlayer(invite.campanha_id, user?.name||user?.email?.split("@")[0]||"Jogador").catch(e=>console.warn('[ligalatica] joinCampAsPlayer falhou:',e.message));
         const newCamp=normalizeCamps([{
           id:parseInt(row.local_id,10)||row.id,
           title:row.title,

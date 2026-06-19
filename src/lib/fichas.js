@@ -126,6 +126,20 @@ export async function acceptInviteByToken(token) {
 }
 
 /**
+ * Adiciona o usuário autenticado como jogador na campanha via RPC security-definer.
+ * Necessário porque o jogador não é owner da campanha (não pode fazer UPDATE via RLS).
+ */
+export async function joinCampAsPlayer(campanhaId, playerName) {
+  if (!sb || !campanhaId) return null
+  const { data, error } = await sb.rpc('join_camp_as_player', {
+    p_campanha_id: campanhaId,
+    p_player_name: playerName || '',
+  })
+  if (error) throw error
+  return data  // retorna a row atualizada da campanha
+}
+
+/**
  * Busca convites pendentes pelo email do jogador.
  * Usado no login para detectar convites de mesas onde o jogador ainda não tinha conta.
  */
