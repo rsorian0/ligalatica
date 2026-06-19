@@ -1,6 +1,6 @@
 import { C, S } from "../../constants/theme.js";
 import { SISTEMA_META } from "../../constants/sistemas.js";
-import { SCENES } from "../../constants/scenes.js";
+import { SCENES, CAT_ICON } from "../../constants/scenes.js";
 import { Ico } from "../ui/Ico.jsx";
 import { PixelSprite } from "../ui/PixelArt.jsx";
 import { StatusBadge } from "../ui/Pips.jsx";
