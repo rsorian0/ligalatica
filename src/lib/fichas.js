@@ -68,7 +68,7 @@ export async function deleteFicha(charName, localCampId, ownerId) {
  * Cria um convite no Supabase e retorna o token.
  * Usado antes de enviar o email via Edge Function.
  */
-export async function createInvite(campanhaId, localCampId, campTitle, inviterUserId, inviteeEmail) {
+export async function createInvite(campanhaId, localCampId, campTitle, inviterUserId, inviteeEmail, inviterEmail) {
   if (!sb) return null
   const { data, error } = await sb
     .from('invites')
@@ -77,6 +77,7 @@ export async function createInvite(campanhaId, localCampId, campTitle, inviterUs
       local_camp_id: String(localCampId),
       camp_title:    campTitle,
       inviter_id:    inviterUserId,
+      inviter_email: inviterEmail || null,
       invitee_email: inviteeEmail,
       status:        'pendente',
     }, { onConflict: 'campanha_id,invitee_email' })
@@ -109,7 +110,7 @@ export async function acceptInviteByToken(token) {
     .from('invites')
     .update({ status: 'aceito' })
     .eq('token', token)
-    .select('campanha_id, local_camp_id, camp_title, inviter_id')
+    .select('campanha_id, local_camp_id, camp_title, inviter_id, inviter_email')
     .single()
   if (invErr) throw invErr
 

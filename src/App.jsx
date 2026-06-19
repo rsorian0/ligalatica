@@ -516,7 +516,7 @@ export default function App() {
       try{
         const sbCampId=camp._supabaseId;
         const token=sbCampId
-          ?await createInvite(sbCampId,camp.id,camp.title,user.id,email)
+          ?await createInvite(sbCampId,camp.id,camp.title,user.id,email,user.email)
           :null;
         // Notificação in-app: o token fica no campo url para aceite posterior
         addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,url:token||undefined,message:`${user.name||user.email} te convidou para a mesa "${camp.title}". Abra as notificações para aceitar.`});
@@ -588,8 +588,10 @@ export default function App() {
         });
         setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
         // Notifica mestre
+        if(invite.inviter_email){
+          addNotification({for:invite.inviter_email,type:"convite_aceito",campId:invite.campanha_id,campTitle:invite.camp_title,message:`${user?.name||user?.email} aceitou o convite para "${invite.camp_title}" e vai criar sua ficha!`});
+        }
         if(invite.inviter_id){
-          addNotification({for:null,type:"convite_aceito",campTitle:invite.camp_title,message:`${user?.name||user?.email} aceitou o convite para "${invite.camp_title}" e vai criar sua ficha!`});
           sendPush(invite.inviter_id,`Convite aceito — ${invite.camp_title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
         }
         showToast(`Você entrou em "${invite.camp_title}"!`,"success");
