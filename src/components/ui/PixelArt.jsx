@@ -1,4 +1,4 @@
-import { Shield, Sword, Swords, Pen, Mail, Bell, Search, Lock, BookOpen, Trash2, Star, Trophy, Skull, AlertTriangle, Flame, Eye, Settings, Wand2, User, Camera, Image as LucideImage, Music, Clapperboard, Paperclip, Package, Zap, Sparkles, Lightbulb, Users, ScrollText, Smile, Frown, Meh, Moon, Rocket, Check, X, Cpu, Heart, Coins, Folder, FolderOpen, Dices, Target, Drama, Gamepad2, Network, Menu, ClipboardList, Files, StickyNote, Layers, CircleAlert } from "lucide-react";
+import { Shield, Sword, Swords, Pen, Mail, Bell, Search, Lock, BookOpen, Trash2, Star, Trophy, Skull, AlertTriangle, Flame, Eye, Settings, Wand2, User, Camera, Image as LucideImage, Music, Clapperboard, Paperclip, Package, Zap, Sparkles, Lightbulb, Users, ScrollText, Smile, Frown, Meh, Moon, Rocket, Check, X, Cpu, Heart, Coins, Folder, FolderOpen, Dices, Target, Drama, Gamepad2, Network, Menu, ClipboardList, Files, StickyNote, Layers, CircleAlert, Download } from "lucide-react";
 import { C } from "../../constants/theme.js";
 
 const CMAP={
@@ -39,7 +39,7 @@ export const ICON_MAP={
   worry:    Frown,     shock:    Meh,       moon:     Moon,
   rocket2:  Rocket,    check_:   Check,     xmark:    X,
   chip:     Cpu,       heart:    Heart,     coin:     Coins,
-  folder_:  Folder,    vinculos2:Network,
+  folder_:  Folder,    vinculos2:Network,   download: Download,
 };
 
 // ── Artwork customizado Ligalatica ─────────────────────────────────────────

@@ -256,6 +256,24 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
   const isMyChar = char.email===user?.email || char.name==="Você";
   const canEdit = (role==="jogador"&&isMyChar) || role==="mestre";
   const isVaesen = char?.sistema==="vaesen";
+  const [exportingPDF, setExportingPDF] = useState(false);
+  const handleExportPDF = async () => {
+    setExportingPDF(true);
+    try {
+      const charWithCamp = { ...char, camp: camp?.title };
+      if (isVaesen) {
+        const { exportarFichaVaesen } = await import('../pdf/FichaVaesenPDF.jsx');
+        await exportarFichaVaesen(charWithCamp);
+      } else {
+        const { exportarFichaYZE } = await import('../pdf/FichaPDF.jsx');
+        await exportarFichaYZE(charWithCamp);
+      }
+    } catch(e) {
+      showToast('Erro ao gerar PDF: ' + e.message, 'error');
+    } finally {
+      setExportingPDF(false);
+    }
+  };
   return (
     <div style={{maxWidth:800,margin:"0 auto",padding:"20px"}}>
       {/* breadcrumb */}
@@ -264,7 +282,12 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
         <span style={{color:`${C.parch}20`,fontSize:12}}>/</span>
         {role==="mestre"&&<><button onClick={()=>{setChar(null);setUpgrade(null);}} style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",fontSize:12,padding:0}}>Personagens</button><span style={{color:`${C.parch}20`,fontSize:12}}>/</span></>}
         <span style={{fontSize:12,color:`${C.parch}70`,fontWeight:600}}>{char.char}</span>
-        {canEdit&&!upgrade&&<button onClick={()=>setModal("editFicha")} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,marginLeft:"auto",display:"inline-flex",alignItems:"center",gap:5}}><Ico k="pen" sz={2}/> Editar ficha</button>}
+        <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
+          <button onClick={handleExportPDF} disabled={exportingPDF} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,display:"inline-flex",alignItems:"center",gap:5,opacity:exportingPDF?.5:1}}>
+            <Ico k="download" sz={2}/> {exportingPDF?"Gerando…":"PDF"}
+          </button>
+          {canEdit&&!upgrade&&<button onClick={()=>setModal("editFicha")} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,display:"inline-flex",alignItems:"center",gap:5}}><Ico k="pen" sz={2}/> Editar ficha</button>}
+        </div>
       </div>
       {/* banners */}
       {char.isNpc&&(
