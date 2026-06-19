@@ -140,6 +140,20 @@ export async function joinCampAsPlayer(campanhaId, playerName) {
 }
 
 /**
+ * Atualiza char e status do jogador em campanhas.data.players via RPC.
+ * Dispara o real-time do mestre sem precisar que o jogador seja owner.
+ */
+export async function updatePlayerInCamp(campanhaId, charName, status = 'rascunho') {
+  if (!sb || !campanhaId) return
+  const { error } = await sb.rpc('update_player_in_camp', {
+    p_campanha_id: campanhaId,
+    p_char_name:   charName || '',
+    p_status:      status,
+  })
+  if (error) throw error
+}
+
+/**
  * Busca convites pendentes pelo email do jogador.
  * Usado no login para detectar convites de mesas onde o jogador ainda não tinha conta.
  */

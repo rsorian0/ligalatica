@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
 import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
@@ -443,7 +443,10 @@ export default function App() {
     updCamp(c=>{const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];return{...c,players};});
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
-    if(hasSb&&user?.id&&camp?.id) upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFicha]',e.message));
+    if(hasSb&&user?.id&&camp?.id){
+      upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFicha] upsertFicha:',e.message));
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho').catch(e=>console.warn('[submitFicha] updatePlayerInCamp:',e.message));
+    }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:rest.char,message:`${rest.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
   const submitFichaVaesen=(data)=>{
@@ -486,7 +489,10 @@ export default function App() {
     updCamp(c=>{const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];return{...c,players};});
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
-    if(hasSb&&user?.id&&camp?.id) upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFichaVaesen]',e.message));
+    if(hasSb&&user?.id&&camp?.id){
+      upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFichaVaesen] upsertFicha:',e.message));
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho').catch(e=>console.warn('[submitFichaVaesen] updatePlayerInCamp:',e.message));
+    }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:data.char,message:`${data.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
 
