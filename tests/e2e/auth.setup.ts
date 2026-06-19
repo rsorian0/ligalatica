@@ -14,7 +14,10 @@
 import { test as setup, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
+// ESM não tem __dirname
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const AUTH_FILE = path.join(__dirname, '../../playwright/.auth/user.json')
 
 setup('autenticar usuário de teste', async ({ page }) => {

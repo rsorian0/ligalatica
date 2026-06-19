@@ -1,9 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 import dotenv from 'dotenv'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
-// Carrega .env.local (mesmo que o Vite usa)
+// ESM não tem __dirname — reconstruímos aqui
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Carrega .env.local e .env.test.local (mesmos que o Vite usa)
 dotenv.config({ path: path.resolve(__dirname, '.env.local') })
+dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173'
 
