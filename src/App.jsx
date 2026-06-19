@@ -325,19 +325,30 @@ export default function App() {
 
   useEffect(()=>{
     if(!hasSb||!camp?.id) return;
+
+    // Merge de fichas no estado local — substitui entrada "convidado" pelo email
+    const mergeFichaIntoPlayers=(fichaData)=>{
+      if(!fichaData?.char) return;
+      setCamps(prev=>prev.map(c=>{
+        if(c.id!==camp.id) return c;
+        const players=c.players||[];
+        const idx=players.findIndex(p=>p.email===fichaData.email);
+        if(idx>=0) return {...c,players:players.map((p,i)=>i===idx?{...p,...fichaData}:p)};
+        return {...c,players:[...players,fichaData]};
+      }));
+    };
+
+    // Carga inicial: traz todas as fichas ao entrar na mesa
+    fetchFichas(camp.id)
+      .then(fichas=>fichas.forEach(f=>mergeFichaIntoPlayers(f)))
+      .catch(e=>console.warn('[fichas] fetch inicial falhou:',e.message));
+
+    // Real-time: atualiza quando jogador salva/edita ficha
     const ch=sb.channel(`fichas:${camp.id}`)
       .on('postgres_changes',{event:'*',schema:'public',table:'fichas',filter:`local_camp_id=eq.${camp.id}`},
         (payload)=>{
           if(payload.eventType==='DELETE') return;
-          const updated=payload.new?.data;
-          if(!updated?.char) return;
-          setCamps(prev=>prev.map(c=>{
-            if(c.id!==camp.id) return c;
-            const exists=c.players.some(p=>p.char===updated.char);
-            return {...c,players:exists
-              ?c.players.map(p=>p.char===updated.char?{...p,...updated}:p)
-              :[...c.players,updated]};
-          }));
+          mergeFichaIntoPlayers(payload.new?.data);
         })
       .subscribe();
     return()=>sb.removeChannel(ch);
@@ -579,6 +590,17 @@ export default function App() {
       upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFicha] falhou:',e.message));
     }
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
+  };
+  // Aprova a entrada de um jogador diretamente pelo card da Mesa (sem precisar abrir a ficha)
+  const liberarFichaFor=(player)=>{
+    if(!player||!camp) return;
+    updCamp(c=>({...c,players:(c.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)}));
+    showToast(`${player.name||player.email} aprovado na mesa!`);
+    if(hasSb&&user?.id){
+      const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)};
+      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFichaFor] falhou:',e.message));
+    }
+    if(player.email) addNotification({for:player.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Você foi aprovado pelo mestre! Bem-vindo à mesa "${camp?.title}". Agora crie sua ficha.`});
   };
   const acceptInvite=async(notif)=>{
     // ── Caminho Supabase: tem token guardado em notif.url ─────────────────────
@@ -842,7 +864,7 @@ export default function App() {
   const screenMap={
     login:    <Login onLogin={(u)=>{setUser(u);goTo("mesas");}}/>,
     mesas:    <Mesas camps={camps} goTo={goTo} setModal={setModal} setCamp={setCamp} setChar={setChar} deleteCampById={deleteCampById} user={user}/>,
-    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user}/>,
+    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor}/>,
     ficha:    <Ficha {...sharedFicha}/>,
     celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} updCamp={updCamp}/>,
     diario:   <Diario camp={camp} goTo={goTo} role={role} updCamp={updCamp}/>,

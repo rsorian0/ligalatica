@@ -8,7 +8,7 @@ import { StatusBadge } from "../ui/Pips.jsx";
 import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
 
-export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user}) {
+export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{}}) {
   if(!camp) return null;
   const [editTl,setEditTl]=useState(null);
   return (
@@ -42,9 +42,10 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                 ?<div style={{display:"flex",alignItems:"center",gap:12,flex:1,minWidth:0}}>
                     <div style={{width:44,height:44,borderRadius:"50%",background:`rgba(120,100,200,.15)`,border:`1.5px dashed rgba(120,100,200,.4)`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Ico k="person" sz={4}/></div>
                     <div style={{flex:1,minWidth:0}}>
-                      <p style={{fontWeight:700,color:`${C.parch}70`,fontSize:15}}>Aguardando ficha…</p>
-                      <p style={{fontSize:12,color:`${C.parch}40`}}>Convite enviado para {p.name}</p>
+                      <p style={{fontWeight:700,color:`${C.parch}70`,fontSize:15}}>{p.char||"Aguardando ficha…"}</p>
+                      <p style={{fontSize:12,color:`${C.parch}40`}}>{p.email}</p>
                     </div>
+                    {role==="mestre"&&<button onClick={()=>liberarFichaFor(p)} style={{...S.btnGold,fontSize:11,padding:"6px 12px",flexShrink:0}}>Aprovar</button>}
                   </div>
                 :<div onClick={canOpenFicha?()=>{setChar(p);setUpgrade(null);goTo("ficha");}:undefined} style={{display:"flex",alignItems:"center",gap:12,flex:1,cursor:canOpenFicha?"pointer":"default",minWidth:0}}>
                     {p.avatar
