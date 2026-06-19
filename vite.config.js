@@ -9,4 +9,9 @@ export default defineConfig({
   build: {
     emptyOutDir: false,
   },
+  test: {
+    environment: 'node',
+    include: ['src/**/__tests__/**/*.test.{js,jsx,ts,tsx}'],
+    globals: true,
+  },
 })
