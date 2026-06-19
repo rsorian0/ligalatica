@@ -440,8 +440,10 @@ export default function App() {
     const autoVinculos=(camp.players||[]).map(op=>({who:op.char,tipo:"neutro",desc:""}));
     const dynCarry=(attributes.find(a=>a.k==="Força"||a.k==="Físico")?.cur||4)*2;
     const p={...rest,email:user?.email||null,name:user?.name||"Você",status:"rascunho",xp:0,broken:false,crits:null,willpower:0,prideUsed:false,armor:null,carryUsed:0,carryMax:dynCarry,attributes,skills,gear:[],talents:initTalents,vinculos:autoVinculos};
-    updCamp(c=>({...c,players:[...c.players,p]}));setChar(p);setModal(null);goTo("ficha");
+    updCamp(c=>{const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];return{...c,players};});
+    setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
+    if(hasSb&&user?.id&&camp?.id) upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFicha]',e.message));
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:rest.char,message:`${rest.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
   const submitFichaVaesen=(data)=>{
@@ -481,8 +483,10 @@ export default function App() {
       prideUsed: false,
       email: user?.email||null,
     };
-    updCamp(c=>({...c,players:[...c.players,p]}));setChar(p);setModal(null);goTo("ficha");
+    updCamp(c=>{const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];return{...c,players};});
+    setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
+    if(hasSb&&user?.id&&camp?.id) upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFichaVaesen]',e.message));
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:data.char,message:`${data.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
 
