@@ -440,15 +440,7 @@ export default function App() {
     const autoVinculos=(camp.players||[]).map(op=>({who:op.char,tipo:"neutro",desc:""}));
     const dynCarry=(attributes.find(a=>a.k==="Força"||a.k==="Físico")?.cur||4)*2;
     const p={...rest,email:user?.email||null,name:user?.name||"Você",status:"rascunho",xp:0,broken:false,crits:null,willpower:0,prideUsed:false,armor:null,carryUsed:0,carryMax:dynCarry,attributes,skills,gear:[],talents:initTalents,vinculos:autoVinculos};
-    console.log('[submitFicha] user.email=',user?.email,'camp.id=',camp?.id);
-    updCamp(c=>{
-      console.log('[submitFicha] players before=',JSON.stringify(c.players.map(pl=>({email:pl.email,char:pl.char}))));
-      const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));
-      console.log('[submitFicha] idx=',idx);
-      const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];
-      console.log('[submitFicha] players after=',JSON.stringify(players.map(pl=>({email:pl.email,char:pl.char}))));
-      return{...c,players};
-    });
+    updCamp(c=>{const idx=c.players.findIndex(pl=>pl.email===(user?.email||null));const players=idx>=0?c.players.map((pl,i)=>i===idx?p:pl):[...c.players,p];return{...c,players};});
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id) upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFicha]',e.message));
