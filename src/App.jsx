@@ -658,17 +658,11 @@ export default function App() {
     updChar(p=>({...p,status:"liberada"}));
     showToast("Ficha aprovada e liberada!");
     if(hasSb&&user?.id&&camp){
-      const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===char.email?{...p,status:"liberada"}:p)};
-      // Persiste na campanha (view do mestre)
-      upsertCampanha(updatedCamp,user.id)
-        .catch(e=>console.warn('[liberarFicha] upsertCampanha falhou:',e.message));
-      // Persiste na tabela fichas (view do jogador) via RPC security-definer
+      // liberarFichaAsMaster: atualiza fichas.data->status E campanhas.data.players->status
+      // (o RPC cuida de ambas as tabelas — dispara realtime no jogador automaticamente)
       if(camp._supabaseId&&char.char){
         liberarFichaAsMaster(camp._supabaseId,char.char)
           .catch(e=>console.warn('[liberarFicha] liberarFichaAsMaster falhou:',e.message));
-        // Dispara real-time para o jogador via atualização de campanhas.data.players
-        updatePlayerInCamp(camp._supabaseId,char.char,'liberada')
-          .catch(e=>console.warn('[liberarFicha] updatePlayerInCamp falhou:',e.message));
       }
     }
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
@@ -679,13 +673,11 @@ export default function App() {
     updCamp(c=>({...c,players:(c.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)}));
     showToast(`${player.name||player.email} aprovado na mesa!`);
     if(hasSb&&user?.id){
-      const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)};
-      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFichaFor] upsertCampanha falhou:',e.message));
+      // liberarFichaAsMaster: atualiza fichas.data->status E campanhas.data.players->status
+      // (o RPC cuida de ambas as tabelas — dispara realtime no jogador automaticamente)
       if(camp._supabaseId&&player.char){
         liberarFichaAsMaster(camp._supabaseId,player.char)
           .catch(e=>console.warn('[liberarFichaFor] liberarFichaAsMaster falhou:',e.message));
-        updatePlayerInCamp(camp._supabaseId,player.char,'liberada')
-          .catch(e=>console.warn('[liberarFichaFor] updatePlayerInCamp falhou:',e.message));
       }
     }
     if(player.email) addNotification({for:player.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${player.char||player.name}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
