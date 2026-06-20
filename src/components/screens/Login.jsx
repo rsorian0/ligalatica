@@ -11,7 +11,7 @@ export default function Login({onLogin}) {
     const linkBtn={background:"none",border:"none",color:`${C.parch}55`,fontSize:11,cursor:"pointer",padding:0,fontFamily:BF};
     return (
       <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
-        <div style={{marginBottom:8}}><Logo variant={2} height={210}/></div>
+        <div style={{marginBottom:8,width:"100%",display:"flex",justifyContent:"center"}}><Logo variant={2} style={{width:"min(340px,80vw)",height:"auto"}}/></div>
         <button style={{...S.btnGold,fontSize:16,padding:"14px 36px",letterSpacing:"0.05em"}} onClick={()=>onLogin({email:"demo@ligalatica.app",name:"Demo"})}>
           Login
         </button>
@@ -97,7 +97,7 @@ export default function Login({onLogin}) {
 
   return (
     <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
-      <div style={{marginBottom:32}}><Logo variant={2} height={210}/></div>
+      <div style={{marginBottom:32,width:"100%",display:"flex",justifyContent:"center"}}><Logo variant={2} style={{width:"min(340px,80vw)",height:"auto"}}/></div>
       <div style={card}>
         <p style={{fontFamily:BF,fontWeight:700,fontSize:15,color:C.gold,marginBottom:16,textAlign:"center"}}>{titles[mode]}</p>
         <form onSubmit={handleSubmit}>
