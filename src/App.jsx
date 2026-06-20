@@ -573,6 +573,10 @@ export default function App() {
     } else {
       const currentCharName = char ? char.char : null;
       updCamp(c=>({...c,players:c.players.map(p=>{ if(p.char!==currentCharName)return p; return{...p,...rest}; })}));
+      // Notifica mestre quando jogador edita informações da própria ficha liberada
+      if(user?.email===char?.email&&camp?.ownerEmail&&camp.ownerEmail!==user.email&&char?.status==="liberada"){
+        addNotification({for:camp.ownerEmail,type:"ficha_atualizada",campId:camp?.id,campTitle:camp?.title,charName:data.char||currentCharName,message:`${data.char||currentCharName} atualizou as informações da ficha em "${camp?.title}".`});
+      }
     }
     setModal(null);showToast("Ficha atualizada");
   };
@@ -792,6 +796,10 @@ export default function App() {
         updateFichaAsMaster(camp._supabaseId,name,updated)
           .catch(e=>console.warn('[confirmUpgrade] updateFichaAsMaster falhou:',e.message));
       }
+    }
+    // Notifica mestre quando jogador gasta XP
+    if(updated&&user?.email===updated.email&&camp?.ownerEmail&&camp.ownerEmail!==user.email){
+      addNotification({for:camp.ownerEmail,type:"ficha_evoluida",campId:camp?.id,campTitle:camp?.title,charName:name,message:`${name} gastou XP e evoluiu o personagem na mesa "${camp?.title}".`});
     }
   };
   const nav={screen,char,camp,goTo,setChar};

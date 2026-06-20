@@ -9,6 +9,8 @@ export const NOTIF_META={
   convite_aceito:    {icon:"sparkle", bg:"rgba(99,153,34,.18)",   accent:"#639922"},
   convite_recusado:  {icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
   convite_cancelado: {icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
+  ficha_atualizada:  {icon:"pen",     bg:"rgba(55,138,221,.18)",  accent:"#378ADD"},
+  ficha_evoluida:    {icon:"sparkle", bg:"rgba(186,117,23,.18)",  accent:"#BA7517"},
 };
 export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvite,onMarkRead,onClearRead,onGoTo,onGoToFicha,onGoToCamp}) {
   const unread=notifs.filter(n=>!n.read).length;
@@ -76,6 +78,9 @@ export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvit
                     )}
                     {n.type==="ep_registrado"&&(
                       <button onClick={()=>{if(onGoToCamp&&n.campId)onGoToCamp(n.campId,()=>onGoTo("diario"));else onGoTo("diario");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver episódio →</button>
+                    )}
+                    {(n.type==="ficha_atualizada"||n.type==="ficha_evoluida")&&(
+                      <button onClick={()=>{const cn=n.charName||n.char_name;if(onGoToFicha&&n.campId&&cn)onGoToFicha(n.campId,cn);else if(onGoToCamp&&n.campId)onGoToCamp(n.campId);else onGoTo("ficha");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver ficha →</button>
                     )}
                   </div>
                   {!n.read&&<div style={{width:7,height:7,borderRadius:"50%",background:m.accent,flexShrink:0,marginTop:4}}/>}
