@@ -1092,7 +1092,7 @@ export default function App() {
           </div>
         </div>
       </div>}
-      <div style={{flex:1,overflowY:"auto",paddingBottom:56}}>{ActiveScreen}</div>
+      <div style={{flex:1,overflowY:"auto",paddingBottom:"calc(56px + env(safe-area-inset-bottom))"}}>{ActiveScreen}</div>
       <div style={{position:"fixed",bottom:0,left:0,right:0,background:C.night,borderTop:"1px solid rgba(255,255,255,.08)",display:"flex",paddingBottom:"env(safe-area-inset-bottom)",zIndex:30}}>
         {(()=>{
           const activeTab=screen==="celebracao"?"diario":screen;
