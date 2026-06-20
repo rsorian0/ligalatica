@@ -103,6 +103,19 @@ export async function cancelInvite(campanhaId, inviteeEmail) {
   if (error) throw error
 }
 
+/**
+ * Remove um jogador da mesa: cancela o convite (qualquer status) e
+ * retira o jogador de campanhas.data.players via RPC security-definer.
+ */
+export async function removePlayerFromCamp(campanhaId, playerEmail) {
+  if (!sb || !campanhaId || !playerEmail) return
+  const { error } = await sb.rpc('remove_player_from_camp', {
+    p_campanha_id:  campanhaId,
+    p_player_email: playerEmail,
+  })
+  if (error) throw error
+}
+
 // ── Invites ───────────────────────────────────────────────────────────────────
 
 /**
