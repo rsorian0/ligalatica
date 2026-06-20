@@ -89,7 +89,7 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
     <div style={{padding:isMobile?"12px 12px 24px":"16px 16px 28px",maxWidth:800,margin:"0 auto"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:isMobile?20:32,gap:8}}>
         <div style={{minWidth:0}}>
-          <h1 style={{fontSize:isMobile?17:22,fontWeight:700,color:C.parch,margin:0,whiteSpace:"nowrap"}}>{isMobile?"Mesas":"Minhas mesas"}</h1>
+          <h1 style={{fontSize:isMobile?17:22,fontWeight:700,color:C.parch,margin:0,whiteSpace:"nowrap"}}>Minhas mesas</h1>
           {!isMobile&&<p style={{fontSize:13,color:`${C.parch}40`,marginTop:4}}>Todas as campanhas em que você participa.</p>}
         </div>
         <button style={{...S.btnGold,padding:isMobile?"7px 12px":"10px 20px",fontSize:isMobile?11:14,whiteSpace:"nowrap",flexShrink:0}} onClick={()=>setModal("wizard")}>+ Nova mesa</button>
