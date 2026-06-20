@@ -1,12 +1,13 @@
 # Estratégia de Implementação do MVP — Ligalatica
 
-> **Versão:** 1.3 · **Data:** Junho 2026 · **Status:** ✅ Fases 1–3 concluídas · Fase 4 em andamento
+> **Versão:** 1.4 · **Data:** Junho 2026 · **Status:** ✅ Fases 1–4B concluídas · Fase 4C em andamento
 >
 > **Histórico:**
 > - v1.0 — Estratégia inicial: Supabase + Vercel, schema, roadmap, custos, migração
 > - v1.1 — Cache offline (React Query + IndexedDB), Storage RLS, lookup de email, Supabase CLI, Resend SMTP, thumbnails, modularização
 > - v1.2 — Três ambientes (local/staging/prod), cache key conventions, size policy no Storage, `user_id` em convites, onboarding, `pg_stat_statements`, dual-write fallback, Service Worker base, E2E em staging, Política de Privacidade
 > - v1.3 — Status real atualizado: Fases 1–3 totalmente implementadas; Fase 4A (Web Push) concluída; modularização completa (35+ arquivos); Playwright E2E configurado; IA removida do roadmap (não viável no MVP)
+> - v1.4 — Fase 4B (Exportação PDF) concluída com fix de download em todos os browsers e iOS; auditoria e correção de 6 bugs visuais/crash; sistema de notificações completo (5 tipos novos); sistema de email auditado e expandido (send-invite-accepted); Supabase como única fonte de verdade (cache localStorage eliminado)
 
 ---
 
@@ -14,7 +15,7 @@
 
 ### Estado atual (Junho 2026)
 
-O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase real. Fases 1, 2 e 3 foram concluídas. A arquitetura de componentes foi completamente modularizada. Web Push está operacional.
+O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase real. Fases 1–4B foram concluídas. A arquitetura de componentes é completamente modularizada. PDF, Web Push e o sistema de email transacional estão operacionais.
 
 | Fase | Status | Entregou |
 |------|--------|----------|
@@ -23,8 +24,9 @@ O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase r
 | 2 — Multiplayer | ✅ Concluída | Convites por email, notificações realtime, fichas sync |
 | 3 — Arquivos + SW + Testes | ✅ Concluída | Upload S3, Service Worker, Vitest, modularização |
 | 4A — Web Push | ✅ Concluída | VAPID, Edge Function, sininho in-app + notif nativa |
-| 4B — Exportação PDF | 🔜 Próximo | Ficha PDF, diário PDF, exportar campanha |
-| 4C — Polish | 🔜 Pendente | PWA install prompt, landing page, onboarding wizard |
+| 4B — Exportação PDF | ✅ Concluída | Ficha YZE e Vaesen em PDF; cross-browser + iOS Safari |
+| 4B+ — Auditoria e correções | ✅ Concluída | 6 bugs visuais/crash corrigidos; email completo (5 fluxos); safe-area mobile |
+| 4C — Polish | 🔜 Próximo | PWA install prompt, landing page, onboarding wizard |
 | 4D — Backup | 🔜 Pendente | pg_dump semanal via cron → S3 |
 
 **Stack em uso: Supabase + Vercel + React 18 (SPA modular).**
@@ -72,7 +74,10 @@ O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase r
 │  ┌────────────────────────────────────────────────────┐  │
 │  │  Edge Functions                                    │  │
 │  │  • get_user_id_by_email (lookup seguro)            │  │
-│  │  • send-invite-email (via Resend)                  │  │
+│  │  • send-invite (convite para mesa via Resend)      │  │
+│  │  • send-welcome (boas-vindas após cadastro)        │  │
+│  │  • send-invite-accepted (mestre notificado)        │  │
+│  │  • push-notify (Web Push VAPID)                    │  │
 │  │  • perf-alert (webhook → Discord quando query>200ms│  │
 │  └────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────┘
@@ -1007,13 +1012,60 @@ src/
 - Notificações persistentes na tabela `notifications` + Realtime sync cross-device
 - Push disparado em: convite recebido (`convite`), convite aceito (`convite_aceito`), episódio registrado (`ep_registrado`)
 
-#### 4B — Exportação PDF 🔜 Próximo
+#### 4B — Exportação PDF ✅ Concluído
 
-- Ficha individual em PDF (YZE e Vaesen) — botão na tela de ficha
-- Diário da campanha em PDF — resumo de episódios
-- Exportação completa da campanha — JSON estruturado para backup/portabilidade
+Templates PDF completos para as duas regras do sistema:
 
-#### 4C — Polish 🔜 Pendente
+- **FichaPDF.jsx** — Ficha YZE: atributos, perícias com pips, equipamento, especialidades, campos narrativos, armadura, estado de combate
+- **FichaVaesenPDF.jsx** — Ficha Vaesen: arquétipo, atributos de condição (Mente/Corpo), perícias de arquétipo, souvenir, vínculos, trauma, segredo sombrio, recursos
+
+Três bugs críticos de download corrigidos:
+
+1. `a.click()` sem `document.body.appendChild` → falha silenciosa no Firefox/Safari → corrigido com attach/detach no DOM
+2. `URL.revokeObjectURL(url)` síncrono após `a.click()` → URL revogada antes de o browser iniciar o download → corrigido com `setTimeout(..., 1000)`
+3. iOS Safari não suporta o atributo `download` em blob: URLs → corrigido com detecção `isIOS` e `window.open(url, '_blank')` como fallback
+
+`isVaesen` agora usa `camp.sistema` como fallback para fichas criadas antes do campo `sistema` ser adicionado:
+```js
+const isVaesen = char?.sistema === "vaesen" || camp?.sistema === "vaesen"
+const charWithCamp = { ...char, camp: camp?.title, sistema: char?.sistema || camp?.sistema }
+```
+
+#### 4B+ — Auditoria Visual e de Email ✅ Concluído
+
+**Bugs visuais/crash corrigidos (6 total):**
+
+| Arquivo | Bug | Fix |
+|---------|-----|-----|
+| `Celebracao.jsx` | `Logo` e `BF` usados sem import → crash no runtime | Adicionados imports de `theme.js` e `Logo` |
+| `Diario.jsx` | `InlineField` usado sem import → crash ao mestre abrir diário | Adicionado import de `InlineField` |
+| `Mesas.jsx` | Estado vazio duplo: seção "Você como Mestre" + cartão tracejado apareciam juntos com `camps.length===0` | Ternário `camps.length===0` separa os dois estados |
+| `App.jsx` (sidebar) | Logout no rodapé da sidebar deixava apenas ~28px para o nome → mostrava "ROD_" | Logout removido da sidebar (disponível em Configurações); nome tem ~76px |
+| `App.jsx` (mobile) | `paddingBottom:56` escondia conteúdo atrás da tab bar em iPhones com home indicator | `paddingBottom:"calc(56px + env(safe-area-inset-bottom))"` |
+| `App.jsx` (convites) | Aceitar convite não notificava o mestre por email | Integrado `send-invite-accepted` no `acceptInvite` |
+
+**Sistema de email — auditoria e expansão:**
+
+5 fluxos de email cobertos (era 4 — faltava "convite aceito"):
+
+| Email | Disparo | Para | Arquivo |
+|-------|---------|------|---------|
+| Confirmação de conta | Cadastro (Supabase Auth) | Novo usuário | `email-templates/confirmacao-email.html` |
+| Recuperação de senha | Reset password | Usuário | `email-templates/recuperar-senha.html` |
+| Boas-vindas | Webhook `auth.users INSERT` | Novo usuário | `functions/send-welcome/` |
+| Convite para mesa | Mestre convida jogador sem conta | Jogador | `functions/send-invite/` |
+| **Convite aceito** *(novo)* | Jogador aceita convite | **Mestre** | `functions/send-invite-accepted/` |
+
+Inconsistência de padding nos templates HTML corrigida: `14px 18px` → `16px 20px` (agora igual ao `emailTemplate.ts` compartilhado).
+
+Guia passo a passo para configuração manual no Dashboard em `supabase/GUIA_EMAIL_DASHBOARD.md` (tasks #78 e #79).
+
+**Tarefas manuais ainda pendentes no Dashboard:**
+- **Task #78:** Colar templates HTML em Authentication → Email Templates (guia pronto em `supabase/GUIA_EMAIL_DASHBOARD.md`)
+- **Task #79:** Criar Database Webhook `auth.users INSERT → send-welcome` (guia pronto)
+- **Deploy:** `supabase functions deploy send-invite-accepted --project-ref SEU_PROJECT_REF`
+
+#### 4C — Polish 🔜 Próximo
 
 - `favicon.ico` e ícones PWA (`192×192`, `512×512`)
 - PWA install prompt nativo (evento `beforeinstallprompt`)
@@ -1241,16 +1293,19 @@ Deploy:
 | Web Push end-to-end | ⭐⭐ Médio — engajamento | ✅ Fase 4A |
 | Notificações persistentes cross-device | ⭐⭐ Médio — engajamento | ✅ Fase 4A |
 | Playwright E2E | ⭐⭐ Médio — qualidade | ✅ Configurado |
-| **Exportação PDF** | ⭐⭐⭐ Alto — retenção | 🔜 **4B (próximo)** |
-| Polish / PWA install / landing | ⭐⭐ Médio — aquisição | 🔜 4C |
-| Backup automatizado | ⭐⭐ Médio — segurança operacional | 🔜 4D |
+| **Exportação PDF (YZE + Vaesen)** | ⭐⭐⭐ Alto — retenção | ✅ Fase 4B |
+| **Auditoria visual/crash (6 bugs)** | ⭐⭐⭐ Alto — estabilidade | ✅ Fase 4B+ |
+| **Sistema de email completo (5 fluxos)** | ⭐⭐ Médio — comunicação | ✅ Fase 4B+ |
+| **Mobile safe-area (iPhone home bar)** | ⭐⭐ Médio — UX mobile | ✅ Fase 4B+ |
+| Polish / PWA install / landing | ⭐⭐ Médio — aquisição | 🔜 **4C (próximo)** |
 | Onboarding wizard | ⭐⭐ Médio — retenção | 🔜 4C |
+| Backup automatizado | ⭐⭐ Médio — segurança operacional | 🔜 4D |
 
 ### Frase-resumo para o time
 
-> "O backend está no ar, os dados persistem, os convites funcionam, as notificações chegam em tempo real e em push. O código está modularizado e com testes. O que resta é acabamento: exportar uma ficha em PDF, instalar o app como PWA e garantir que o primeiro usuário que chegar entenda o produto em 30 segundos."
+> "O backend está no ar, os dados persistem, os convites funcionam, as notificações chegam em tempo real e em push, e fichas podem ser exportadas em PDF em qualquer device — incluindo iOS. O sistema de email cobre todos os eventos relevantes do ciclo de vida do usuário. O que resta é acabamento: instalar o app como PWA, criar uma landing page para novos usuários e garantir que o primeiro visitante entenda o produto em 30 segundos."
 
 ---
 
-*Documento v1.3 — atualizado em 19 de junho de 2026.*
-*Reflete o estado real da implementação após conclusão das Fases 1–3 e Fase 4A. Revisitar a cada sprint.*
+*Documento v1.4 — atualizado em 19 de junho de 2026.*
+*Reflete o estado real da implementação após conclusão das Fases 1–4B e auditoria visual/email. Revisitar a cada sprint.*

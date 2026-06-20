@@ -12,7 +12,6 @@ export default function Login({onLogin}) {
     return (
       <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
         <div style={{marginBottom:8}}><Logo variant={2} height={210}/></div>
-        <p style={{fontFamily:BF,fontStyle:"italic",color:`${C.parch}50`,fontSize:15,marginBottom:32,textAlign:"center"}}>"Onde campanhas ganham memória."</p>
         <button style={{...S.btnGold,fontSize:16,padding:"14px 36px",letterSpacing:"0.05em"}} onClick={()=>onLogin({email:"demo@ligalatica.app",name:"Demo"})}>
           Entrar no acervo
         </button>

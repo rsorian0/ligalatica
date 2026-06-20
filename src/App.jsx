@@ -1073,18 +1073,23 @@ export default function App() {
                 <p style={{fontSize:11,color:`${C.parch}50`,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{camp.title}</p>
               </div>}
               {user&&(
-                <div style={{marginTop:12,paddingTop:12,borderTop:"1px solid rgba(255,255,255,.06)",display:"flex",alignItems:"center",gap:8,cursor:"pointer"}} onClick={()=>{goTo("settings");setDrawer(false);}}>
-                  <div style={{width:38,height:38,borderRadius:"50%",background:`${C.gold}20`,border:`1.5px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:C.gold,flexShrink:0,position:"relative",overflow:user?.avatarId!=null?"hidden":"visible"}}>
-                    {user?.avatarId!=null
-                      ? AVATARS[user.avatarId]?.render(38)
-                      : user.name.charAt(0).toUpperCase()}
+                <>
+                  <div style={{marginTop:12,paddingTop:12,borderTop:"1px solid rgba(255,255,255,.06)",display:"flex",alignItems:"center",gap:8,cursor:"pointer"}} onClick={()=>{goTo("settings");setDrawer(false);}}>
+                    <div style={{width:38,height:38,borderRadius:"50%",background:`${C.gold}20`,border:`1.5px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:C.gold,flexShrink:0,position:"relative",overflow:user?.avatarId!=null?"hidden":"visible"}}>
+                      {user?.avatarId!=null
+                        ? AVATARS[user.avatarId]?.render(38)
+                        : user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{user.name}</p>
+                      <p style={{fontSize:9,color:`${C.parch}25`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Configurações</p>
+                    </div>
+                    <span style={{color:`${C.parch}30`,fontSize:14}}>›</span>
                   </div>
-                  <div style={{flex:1,minWidth:0}}>
-                    <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{user.name}</p>
-                    <p style={{fontSize:9,color:`${C.parch}25`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Configurações</p>
-                  </div>
-                  <span style={{color:`${C.parch}30`,fontSize:14}}>›</span>
-                </div>
+                  <button onClick={()=>{logout();setDrawer(false);}} style={{marginTop:8,width:"100%",padding:"8px 12px",background:"rgba(200,40,40,.08)",border:"1px solid rgba(200,40,40,.2)",borderRadius:8,color:"#e05050",fontSize:11,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.08em",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}} onMouseEnter={e=>{e.currentTarget.style.background="rgba(200,40,40,.16)";e.currentTarget.style.borderColor="rgba(200,40,40,.4)";}} onMouseLeave={e=>{e.currentTarget.style.background="rgba(200,40,40,.08)";e.currentTarget.style.borderColor="rgba(200,40,40,.2)";}}>
+                    <Ico k="logout" sz={2}/> SAIR DA CONTA
+                  </button>
+                </>
               )}
             </div>
             <div style={{borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:12}}>
@@ -1156,6 +1161,7 @@ export default function App() {
               </span>
               <BellBtn/>
               <button onClick={()=>goTo("settings")} title="Configurações" style={{background:"none",border:"none",color:`${C.parch}30`,cursor:"pointer",padding:"4px",borderRadius:6,display:"flex",alignItems:"center"}} onMouseEnter={e=>e.currentTarget.style.color=C.parch} onMouseLeave={e=>e.currentTarget.style.color=`${C.parch}30`}><Ico k="gear" sz={3}/></button>
+              <button onClick={logout} title="Sair da conta" style={{background:"none",border:"none",color:`${C.parch}30`,cursor:"pointer",padding:"4px",borderRadius:6,display:"flex",alignItems:"center"}} onMouseEnter={e=>e.currentTarget.style.color="#e05050"} onMouseLeave={e=>e.currentTarget.style.color=`${C.parch}30`}><Ico k="logout" sz={3}/></button>
             </div>
           )}
         </div>
