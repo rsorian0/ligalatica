@@ -720,9 +720,16 @@ export default function App() {
         });
         setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
         if(notif._dbId) markNotifRead(notif._dbId).catch(()=>{});
-        // Notifica mestre
+        // Notifica mestre (in-app + push + email)
         if(invite.inviter_email){
           addNotification({for:invite.inviter_email,type:"convite_aceito",campId:invite.campanha_id,campTitle:invite.camp_title,message:`${user?.name||user?.email} aceitou o convite para "${invite.camp_title}" e vai criar sua ficha!`});
+          // Email ao mestre via Resend
+          sb?.functions.invoke('send-invite-accepted',{body:{
+            camp_title:invite.camp_title,
+            player_name:user?.name||null,
+            player_email:user?.email||null,
+            master_email:invite.inviter_email,
+          }}).catch(e=>console.warn('[ligalatica] send-invite-accepted falhou:',e.message));
         }
         if(invite.inviter_id){
           sendPush(invite.inviter_id,`Convite aceito — ${invite.camp_title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
