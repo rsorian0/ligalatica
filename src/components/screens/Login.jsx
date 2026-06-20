@@ -13,7 +13,7 @@ export default function Login({onLogin}) {
       <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
         <div style={{marginBottom:8}}><Logo variant={2} height={210}/></div>
         <button style={{...S.btnGold,fontSize:16,padding:"14px 36px",letterSpacing:"0.05em"}} onClick={()=>onLogin({email:"demo@ligalatica.app",name:"Demo"})}>
-          Entrar no acervo
+          Login
         </button>
         <p style={{fontFamily:BF,fontSize:10,color:`${C.parch}25`,marginTop:16,textAlign:"center"}}>Modo demo local · configure Supabase para auth real</p>
       </div>
@@ -92,13 +92,12 @@ export default function Login({onLogin}) {
     onLogin({id:u.id,email:u.email,name:u.user_metadata?.name||u.email.split("@")[0]});
   }
 
-  const titles={login:"Entrar no acervo",signup:"Criar conta",reset:"Recuperar senha"};
-  const btnLabels={login:"Entrar ✦",signup:"Criar conta ✦",reset:"Enviar e-mail de recuperação"};
+  const titles={login:"Login",signup:"Criar conta",reset:"Recuperar senha"};
+  const btnLabels={login:"Entrar",signup:"Criar conta",reset:"Enviar e-mail de recuperação"};
 
   return (
     <div style={{minHeight:"100dvh",background:C.night,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
-      <div style={{marginBottom:8}}><Logo variant={2} height={210}/></div>
-      <p style={{fontFamily:BF,fontStyle:"italic",color:`${C.parch}50`,fontSize:15,marginBottom:32,textAlign:"center"}}>"Onde campanhas ganham memória."</p>
+      <div style={{marginBottom:32}}><Logo variant={2} height={210}/></div>
       <div style={card}>
         <p style={{fontFamily:BF,fontWeight:700,fontSize:15,color:C.gold,marginBottom:16,textAlign:"center"}}>{titles[mode]}</p>
         <form onSubmit={handleSubmit}>
