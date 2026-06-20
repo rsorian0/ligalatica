@@ -9,7 +9,7 @@ export const NOTIF_META={
   convite_aceito:  {icon:"sparkle", bg:"rgba(99,153,34,.18)",   accent:"#639922"},
   convite_recusado:{icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
 };
-export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvite,onMarkRead,onGoTo,onGoToFicha}) {
+export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvite,onMarkRead,onGoTo,onGoToFicha,onGoToCamp}) {
   const unread=notifs.filter(n=>!n.read).length;
   return (
     <div style={{position:"fixed",inset:0,zIndex:300,display:"flex",justifyContent:"flex-end"}} onClick={onClose}>
@@ -60,13 +60,19 @@ export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvit
                       </div>
                     )}
                     {n.type==="ficha_criada"&&(
-                      <button onClick={()=>{if(onGoToFicha&&n.campId&&n.charName)onGoToFicha(n.campId,n.charName);else onGoTo("ficha");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver ficha →</button>
+                      // charName vem do banco (char_name) ou do estado local (charName)
+                      <button onClick={()=>{const cn=n.charName||n.char_name;if(onGoToFicha&&n.campId&&cn)onGoToFicha(n.campId,cn);else if(onGoToCamp&&n.campId)onGoToCamp(n.campId);else onGoTo("ficha");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver ficha →</button>
                     )}
                     {n.type==="ficha_aprovada"&&(
-                      <button onClick={()=>{onGoTo("ficha");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver ficha →</button>
+                      // Navega para a mesa correta antes de abrir a ficha
+                      <button onClick={()=>{if(onGoToCamp&&n.campId)onGoToCamp(n.campId,()=>onGoTo("ficha"));else onGoTo("ficha");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver ficha →</button>
+                    )}
+                    {n.type==="convite_aceito"&&(
+                      // Mestre navega para a mesa onde o jogador aceitou
+                      <button onClick={()=>{if(onGoToCamp&&n.campId)onGoToCamp(n.campId);else onGoTo("mesa");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver mesa →</button>
                     )}
                     {n.type==="ep_registrado"&&(
-                      <button onClick={()=>{onGoTo("diario");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver episódio →</button>
+                      <button onClick={()=>{if(onGoToCamp&&n.campId)onGoToCamp(n.campId,()=>onGoTo("diario"));else onGoTo("diario");onClose();}} style={{...S.btnGhost,marginTop:8,padding:"5px 12px",fontSize:12}}>Ver episódio →</button>
                     )}
                   </div>
                   {!n.read&&<div style={{width:7,height:7,borderRadius:"50%",background:m.accent,flexShrink:0,marginTop:4}}/>}

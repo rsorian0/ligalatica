@@ -5,7 +5,7 @@ import { sb } from './supabase.js'
  * Insere uma notificação no banco para um usuário pelo email.
  * Busca o user_id pelo email na tabela profiles.
  */
-export async function addNotifToDb({ forEmail, type, message, campTitle, campId, url }) {
+export async function addNotifToDb({ forEmail, type, message, campTitle, campId, url, charName }) {
   if (!sb || !forEmail) return null
 
   // Resolve user_id pelo email
@@ -26,6 +26,7 @@ export async function addNotifToDb({ forEmail, type, message, campTitle, campId,
       camp_title: campTitle || null,
       camp_id:    campId   || null,
       url:        url      || null,
+      char_name:  charName || null,
       read:       false,
     })
     .select('id')

@@ -143,16 +143,17 @@ export default function App() {
         setNotifications(prev=>{
           if(prev.some(n=>n._dbId===row.id)) return prev;
           return [{
-            _dbId: row.id,
-            id: row.id,
-            for: user.email,
-            type: row.type,
-            message: row.message,
-            campTitle: row.camp_title,
-            campId: row.camp_id,
-            url: row.url,
-            read: row.read,
-            createdAt: new Date(row.created_at).toLocaleDateString('pt-BR'),
+            _dbId:    row.id,
+            id:       row.id,
+            for:      user.email,
+            type:     row.type,
+            message:  row.message,
+            campTitle:row.camp_title,
+            campId:   row.camp_id,
+            url:      row.url,
+            charName: row.char_name || null,
+            read:     row.read,
+            createdAt:new Date(row.created_at).toLocaleDateString('pt-BR'),
           },...prev];
         });
         showToast(row.message,'info');
@@ -193,21 +194,25 @@ export default function App() {
         if(!rows.length) return;
         setNotifications(prev=>{
           const dbIds = new Set(prev.map(n=>n._dbId).filter(Boolean));
+          // Remove notifs locais sem _dbId que têm mesmo url/type que uma do banco (deduplicação #9)
+          const dbUrls = new Set(rows.filter(r=>r.url).map(r=>r.url));
+          const filtered = prev.filter(n=>n._dbId || !dbUrls.has(n.url));
           const novas = rows
             .filter(r=>!dbIds.has(r.id))
             .map(r=>({
-              _dbId: r.id,
-              id: r.id,
-              for: email,
-              type: r.type,
-              message: r.message,
-              campTitle: r.camp_title,
-              campId: r.camp_id,
-              url: r.url,
-              read: r.read,
-              createdAt: new Date(r.created_at).toLocaleDateString('pt-BR'),
+              _dbId:    r.id,
+              id:       r.id,
+              for:      email,
+              type:     r.type,
+              message:  r.message,
+              campTitle:r.camp_title,
+              campId:   r.camp_id,
+              url:      r.url,
+              charName: r.char_name || null,
+              read:     r.read,
+              createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
             }));
-          return [...novas,...prev];
+          return [...novas,...filtered];
         });
       }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
     };
@@ -385,7 +390,7 @@ export default function App() {
     const localNotif={id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n};
     setNotifications(prev=>[localNotif,...prev]);
     if(hasSb&&n.for){
-      addNotifToDb({forEmail:n.for,type:n.type,message:n.message,campTitle:n.campTitle,campId:n.campId,url:n.url}).catch(()=>{});
+      addNotifToDb({forEmail:n.for,type:n.type,message:n.message,campTitle:n.campTitle,campId:n.campId,url:n.url,charName:n.charName}).catch(()=>{});
     }
   };
   const markAllRead=async(email)=>{
@@ -580,7 +585,8 @@ export default function App() {
           ?await createInvite(sbCampId,camp.id,camp.title,user.id,email,user.email)
           :null;
         // Notificação in-app: o token fica no campo url para aceite posterior
-        addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,url:token||undefined,message:`${user.name||user.email} te convidou para a mesa "${camp.title}". Abra as notificações para aceitar.`});
+        // ownerEmail fica na notif para que declineInvite possa notificar o mestre mesmo sem a mesa no estado local
+        addNotification({for:email,type:"convite",campId:camp.id,campTitle:camp.title,url:token||undefined,ownerEmail:user.email,message:`${user.name||user.email} te convidou para a mesa "${camp.title}". Abra as notificações para aceitar.`});
         if(token){
           // Email: apenas aviso, sem link de token — aceite acontece no app
           const {data:{session}}=await sb.auth.getSession();
@@ -642,9 +648,15 @@ export default function App() {
     showToast(`${player.name||player.email} aprovado na mesa!`);
     if(hasSb&&user?.id){
       const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)};
-      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFichaFor] falhou:',e.message));
+      upsertCampanha(updatedCamp,user.id).catch(e=>console.warn('[liberarFichaFor] upsertCampanha falhou:',e.message));
+      if(camp._supabaseId&&player.char){
+        liberarFichaAsMaster(camp._supabaseId,player.char)
+          .catch(e=>console.warn('[liberarFichaFor] liberarFichaAsMaster falhou:',e.message));
+        updatePlayerInCamp(camp._supabaseId,player.char,'liberada')
+          .catch(e=>console.warn('[liberarFichaFor] updatePlayerInCamp falhou:',e.message));
+      }
     }
-    if(player.email) addNotification({for:player.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Você foi aprovado pelo mestre! Bem-vindo à mesa "${camp?.title}". Agora crie sua ficha.`});
+    if(player.email) addNotification({for:player.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${player.char||player.name}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
   };
   const acceptInvite=async(notif)=>{
     // ── Caminho Supabase: tem token guardado em notif.url ─────────────────────
@@ -675,6 +687,7 @@ export default function App() {
           return [...prev,{...newCamp,players:[...(newCamp.players||[]),newPlayer]}];
         });
         setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
+        if(notif._dbId) markNotifRead(notif._dbId).catch(()=>{});
         // Notifica mestre
         if(invite.inviter_email){
           addNotification({for:invite.inviter_email,type:"convite_aceito",campId:invite.campanha_id,campTitle:invite.camp_title,message:`${user?.name||user?.email} aceitou o convite para "${invite.camp_title}" e vai criar sua ficha!`});
@@ -704,6 +717,7 @@ export default function App() {
       return {...c,invites:updatedInvites,players:[...(c.players||[]),newPlayer]};
     }));
     setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
+    if(notif._dbId) markNotifRead(notif._dbId).catch(()=>{});
     if(target.ownerEmail) addNotification({for:target.ownerEmail,type:"convite_aceito",campId:target.id,campTitle:target.title,message:`${user?.name||user?.email} aceitou o convite para a mesa "${target.title}" e vai criar sua ficha!`});
     getUserIdByEmail(target.ownerEmail).then(uid=>{
       if(uid) sendPush(uid,`Convite aceito — ${target.title}`,`${user?.name||user?.email} vai criar sua ficha!`,'/','convite_aceito');
@@ -714,7 +728,12 @@ export default function App() {
   const declineInvite=(notif)=>{
     const target=camps.find(c=>c.id===notif.campId);
     setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
-    if(target?.ownerEmail) addNotification({for:target.ownerEmail,type:"convite_recusado",campId:target?.id,campTitle:target?.title,message:`${user?.name||user?.email} recusou o convite para a mesa "${target?.title}".`});
+    if(notif._dbId) markNotifRead(notif._dbId).catch(()=>{});
+    // Notifica mestre — usa campTitle da notif como fallback se a mesa não estiver no estado local
+    const ownerEmail=target?.ownerEmail||notif.ownerEmail;
+    const campTitle=target?.title||notif.campTitle||"sua mesa";
+    const campId=target?.id||notif.campId;
+    if(ownerEmail) addNotification({for:ownerEmail,type:"convite_recusado",campId,campTitle,message:`${user?.name||user?.email} recusou o convite para a mesa "${campTitle}".`});
     setNotifPanel(false);
   };
 
@@ -870,36 +889,37 @@ export default function App() {
       const n=((camp?.episodes||[]).reduce((m,e)=>Math.max(m,e.n||0),0))+1;
       const title=data.title||`Sessão ${n}`;
       const when=data.when||new Date().toLocaleDateString('pt-BR');
+      const cenas=(data.cenas||[]).filter(c=>c.title.trim());
+      const arquivos=(data.arquivos||[]).map(({id,name,size,ftype,storage_path})=>({id,name,size,ftype,...(storage_path?{storage_path}:{})}));
+      const ep={n,title,when,status:"encerrado",summary:data.summary,mood:data.mood||[],cenas,arquivos};
+      // Calcula players atualizados fora do updCamp para poder usar em notificações
+      const updatedPlayers=(camp.players||[]).map(p=>{
+        if(p.status!=="liberada") return p;
+        const xpEarned=data.xp?.[p.char]??0;
+        const base={...p,xp:(p.xp||0)+xpEarned,prideUsed:false};
+        if(p.sistema==="vaesen"){
+          return{...base,
+            souvenir:{...(p.souvenir||{}),usadoNestaSessao:false},
+            revelacoes:(p.revelacoes||[]).map(r=>({...r,usadoNestaSessao:false})),
+            defeitos:(p.defeitos||[]).map(df=>({...df,ativoNestaSessao:false})),
+          };
+        }
+        return base;
+      });
       updCamp(c=>{
-        const cenas=(data.cenas||[]).filter(c=>c.title.trim());
-        const arquivos=(data.arquivos||[]).map(({id,name,size,ftype,storage_path})=>({id,name,size,ftype,...(storage_path?{storage_path}:{})}));
-        const ep={n,title,when,status:"encerrado",summary:data.summary,mood:data.mood||[],cenas,arquivos};
-        const eps=[...c.episodes,ep];
         const jrnl=data.summary?[...c.journal,{id:Date.now(),title,date:when,content:data.summary,episodeN:n}]:c.journal;
         const tl=[...c.timeline,...cenas.map((cena,i)=>({id:Date.now()*100+i,title:cena.title,description:cena.desc||`Registrado em ${title}`,date:`EP. ${n}`}))];
-        const players=c.players.map(p=>{
-          if(p.status!=="liberada")return p;
-          const xpEarned=data.xp[p.char]??0;
-          const base={...p,xp:(p.xp||0)+xpEarned,prideUsed:false};
-          if(p.sistema==="vaesen"){
-            return{...base,
-              souvenir:{...(p.souvenir||{}),usadoNestaSessao:false},
-              revelacoes:(p.revelacoes||[]).map(r=>({...r,usadoNestaSessao:false})),
-              defeitos:(p.defeitos||[]).map(df=>({...df,ativoNestaSessao:false})),
-            };
-          }
-          return base;
-        });
-        players.forEach(p=>{
-          if(p.status==="liberada"&&p.email){
-            const xpGanho=data.xp[p.char]??0;
-            addNotification({for:p.email,type:"ep_registrado",campId:c.id,campTitle:c.title,message:`"${title}" foi registrado! Você ganhou ${xpGanho} XP na mesa "${c.title}".`});
-            getUserIdByEmail(p.email).then(uid=>{
-              if(uid) sendPush(uid,`Sessão registrada — ${c.title}`,`"${title}" foi encerrada! Você ganhou ${xpGanho} XP.`,'/','ep_registrado');
-            });
-          }
-        });
-        return{...c,episodes:eps,journal:jrnl,timeline:tl,players};
+        return{...c,episodes:[...c.episodes,ep],journal:jrnl,timeline:tl,players:updatedPlayers};
+      });
+      // Notificações e push FORA do updCamp (side effects assíncronos não devem ficar dentro de setCamps)
+      updatedPlayers.forEach(p=>{
+        if(p.status==="liberada"&&p.email){
+          const xpGanho=data.xp?.[p.char]??0;
+          addNotification({for:p.email,type:"ep_registrado",campId:camp.id,campTitle:camp.title,message:`"${title}" foi registrado! Você ganhou ${xpGanho} XP na mesa "${camp.title}".`});
+          getUserIdByEmail(p.email).then(uid=>{
+            if(uid) sendPush(uid,`Sessão registrada — ${camp.title}`,`"${title}" foi encerrada! Você ganhou ${xpGanho} XP.`,'/','ep_registrado');
+          });
+        }
       });
       setLastEp(title);setEpWizard(false);goTo('celebracao');
     }}/> }
@@ -949,6 +969,14 @@ export default function App() {
     setNotifPanel(false);
     goTo("ficha");
   };
+  // Navega para uma mesa pelo campId, opcionalmente executa callback depois
+  const goToCamp=(campId, afterFn)=>{
+    const target=camps.find(c=>c.id===campId||c._supabaseId===campId);
+    if(target){setCamp(target);setChar(null);}
+    setNotifPanel(false);
+    goTo("mesa");
+    if(afterFn) setTimeout(afterFn, 50);
+  };
   const notifPanelJSX = notifPanel&&user&&<NotificationsPanel
     notifs={myNotifList}
     onClose={()=>{setNotifPanel(false);markAllRead(user.email);}}
@@ -957,6 +985,7 @@ export default function App() {
     onMarkRead={()=>markAllRead(user.email)}
     onGoTo={goTo}
     onGoToFicha={goToFicha}
+    onGoToCamp={goToCamp}
   />;
   const BellBtn = ()=>(
     <button onClick={()=>setNotifPanel(p=>!p)} title="Notificações"
