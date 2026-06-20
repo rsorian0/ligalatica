@@ -3,6 +3,7 @@ import { C, S, BF } from "../../constants/theme.js";
 import { MOOD_ICON } from "../../constants/scenes.js";
 import { Ico } from "../ui/Ico.jsx";
 import { EditBtn } from "../ui/Buttons.jsx";
+import { InlineField } from "../ui/InlineField.jsx";
 
 export default function Diario({camp,goTo,role,updCamp}) {
   if(!camp) return null;

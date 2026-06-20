@@ -1149,7 +1149,6 @@ export default function App() {
               </span>
               <BellBtn/>
               <button onClick={()=>goTo("settings")} title="Configurações" style={{background:"none",border:"none",color:`${C.parch}30`,cursor:"pointer",padding:"4px",borderRadius:6,display:"flex",alignItems:"center"}} onMouseEnter={e=>e.currentTarget.style.color=C.parch} onMouseLeave={e=>e.currentTarget.style.color=`${C.parch}30`}><Ico k="gear" sz={3}/></button>
-              <button onClick={logout} title="Sair" style={{background:"none",border:"none",color:`${C.parch}30`,cursor:"pointer",fontSize:14,padding:"4px",borderRadius:6}} onMouseEnter={e=>e.currentTarget.style.color=C.red} onMouseLeave={e=>e.currentTarget.style.color=`${C.parch}30`}>⏏</button>
             </div>
           )}
         </div>

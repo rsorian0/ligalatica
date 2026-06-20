@@ -93,17 +93,20 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
         <button style={S.btnGold} onClick={()=>setModal("wizard")}>+ Nova mesa</button>
       </div>
 
-      {(mestreCamps.length>0||jogadorCamps.length===0)&&
-        <Section title="Você como Mestre" icon="shield" camps={mestreCamps} myRole="mestre"
-          emptyMsg="Você ainda não criou nenhuma mesa."/>}
-      {jogadorCamps.length>0&&
-        <Section title="Você como Jogador" icon="gamepad" camps={jogadorCamps} myRole="jogador"/>}
-      {outrosCamps.length>0&&
-        <Section title="Outras mesas" icon="chip" camps={outrosCamps} myRole="jogador"/>}
-
-      {!camps.length&&<div style={{padding:48,textAlign:"center",border:"2px dashed rgba(255,255,255,.08)",borderRadius:14}}>
-        <p style={{color:`${C.parch}40`,fontStyle:"italic",fontFamily:BF,fontSize:16}}>"A primeira página ainda está em branco."</p>
-      </div>}
+      {camps.length===0
+        ? <div style={{padding:48,textAlign:"center",border:"2px dashed rgba(255,255,255,.08)",borderRadius:14}}>
+            <p style={{color:`${C.parch}40`,fontStyle:"italic",fontFamily:BF,fontSize:16}}>"A primeira página ainda está em branco."</p>
+          </div>
+        : <>
+            {(mestreCamps.length>0||jogadorCamps.length===0)&&
+              <Section title="Você como Mestre" icon="shield" camps={mestreCamps} myRole="mestre"
+                emptyMsg="Você ainda não criou nenhuma mesa."/>}
+            {jogadorCamps.length>0&&
+              <Section title="Você como Jogador" icon="gamepad" camps={jogadorCamps} myRole="jogador"/>}
+            {outrosCamps.length>0&&
+              <Section title="Outras mesas" icon="chip" camps={outrosCamps} myRole="jogador"/>}
+          </>
+      }
     </div>
   );
 }

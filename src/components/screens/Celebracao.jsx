@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { C, S } from "../../constants/theme.js";
+import { C, S, BF } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
+import { Logo } from "../ui/Logo.jsx";
 
 export default function Celebracao({lastEp,role,char,goTo,camp,updCamp}) {
   const [bonusXp, setBonusXp] = useState("");
