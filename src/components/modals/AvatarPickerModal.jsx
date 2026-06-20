@@ -143,24 +143,24 @@ export const AVATARS = [
 
 export function AvatarPickerModal({current, onSelect, onClose}) {
   return (
-    <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.7)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-      <div onClick={e=>e.stopPropagation()} style={{background:C.night,border:`1px solid rgba(255,255,255,.1)`,borderRadius:16,width:"100%",maxWidth:360,boxShadow:"0 24px 64px rgba(0,0,0,.6)"}}>
+    <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.7)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:16,boxSizing:"border-box"}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:C.night,border:`1px solid rgba(255,255,255,.1)`,borderRadius:16,width:"min(360px,calc(100vw - 32px))",boxSizing:"border-box",boxShadow:"0 24px 64px rgba(0,0,0,.6)",overflow:"hidden"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 18px",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
           <span style={{fontWeight:700,color:C.parch,fontSize:15}}>Escolher avatar</span>
           <button onClick={onClose} style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",fontSize:22,lineHeight:1,padding:"0 2px"}}>×</button>
         </div>
-        <div style={{padding:16,display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
+        <div style={{padding:12,display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,boxSizing:"border-box"}}>
           {AVATARS.map(av=>{
             const sel=current===av.id;
             return (
               <div key={av.id} onClick={()=>{onSelect(av.id);onClose();showToast("Avatar atualizado");}}
-                style={{boxSizing:"border-box",display:"flex",flexDirection:"column",alignItems:"center",gap:4,cursor:"pointer",padding:5,borderRadius:10,border:`2px solid ${sel?C.gold:"transparent"}`,background:sel?`${C.gold}12`:"rgba(255,255,255,.03)",transition:"border-color .15s, background .15s"}}
+                style={{boxSizing:"border-box",display:"flex",flexDirection:"column",alignItems:"center",gap:4,cursor:"pointer",padding:4,borderRadius:10,border:`2px solid ${sel?C.gold:"transparent"}`,background:sel?`${C.gold}12`:"rgba(255,255,255,.03)",transition:"border-color .15s, background .15s",minWidth:0}}
                 onMouseEnter={e=>{if(!sel){e.currentTarget.style.background="rgba(255,255,255,.07)";e.currentTarget.style.borderColor="rgba(255,255,255,.2)";}}}
                 onMouseLeave={e=>{if(!sel){e.currentTarget.style.background="rgba(255,255,255,.03)";e.currentTarget.style.borderColor="transparent";}}}>
-                <div style={{width:48,height:48,borderRadius:"50%",overflow:"hidden",boxShadow:`0 0 0 2px ${sel?C.gold:"rgba(255,255,255,.08)"}`,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",background:C.nightDark}}>
-                  {av.render(48)}
+                <div style={{width:40,height:40,borderRadius:"50%",overflow:"hidden",boxShadow:`0 0 0 2px ${sel?C.gold:"rgba(255,255,255,.08)"}`,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",background:C.nightDark}}>
+                  {av.render(40)}
                 </div>
-                <span style={{fontSize:9,fontWeight:600,color:sel?C.gold:`${C.parch}45`,textAlign:"center",letterSpacing:"0.03em"}}>{av.label}</span>
+                <span style={{fontSize:8,fontWeight:600,color:sel?C.gold:`${C.parch}45`,textAlign:"center",letterSpacing:"0.03em",width:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{av.label}</span>
               </div>
             );
           })}
