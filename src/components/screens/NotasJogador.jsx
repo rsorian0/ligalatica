@@ -2,6 +2,8 @@ import { useState } from "react";
 import { C, S, BF } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
 import { showToast } from "../ui/Toast.jsx";
+import { Overlay } from "../ui/Overlay.jsx";
+import { KebabMenu } from "../ui/Buttons.jsx";
 
 // ── Notas do Jogador ─────────────────────────────────────────────────────────
 export default function NotasJogador({char, updChar, goTo, camp}) {

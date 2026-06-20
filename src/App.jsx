@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
 import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
@@ -258,13 +258,19 @@ export default function App() {
       }
     };
 
-    sb.auth.getSession().then(({data:{session}})=>{
+    const loadProfile=async(session)=>{
+      const fallbackName=session.user.user_metadata?.name||session.user.email.split("@")[0];
+      let name=fallbackName,avatarId=null;
+      try{
+        const {data:prof}=await sb.from('profiles').select('name,avatar_id').eq('id',session.user.id).single();
+        if(prof){name=prof.name||fallbackName;avatarId=prof.avatar_id!=null?Number(prof.avatar_id):null;}
+      }catch(_){}
+      return {id:session.user.id,email:session.user.email,name,avatarId};
+    };
+
+    sb.auth.getSession().then(async({data:{session}})=>{
       if(session){
-        const u={
-          id:session.user.id,
-          email:session.user.email,
-          name:session.user.user_metadata?.name||session.user.email.split("@")[0],
-        };
+        const u=await loadProfile(session);
         setUser(prev=>prev?.id?prev:u);
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
@@ -275,14 +281,10 @@ export default function App() {
       }
     });
 
-    const {data:{subscription}}=sb.auth.onAuthStateChange((event,session)=>{
+    const {data:{subscription}}=sb.auth.onAuthStateChange(async(event,session)=>{
       if(event==="SIGNED_IN"&&session){
-        setUser(u=>({
-          id:session.user.id,
-          email:session.user.email,
-          name:u?.name||session.user.user_metadata?.name||session.user.email.split("@")[0],
-          avatarId:u?.avatarId||null,
-        }));
+        const u=await loadProfile(session);
+        setUser(prev=>prev?.id?{...prev,name:u.name,avatarId:u.avatarId}:u);
         setScreen(s=>s==="login"?"mesas":s);
         syncCamps(session.user.id);
         syncNotifs(session.user.id, session.user.email);
@@ -326,6 +328,10 @@ export default function App() {
   useEffect(()=>{
     if(!hasSb||!camp?.id) return;
 
+    // Hierarquia de status — nunca rebaixa status mais alto (evita race condition)
+    const STATUS_RANK={convidado:0,rascunho:1,liberada:2,npc:99};
+    const mergeStatus=(cur,next)=>(STATUS_RANK[next]??0)>(STATUS_RANK[cur]??0)?next:cur;
+
     // Merge de fichas no estado local — substitui entrada "convidado" pelo email
     const mergeFichaIntoPlayers=(fichaData)=>{
       if(!fichaData?.char) return;
@@ -333,7 +339,7 @@ export default function App() {
         if(c.id!==camp.id) return c;
         const players=c.players||[];
         const idx=players.findIndex(p=>p.email===fichaData.email);
-        if(idx>=0) return {...c,players:players.map((p,i)=>i===idx?{...p,...fichaData}:p)};
+        if(idx>=0) return {...c,players:players.map((p,i)=>i===idx?{...p,...fichaData,status:mergeStatus(p.status,fichaData.status)}:p)};
         return {...c,players:[...players,fichaData]};
       }));
     };
@@ -363,10 +369,17 @@ export default function App() {
           if(!row) return;
           const updated={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,...(row.data||{})};
           setCamps(prev=>prev.map(c=>c.id===updated.id?{...c,...updated}:c));
+          // Sync char state para jogadores: se o mestre atualizou o status, reflete no char
+          if(updated.players&&char?.email){
+            const myPlayer=updated.players.find(p=>p.email===char.email);
+            if(myPlayer&&myPlayer.status!==char.status){
+              setChar(prev=>prev?{...prev,status:myPlayer.status}:prev);
+            }
+          }
         })
       .subscribe();
     return()=>sb.removeChannel(ch);
-  },[camp?.id]); // eslint-disable-line
+  },[camp?.id,char?.email,char?.status]); // eslint-disable-line
 
   const addNotification=(n)=>{
     const localNotif={id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n};
@@ -402,12 +415,18 @@ export default function App() {
         });
         return {...c,players};
       });
-      // Só persiste ficha quando o jogador edita a própria — não quando o mestre aprova
-    if(hasSb&&user?.id&&updated&&camp?.id&&user.email===char?.email){
+      if(hasSb&&user?.id&&updated&&camp?.id){
         clearTimeout(fichaTimerRef.current);
         fichaTimerRef.current=setTimeout(()=>{
-          upsertFicha(updated,camp.id,user.id)
-            .catch(e=>console.warn('[ligalatica] ficha upsert falhou:',e.message));
+          if(user.email===char?.email){
+            // Jogador edita a própria ficha
+            upsertFicha(updated,camp.id,user.id)
+              .catch(e=>console.warn('[ligalatica] ficha upsert falhou:',e.message));
+          } else if(camp._supabaseId){
+            // Mestre edita ficha do jogador via RPC security-definer
+            updateFichaAsMaster(camp._supabaseId,char?.char,updated)
+              .catch(e=>console.warn('[ligalatica] updateFichaAsMaster falhou:',e.message));
+          }
         },2000);
       }
     }
@@ -510,6 +529,9 @@ export default function App() {
     const npc={...rest,isNpc:true,id:Date.now(),status:"npc",name:data.char||"NPC",xp:0,broken:false,crits:null,willpower:0,prideUsed:false,armor:null,carryUsed:0,carryMax:dynCarry,attributes,skills,gear:[],talents:initTalents,vinculos:[]};
     updCamp(c=>({...c,npcs:[...(c.npcs||[]),npc]}));setChar(npc);setModal(null);goTo("ficha");
     showToast("NPC criado");
+    if(hasSb&&user?.id&&camp?.id){
+      upsertFicha(npc,camp.id,user.id).catch(e=>console.warn('[submitNpcFicha] upsertFicha falhou:',e.message));
+    }
   };
   const submitNpcFichaVaesen=(data)=>{
     if(!data.char.trim()||!camp)return;
@@ -527,6 +549,9 @@ export default function App() {
     };
     updCamp(c=>({...c,npcs:[...(c.npcs||[]),npc]}));setChar(npc);setModal(null);goTo("ficha");
     showToast("NPC criado");
+    if(hasSb&&user?.id&&camp?.id){
+      upsertFicha(npc,camp.id,user.id).catch(e=>console.warn('[submitNpcFichaVaesen] upsertFicha falhou:',e.message));
+    }
   };
 
   const saveEditFicha=(data)=>{
@@ -592,17 +617,21 @@ export default function App() {
   };
   const liberarFicha=()=>{
     if(!char) return;
-    console.log('[liberarFicha] char=',char?.char,'char.email=',char?.email,'camp.id=',camp?.id,'camp._supabaseId=',camp?._supabaseId);
-    console.log('[liberarFicha] camp.players=',JSON.stringify((camp?.players||[]).map(p=>({email:p.email,char:p.char,status:p.status}))));
-    updChar(p=>({...p, status:"liberada"}));
+    updChar(p=>({...p,status:"liberada"}));
     showToast("Ficha aprovada e liberada!");
-    // Persiste o camp no Supabase com o status atualizado do jogador
     if(hasSb&&user?.id&&camp){
       const updatedCamp={...camp,players:(camp.players||[]).map(p=>p.email===char.email?{...p,status:"liberada"}:p)};
-      console.log('[liberarFicha] updatedPlayers=',JSON.stringify(updatedCamp.players.map(p=>({email:p.email,char:p.char,status:p.status}))));
+      // Persiste na campanha (view do mestre)
       upsertCampanha(updatedCamp,user.id)
-        .then(()=>console.log('[liberarFicha] upsertCampanha ok'))
         .catch(e=>console.warn('[liberarFicha] upsertCampanha falhou:',e.message));
+      // Persiste na tabela fichas (view do jogador) via RPC security-definer
+      if(camp._supabaseId&&char.char){
+        liberarFichaAsMaster(camp._supabaseId,char.char)
+          .catch(e=>console.warn('[liberarFicha] liberarFichaAsMaster falhou:',e.message));
+        // Dispara real-time para o jogador via atualização de campanhas.data.players
+        updatePlayerInCamp(camp._supabaseId,char.char,'liberada')
+          .catch(e=>console.warn('[liberarFicha] updatePlayerInCamp falhou:',e.message));
+      }
     }
     if(char.email) addNotification({for:char.email,type:"ficha_aprovada",campId:camp?.id,campTitle:camp?.title,message:`Sua ficha "${char.char}" foi aprovada pelo mestre! Bem-vindo à mesa "${camp?.title}".`});
   };
@@ -720,8 +749,23 @@ export default function App() {
       return s.lvl>orig?{...s,marcada:false}:s;
     });
     const newStr=(upgrade.attrs.find(a=>a.k==="Força"||a.k==="Físico")?.max||4)*2;
-    updCamp(c=>({...c,players:c.players.map(p=>p.char===name?{...p,skills:finalSkills,attributes:upgrade.attrs,xp:upgrade.xp,carryMax:newStr}:p)}));
+    let updated=null;
+    updCamp(c=>({...c,players:c.players.map(p=>{
+      if(p.char!==name) return p;
+      updated={...p,skills:finalSkills,attributes:upgrade.attrs,xp:upgrade.xp,carryMax:newStr};
+      return updated;
+    })}));
     setUpgrade(null);
+    // Persiste na tabela fichas
+    if(hasSb&&user?.id&&updated&&camp?.id){
+      if(user.email===updated.email){
+        upsertFicha(updated,camp.id,user.id)
+          .catch(e=>console.warn('[confirmUpgrade] upsertFicha falhou:',e.message));
+      } else if(camp._supabaseId){
+        updateFichaAsMaster(camp._supabaseId,name,updated)
+          .catch(e=>console.warn('[confirmUpgrade] updateFichaAsMaster falhou:',e.message));
+      }
+    }
   };
   const nav={screen,char,camp,goTo,setChar};
   const sharedFicha={camp,char,role,upgrade,goTo,setChar,setUpgrade,setModal,liberarFicha,startUpgrade,cancelUpgrade,incSkill,decSkill,incAttr,decAttr,confirmUpgrade,updChar,CHAR0,setQuickEdit,user,isKeyAttr};
@@ -785,7 +829,7 @@ export default function App() {
   }
 
   const modalsJSX = (<>
-    {avatarModal&&user&&<AvatarPickerModal current={user.avatarId} onSelect={id=>setUser(u=>({...u,avatarId:id}))} onClose={()=>setAvatarModal(false)}/>}
+    {avatarModal&&user&&<AvatarPickerModal current={user.avatarId} onSelect={id=>{setUser(u=>({...u,avatarId:id}));if(hasSb&&sb&&user?.id)sb.from('profiles').update({avatar_id:String(id)}).eq('id',user.id).catch(()=>{});}} onClose={()=>setAvatarModal(false)}/>}
     {modal==="wizard"&&<WizardModal setModal={setModal} onDone={createCamp}/>}
     {modal==="convite"&&<ConviteModal setModal={setModal} onDone={submitConvite} camp={camp}/>}
     {modal==="npc"&&<NpcModal setModal={v=>{setModal(v);if(!v)setNpcEdit(null);}} onDone={submitNpc} initial={npcEdit}/>}
@@ -828,7 +872,7 @@ export default function App() {
       const when=data.when||new Date().toLocaleDateString('pt-BR');
       updCamp(c=>{
         const cenas=(data.cenas||[]).filter(c=>c.title.trim());
-        const arquivos=(data.arquivos||[]).map(({id,name,size,ftype})=>({id,name,size,ftype}));
+        const arquivos=(data.arquivos||[]).map(({id,name,size,ftype,storage_path})=>({id,name,size,ftype,...(storage_path?{storage_path}:{})}));
         const ep={n,title,when,status:"encerrado",summary:data.summary,mood:data.mood||[],cenas,arquivos};
         const eps=[...c.episodes,ep];
         const jrnl=data.summary?[...c.journal,{id:Date.now(),title,date:when,content:data.summary,episodeN:n}]:c.journal;

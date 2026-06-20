@@ -51,7 +51,7 @@ export default function ContaSettings({user, setUser, logout, goTo, setAvatarMod
             ? <div>
                 <input style={{...S.input,marginBottom:8}} value={nameDraft} onChange={e=>setNameDraft(e.target.value)} autoFocus onKeyDown={e=>{if(e.key==="Enter"){setUser(u=>({...u,name:nameDraft.trim()||u.name}));setEditingName(false);}if(e.key==="Escape")setEditingName(false);}}/>
                 <div style={{display:"flex",gap:8}}>
-                  <button onClick={()=>{if(nameDraft.trim()){setUser(u=>({...u,name:nameDraft.trim()}));showToast("Nome atualizado");}setEditingName(false);}} style={{...S.btnGreen,padding:"6px 14px",fontSize:12}}>✓ Salvar</button>
+                  <button onClick={()=>{if(nameDraft.trim()){const n=nameDraft.trim();setUser(u=>({...u,name:n}));showToast("Nome atualizado");if(hasSb&&sb&&user?.id)sb.from('profiles').update({name:n}).eq('id',user.id).catch(()=>{});}setEditingName(false);}} style={{...S.btnGreen,padding:"6px 14px",fontSize:12}}>✓ Salvar</button>
                   <button onClick={()=>setEditingName(false)} style={{...S.btnGhost,padding:"6px 14px",fontSize:12}}>Cancelar</button>
                 </div>
               </div>

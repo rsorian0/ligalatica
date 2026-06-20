@@ -3,7 +3,7 @@ import { sb } from './supabase.js'
 // ── Serialização ──────────────────────────────────────────────────────────────
 
 function playerToRow(player, localCampId, ownerId) {
-  const { char, email: playerEmail, isNpc, ...rest } = player
+  const { char, email: playerEmail, isNpc, _fichaId, _fichaOwnerId, ...rest } = player
   return {
     local_camp_id: String(localCampId),
     owner_id:      ownerId,
@@ -15,7 +15,8 @@ function playerToRow(player, localCampId, ownerId) {
 }
 
 function rowToPlayer(row) {
-  return { ...(row.data || {}), _fichaId: row.id }
+  // _fichaOwnerId permite ao mestre atualizar fichas via RPC sem expor o owner_id na UI
+  return { ...(row.data || {}), _fichaId: row.id, _fichaOwnerId: row.owner_id }
 }
 
 // ── CRUD ──────────────────────────────────────────────────────────────────────
@@ -59,6 +60,46 @@ export async function deleteFicha(charName, localCampId, ownerId) {
     .eq('local_camp_id', String(localCampId))
     .eq('char_name', charName)
     .eq('owner_id', ownerId)
+  if (error) throw error
+}
+
+/**
+ * Mestre libera ficha: atualiza data->status = 'liberada' na tabela fichas.
+ * Requer RPC security-definer (mestre não tem UPDATE policy em fichas).
+ */
+export async function liberarFichaAsMaster(campanhaId, charName) {
+  if (!sb || !campanhaId || !charName) return
+  const { error } = await sb.rpc('liberar_ficha_as_master', {
+    p_campanha_id: campanhaId,
+    p_char_name:   charName,
+  })
+  if (error) throw error
+}
+
+/**
+ * Mestre atualiza dados da ficha de um jogador (atributos, ferimentos, etc.).
+ * Requer RPC security-definer.
+ */
+export async function updateFichaAsMaster(campanhaId, charName, playerData) {
+  if (!sb || !campanhaId || !charName) return
+  const { _fichaId, _fichaOwnerId, ...data } = playerData
+  const { error } = await sb.rpc('update_ficha_as_master', {
+    p_campanha_id: campanhaId,
+    p_char_name:   charName,
+    p_data:        data,
+  })
+  if (error) throw error
+}
+
+/**
+ * Cancela um convite pendente (mestre).
+ */
+export async function cancelInvite(campanhaId, inviteeEmail) {
+  if (!sb || !campanhaId) return
+  const { error } = await sb.rpc('cancel_invite', {
+    p_campanha_id:   campanhaId,
+    p_invitee_email: inviteeEmail,
+  })
   if (error) throw error
 }
 

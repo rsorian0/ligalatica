@@ -11,8 +11,8 @@ export function InlineField({label,value,onSave,multiline=false,style={},placeho
     <div style={{...style}}>
       {label&&<p style={S.label}>{label}</p>}
       {multiline
-        ? <textarea value={draft} onChange={e=>setDraft(e.target.value)} style={{...S.textarea,minHeight:72}} autoFocus/>
-        : <input value={draft} onChange={e=>setDraft(e.target.value)} style={S.input} autoFocus onKeyDown={e=>{if(e.key==="Enter")save();if(e.key==="Escape")setEditing(false);}}/>
+        ? <textarea value={draft} onChange={e=>setDraft(e.target.value)} onBlur={save} style={{...S.textarea,minHeight:72}} autoFocus/>
+        : <input value={draft} onChange={e=>setDraft(e.target.value)} onBlur={save} style={S.input} autoFocus onKeyDown={e=>{if(e.key==="Enter")save();if(e.key==="Escape")setEditing(false);}}/>
       }
       <div style={{display:"flex",gap:8,marginTop:8}}>
         <button onClick={save} style={{...S.btnGreen,padding:"6px 14px",fontSize:12}}>✓ Salvar</button>

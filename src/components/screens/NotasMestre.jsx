@@ -3,6 +3,8 @@ import { C, S, BF } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
 import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
+import { Overlay } from "../ui/Overlay.jsx";
+import { InlineField } from "../ui/InlineField.jsx";
 
 export default function NotasMestre({camp, updCamp, goTo}) {
   const [npcForm, setNpcForm]   = useState(null); // null | {id?,nome,aparencia,motivacao,relacao}
