@@ -179,41 +179,40 @@ export default function App() {
   useEffect(()=>{
     if(!hasSb) return;
 
-    const syncCamps = async (uid)=>{
-      if(!uid) return;
+    const rowToNotif=(r,email)=>({
+      _dbId:r.id,id:r.id,for:email,
+      type:r.type,message:r.message,
+      campTitle:r.camp_title,campId:r.camp_id,
+      url:r.url,charName:r.char_name||null,
+      read:r.read,
+      createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
+    });
+
+    // Supabase é a fonte de verdade para mesas próprias.
+    // Mesas onde o usuário é jogador ficam no estado local (chegam via convite/real-time).
+    const syncCamps = async (uid, email)=>{
+      if(!uid||!email) return;
       try{
-        const remote = await fetchCampanhas(uid);
-        if(remote.length>0) setCamps(prev=>mergeCamps(prev,remote,normalizeCamps));
+        const remote = await fetchCampanhas(uid); // retorna apenas mesas que o usuário é dono
+        setCamps(prev=>{
+          const seeds=prev.filter(c=>c.id===1||c.id===2);
+          // Mesas de jogador (não é dono) permanecem intactas no estado local
+          const playerCamps=prev.filter(c=>c.ownerEmail&&c.ownerEmail!==email&&c.id!==1&&c.id!==2);
+          // Mesas do mestre criadas offline (sem _supabaseId ainda)
+          const unsaved=prev.filter(c=>c.ownerEmail===email&&!c._supabaseId);
+          // Remote é autoritativo para mesas do mestre — elimina stale data após wipe
+          return normalizeCamps([...seeds,...remote,...playerCamps,...unsaved]);
+        });
       }catch(e){ console.warn('[ligalatica] sync remoto falhou:',e.message); }
     };
 
+    // Supabase é a fonte de verdade para notificações — substitui o estado local por completo.
+    // syncPendingInvites é chamado DEPOIS para adicionar convites pendentes da tabela invites.
     const syncNotifs = async (uid, email)=>{
       if(!uid) return;
       try{
         const rows = await fetchNotifs(uid);
-        if(!rows.length) return;
-        setNotifications(prev=>{
-          const dbIds = new Set(prev.map(n=>n._dbId).filter(Boolean));
-          // Remove notifs locais sem _dbId que têm mesmo url/type que uma do banco (deduplicação #9)
-          const dbUrls = new Set(rows.filter(r=>r.url).map(r=>r.url));
-          const filtered = prev.filter(n=>n._dbId || !dbUrls.has(n.url));
-          const novas = rows
-            .filter(r=>!dbIds.has(r.id))
-            .map(r=>({
-              _dbId:    r.id,
-              id:       r.id,
-              for:      email,
-              type:     r.type,
-              message:  r.message,
-              campTitle:r.camp_title,
-              campId:   r.camp_id,
-              url:      r.url,
-              charName: r.char_name || null,
-              read:     r.read,
-              createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
-            }));
-          return [...novas,...filtered];
-        });
+        setNotifications(rows.map(r=>rowToNotif(r,email)));
       }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
     };
 
@@ -278,9 +277,8 @@ export default function App() {
         const u=await loadProfile(session);
         setUser(prev=>prev?.id?prev:u);
         setScreen(s=>s==="login"?"mesas":s);
-        syncCamps(session.user.id);
-        syncNotifs(session.user.id, session.user.email);
-        syncPendingInvites(session.user.email);
+        syncCamps(session.user.id, session.user.email);
+        syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
         processInviteToken(session.user.id);
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
@@ -291,9 +289,8 @@ export default function App() {
         const u=await loadProfile(session);
         setUser(prev=>prev?.id?{...prev,name:u.name,avatarId:u.avatarId}:u);
         setScreen(s=>s==="login"?"mesas":s);
-        syncCamps(session.user.id);
-        syncNotifs(session.user.id, session.user.email);
-        syncPendingInvites(session.user.email);
+        syncCamps(session.user.id, session.user.email);
+        syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
         processInviteToken(session.user.id);
         setTimeout(()=>subscribePush(session.user.id), 3000);
       }
@@ -405,7 +402,34 @@ export default function App() {
   const unreadCount=(email)=>notifications.filter(n=>n.for===email&&!n.read).length;
 
   const goTo=(s)=>{setScreen(s);setDrawer(false);if(s==="mesas"){setCamp(null);setChar(null);setUpgrade(null);}};
-  const logout=async()=>{if(hasSb)await sb.auth.signOut();setUser(null);setCamp(null);setChar(null);setUpgrade(null);goTo("login");};
+  const logout=async()=>{
+    if(hasSb)await sb.auth.signOut();
+    setUser(null);setCamp(null);setChar(null);setUpgrade(null);
+    setCamps([]);setNotifications([]);
+    try{localStorage.removeItem('ligalatica_camps');localStorage.removeItem('ligalatica_notifs');}catch{}
+    goTo("login");
+  };
+  const clearLocalData=async()=>{
+    try{localStorage.removeItem('ligalatica_camps');localStorage.removeItem('ligalatica_notifs');}catch{}
+    setCamps([]);setNotifications([]);
+    if(hasSb&&user?.id){
+      try{
+        const remote=await fetchCampanhas(user.id);
+        setCamps(normalizeCamps(remote));
+      }catch{}
+      try{
+        const rows=await fetchNotifs(user.id);
+        setNotifications(rows.map(r=>({
+          _dbId:r.id,id:r.id,for:user.email,
+          type:r.type,message:r.message,
+          campTitle:r.camp_title,campId:r.camp_id,
+          url:r.url,charName:r.char_name||null,
+          read:r.read,
+          createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
+        })));
+      }catch{}
+    }
+  };
   const updCamp=(fn)=>setCamps(prev=>prev.map(c=>c.id===camp?.id?fn(c):c));
   const deleteCampById=(id)=>{
     setCamps(prev=>prev.filter(c=>c.id!==id));
@@ -967,7 +991,7 @@ export default function App() {
     vinculos: <Vinculos camp={camp} goTo={goTo} setChar={setChar} role={role} char={char}/>,
     notas:          <NotasMestre camp={camp} updCamp={updCamp} goTo={goTo}/>,
     notasjogador:   <NotasJogador char={char} updChar={updChar} goTo={goTo} camp={camp}/>,
-    settings:       <ContaSettings user={user} setUser={setUser} logout={logout} goTo={goTo} setAvatarModal={setAvatarModal} camps={camps}/>,
+    settings:       <ContaSettings user={user} setUser={setUser} logout={logout} goTo={goTo} setAvatarModal={setAvatarModal} camps={camps} onClearData={clearLocalData}/>,
   };
   const ActiveScreen=screenMap[screen]||screenMap.mesas;
 

@@ -8,7 +8,7 @@ import { subscribePush } from "../../lib/push.js";
 import { AVATARS } from "../modals/AvatarPickerModal.jsx";
 
 // ── Settings ─────────────────────────────────────────────────────────────────
-export default function ContaSettings({user, setUser, logout, goTo, setAvatarModal, camps}) {
+export default function ContaSettings({user, setUser, logout, goTo, setAvatarModal, camps, onClearData}) {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft,   setNameDraft]   = useState(user?.name||"");
   if(!user) return null;
@@ -86,6 +86,15 @@ export default function ContaSettings({user, setUser, logout, goTo, setAvatarMod
           ))}
         </div>
       </div>
+
+      {/* ── Dados e cache ──────────────────────────── */}
+      {onClearData&&<div style={{...S.card,padding:"18px 16px",marginBottom:14}}>
+        <p style={{...S.label,marginBottom:14,display:"flex",alignItems:"center",gap:4}}><Ico k="folder_" sz={2}/> Dados locais</p>
+        <button onClick={async()=>{await onClearData();showToast("Cache limpo e dados sincronizados","success");}} style={{width:"100%",padding:"10px 16px",background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.12)",borderRadius:12,color:`${C.parch}70`,cursor:"pointer",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+          <Ico k="refresh" sz={2}/> Limpar cache e sincronizar
+        </button>
+        <p style={{fontSize:11,color:`${C.parch}25`,marginTop:8,textAlign:"center"}}>Remove dados locais e recarrega tudo do servidor. Use após problemas de sincronização.</p>
+      </div>}
 
       {/* ── Conta ──────────────────────────────────── */}
       <div style={{...S.card,padding:"18px 16px"}}>
