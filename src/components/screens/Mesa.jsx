@@ -78,7 +78,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                   <p style={{fontSize:13,color:`${C.parch}70`,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{inv.email}</p>
                   <p style={{fontSize:10,color:`${C.parch}30`}}>Enviado em {inv.sentAt} · aguardando aceite</p>
                 </div>
-                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).catch(()=>{});if(onCancelInvite)onCancelInvite(inv.email,camp.id,camp.title);}}]}/>
+                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).catch(e=>console.warn('[Mesa] cancelInvite falhou id='+camp._supabaseId,'email='+inv.email,'erro:',e.message));if(onCancelInvite)onCancelInvite(inv.email,camp.id,camp.title);}}]}/>
               </div>
             ))}
           </>}

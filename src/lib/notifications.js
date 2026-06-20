@@ -3,37 +3,24 @@ import { sb } from './supabase.js'
 
 /**
  * Insere uma notificação no banco para um usuário pelo email.
- * Busca o user_id pelo email na tabela profiles.
+ * Usa RPC security-definer para contornar RLS ao inserir para outro usuário.
+ * (INSERT direto + .select() falhava 403 porque SELECT RLS bloqueia user_id != auth.uid())
  */
 export async function addNotifToDb({ forEmail, type, message, campTitle, campId, url, charName }) {
   if (!sb || !forEmail) return null
 
-  // Resolve user_id pelo email
-  const { data: profile } = await sb
-    .from('profiles')
-    .select('id')
-    .eq('email', forEmail)
-    .maybeSingle()
-
-  if (!profile?.id) return null  // usuário ainda não tem conta
-
-  const { data, error } = await sb
-    .from('notifications')
-    .insert({
-      user_id:    profile.id,
-      type:       type || 'push',
-      message:    message || '',
-      camp_title: campTitle || null,
-      camp_id:    campId   || null,
-      url:        url      || null,
-      char_name:  charName || null,
-      read:       false,
-    })
-    .select('id')
-    .single()
+  const { error } = await sb.rpc('add_notification_for_user', {
+    p_for_email:  forEmail,
+    p_type:       type     || 'push',
+    p_message:    message  || '',
+    p_camp_title: campTitle || null,
+    p_camp_id:    campId != null ? Number(campId) : null,
+    p_url:        url      || null,
+    p_char_name:  charName || null,
+  })
 
   if (error) { console.warn('[notif] erro ao inserir:', error.message); return null }
-  return data?.id ?? null
+  return null  // ID não é necessário — a notif já foi inserida
 }
 
 /**
