@@ -11,7 +11,7 @@ import { QuickEditModal } from "../modals/QuickEditModal.jsx";
 import { hasSb, sb } from "../../lib/supabase.js";
 import { cancelInvite } from "../../lib/fichas.js";
 
-export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{}}) {
+export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null}) {
   if(!camp) return null;
   const [editTl,setEditTl]=useState(null);
   return (
@@ -78,7 +78,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                   <p style={{fontSize:13,color:`${C.parch}70`,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{inv.email}</p>
                   <p style={{fontSize:10,color:`${C.parch}30`}}>Enviado em {inv.sentAt} · aguardando aceite</p>
                 </div>
-                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).catch(()=>{});}}]}/>
+                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).catch(()=>{});if(onCancelInvite)onCancelInvite(inv.email,camp.id,camp.title);}}]}/>
               </div>
             ))}
           </>}

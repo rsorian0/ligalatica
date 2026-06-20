@@ -4,7 +4,7 @@ import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './li
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
-import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead } from './lib/notifications.js';
+import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead, deleteReadNotifs } from './lib/notifications.js';
 import { normalizeCamps } from './utils/normalizeCamps.js';
 
 import { C, S, BF } from './constants/theme.js';
@@ -397,6 +397,10 @@ export default function App() {
     setNotifications(prev=>prev.map(n=>n.for===email?{...n,read:true}:n));
     if(hasSb&&user?.id) await markAllNotifsRead(user.id).catch(()=>{});
   };
+  const clearReadNotifs=async()=>{
+    setNotifications(prev=>prev.filter(n=>!n.read));
+    if(hasSb&&user?.id) await deleteReadNotifs(user.id).catch(()=>{});
+  };
   const myNotifs=(email)=>notifications.filter(n=>n.for===email);
   const unreadCount=(email)=>notifications.filter(n=>n.for===email&&!n.read).length;
 
@@ -737,6 +741,10 @@ export default function App() {
     setNotifPanel(false);
   };
 
+  const handleCancelInvite=(inviteeEmail,campId,campTitle)=>{
+    if(inviteeEmail) addNotification({for:inviteeEmail,type:"convite_cancelado",campId,campTitle,message:`Seu convite para a mesa "${campTitle||"??"}" foi cancelado pelo mestre.`});
+  };
+
   const startUpgrade=()=>{
     const fc=camps.find(c=>c.id===camp?.id);const fc2=fc?.players.find(p=>p.char===char?.char)||char;
     if(!fc2)return;
@@ -943,7 +951,7 @@ export default function App() {
   const screenMap={
     login:    <Login onLogin={(u)=>{setUser(u);goTo("mesas");}}/>,
     mesas:    <Mesas camps={camps} goTo={goTo} setModal={setModal} setCamp={setCamp} setChar={setChar} deleteCampById={deleteCampById} user={user}/>,
-    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor}/>,
+    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor} onCancelInvite={handleCancelInvite}/>,
     ficha:    <Ficha {...sharedFicha}/>,
     celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} updCamp={updCamp}/>,
     diario:   <Diario camp={camp} goTo={goTo} role={role} updCamp={updCamp}/>,
@@ -983,6 +991,7 @@ export default function App() {
     onAcceptInvite={acceptInvite}
     onDeclineInvite={declineInvite}
     onMarkRead={()=>markAllRead(user.email)}
+    onClearRead={clearReadNotifs}
     onGoTo={goTo}
     onGoToFicha={goToFicha}
     onGoToCamp={goToCamp}

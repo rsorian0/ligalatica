@@ -2,15 +2,17 @@ import { C, S } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
 
 export const NOTIF_META={
-  convite:         {icon:"env",     bg:"rgba(127,119,221,.18)", accent:"#7F77DD"},
-  ficha_criada:    {icon:"chip",    bg:"rgba(55,138,221,.18)",  accent:"#378ADD"},
-  ficha_aprovada:  {icon:"shield",  bg:"rgba(99,153,34,.18)",   accent:"#639922"},
-  ep_registrado:   {icon:"star",    bg:"rgba(186,117,23,.18)",  accent:"#BA7517"},
-  convite_aceito:  {icon:"sparkle", bg:"rgba(99,153,34,.18)",   accent:"#639922"},
-  convite_recusado:{icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
+  convite:           {icon:"env",     bg:"rgba(127,119,221,.18)", accent:"#7F77DD"},
+  ficha_criada:      {icon:"chip",    bg:"rgba(55,138,221,.18)",  accent:"#378ADD"},
+  ficha_aprovada:    {icon:"shield",  bg:"rgba(99,153,34,.18)",   accent:"#639922"},
+  ep_registrado:     {icon:"star",    bg:"rgba(186,117,23,.18)",  accent:"#BA7517"},
+  convite_aceito:    {icon:"sparkle", bg:"rgba(99,153,34,.18)",   accent:"#639922"},
+  convite_recusado:  {icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
+  convite_cancelado: {icon:"xmark",   bg:"rgba(226,75,74,.18)",   accent:"#E24B4A"},
 };
-export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvite,onMarkRead,onGoTo,onGoToFicha,onGoToCamp}) {
+export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvite,onMarkRead,onClearRead,onGoTo,onGoToFicha,onGoToCamp}) {
   const unread=notifs.filter(n=>!n.read).length;
+  const hasRead=notifs.some(n=>n.read);
   return (
     <div style={{position:"fixed",inset:0,zIndex:300,display:"flex",justifyContent:"flex-end"}} onClick={onClose}>
       <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:380,background:C.nightDark,height:"100%",display:"flex",flexDirection:"column",boxShadow:"-4px 0 40px rgba(0,0,0,.7)",borderLeft:`1px solid rgba(255,255,255,.08)`}}>
@@ -24,6 +26,7 @@ export function NotificationsPanel({notifs,onClose,onAcceptInvite,onDeclineInvit
           </div>
           <div style={{display:"flex",gap:8,alignItems:"center"}}>
             {unread>0&&<button onClick={onMarkRead} style={{...S.btnGhost,padding:"4px 10px",fontSize:11}}>Marcar todas</button>}
+            {hasRead&&unread===0&&onClearRead&&<button onClick={onClearRead} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,color:`${C.parch}50`}}>Limpar</button>}
             <button onClick={onClose} style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",fontSize:20,lineHeight:1,padding:4}}>✕</button>
           </div>
         </div>

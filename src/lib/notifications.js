@@ -66,3 +66,11 @@ export async function markAllNotifsRead(userId) {
   if (!sb || !userId) return
   await sb.from('notifications').update({ read: true }).eq('user_id', userId).eq('read', false)
 }
+
+/**
+ * Remove todas as notificações lidas do usuário.
+ */
+export async function deleteReadNotifs(userId) {
+  if (!sb || !userId) return
+  await sb.from('notifications').delete().eq('user_id', userId).eq('read', true)
+}
