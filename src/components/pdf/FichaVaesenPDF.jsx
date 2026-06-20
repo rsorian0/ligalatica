@@ -310,9 +310,22 @@ function FichaVaesenDoc({ char }) {
 export async function exportarFichaVaesen(char) {
   const blob = await pdf(<FichaVaesenDoc char={char} />).toBlob()
   const url = URL.createObjectURL(blob)
+  const filename = `ficha-vaesen-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
+
+  // iOS Safari: download attribute em blob: URL não funciona — abre numa nova aba
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream
+  if (isIOS) {
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+    return
+  }
+
   const a = document.createElement('a')
   a.href = url
-  a.download = `ficha-vaesen-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
+  a.download = filename
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  document.body.removeChild(a)
+  // Aguarda o browser iniciar o download antes de revogar o URL
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

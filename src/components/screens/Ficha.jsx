@@ -255,12 +255,12 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
   );
   const isMyChar = char.email===user?.email || char.name==="Você";
   const canEdit = (role==="jogador"&&isMyChar) || role==="mestre";
-  const isVaesen = char?.sistema==="vaesen";
+  const isVaesen = char?.sistema==="vaesen" || camp?.sistema==="vaesen";
   const [exportingPDF, setExportingPDF] = useState(false);
   const handleExportPDF = async () => {
     setExportingPDF(true);
     try {
-      const charWithCamp = { ...char, camp: camp?.title };
+      const charWithCamp = { ...char, camp: camp?.title, sistema: char?.sistema || camp?.sistema };
       if (isVaesen) {
         const { exportarFichaVaesen } = await import('../pdf/FichaVaesenPDF.jsx');
         await exportarFichaVaesen(charWithCamp);

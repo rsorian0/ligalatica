@@ -250,9 +250,22 @@ function FichaYZEDoc({ char }) {
 export async function exportarFichaYZE(char) {
   const blob = await pdf(<FichaYZEDoc char={char} />).toBlob()
   const url = URL.createObjectURL(blob)
+  const filename = `ficha-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
+
+  // iOS Safari: download attribute em blob: URL não funciona — abre numa nova aba
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream
+  if (isIOS) {
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+    return
+  }
+
   const a = document.createElement('a')
   a.href = url
-  a.download = `ficha-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
+  a.download = filename
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  document.body.removeChild(a)
+  // Aguarda o browser iniciar o download antes de revogar o URL
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
