@@ -202,20 +202,18 @@ export default function App() {
       createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
     });
 
-    // Supabase é a fonte de verdade para mesas próprias.
-    // Mesas onde o usuário é jogador ficam no estado local (chegam via convite/real-time).
+    // Supabase é a fonte de verdade para todas as mesas visíveis ao usuário.
+    // fetchAllCampanhas retorna owned + convidado (via RLS: jogador com ficha na campanha).
     const syncCamps = async (uid, email)=>{
       if(!uid||!email) return;
       try{
-        const remote = await fetchCampanhas(uid); // retorna apenas mesas que o usuário é dono
+        const remote = await fetchAllCampanhas(); // owned + convidado via RLS
         setCamps(prev=>{
           const seeds=prev.filter(c=>c.id===1||c.id===2);
-          // Mesas de jogador (não é dono) permanecem intactas no estado local
-          const playerCamps=prev.filter(c=>c.ownerEmail&&c.ownerEmail!==email&&c.id!==1&&c.id!==2);
-          // Mesas do mestre criadas offline (sem _supabaseId ainda)
-          const unsaved=prev.filter(c=>c.ownerEmail===email&&!c._supabaseId);
-          // Remote é autoritativo para mesas do mestre — elimina stale data após wipe
-          return normalizeCamps([...seeds,...remote,...playerCamps,...unsaved]);
+          // Mesas do mestre criadas offline (sem _supabaseId ainda) — preserva para não perder
+          const unsaved=prev.filter(c=>c.ownerEmail===email&&!c._supabaseId&&c.id!==1&&c.id!==2);
+          // Remote é autoritativo — inclui mesas próprias e mesas onde é jogador
+          return normalizeCamps([...seeds,...remote,...unsaved]);
         });
       }catch(e){ console.warn('[ligalatica] sync remoto falhou:',e.message); }
     };
