@@ -1,6 +1,6 @@
 # Estratégia de Implementação do MVP — Ligalatica
 
-> **Versão:** 1.4 · **Data:** Junho 2026 · **Status:** ✅ Fases 1–4B concluídas · Fase 4C em andamento
+> **Versão:** 1.5 · **Data:** Junho 2026 · **Status:** ✅ Fases 1–4B+ concluídas · Fase 4C em andamento
 >
 > **Histórico:**
 > - v1.0 — Estratégia inicial: Supabase + Vercel, schema, roadmap, custos, migração
@@ -8,6 +8,7 @@
 > - v1.2 — Três ambientes (local/staging/prod), cache key conventions, size policy no Storage, `user_id` em convites, onboarding, `pg_stat_statements`, dual-write fallback, Service Worker base, E2E em staging, Política de Privacidade
 > - v1.3 — Status real atualizado: Fases 1–3 totalmente implementadas; Fase 4A (Web Push) concluída; modularização completa (35+ arquivos); Playwright E2E configurado; IA removida do roadmap (não viável no MVP)
 > - v1.4 — Fase 4B (Exportação PDF) concluída com fix de download em todos os browsers e iOS; auditoria e correção de 6 bugs visuais/crash; sistema de notificações completo (5 tipos novos); sistema de email auditado e expandido (send-invite-accepted); Supabase como única fonte de verdade (cache localStorage eliminado)
+> - v1.5 — Auditoria DB↔App (3 bugs em RPCs corrigidos via migration); Auth Hook intercepta todos os emails de auth via Edge Function `send-auth-email` (Resend + template Ligalatica); modal de redefinição de senha no app; Database Webhook `send-welcome` configurado; BIMI (Yahoo/Apple Mail); confirmação de email ativada; avatar bug fix
 
 ---
 
@@ -25,7 +26,8 @@ O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase r
 | 3 — Arquivos + SW + Testes | ✅ Concluída | Upload S3, Service Worker, Vitest, modularização |
 | 4A — Web Push | ✅ Concluída | VAPID, Edge Function, sininho in-app + notif nativa |
 | 4B — Exportação PDF | ✅ Concluída | Ficha YZE e Vaesen em PDF; cross-browser + iOS Safari |
-| 4B+ — Auditoria e correções | ✅ Concluída | 6 bugs visuais/crash corrigidos; email completo (5 fluxos); safe-area mobile |
+| 4B+ — Auditoria e correções | ✅ Concluída | 6 bugs visuais/crash; email completo (5 fluxos); safe-area mobile |
+| 4B++ — Hardening DB + Email | ✅ Concluída | 3 bugs RPC; Auth Hook; modal reset senha; BIMI; webhook boas-vindas |
 | 4C — Polish | 🔜 Próximo | PWA install prompt, landing page, onboarding wizard |
 | 4D — Backup | 🔜 Pendente | pg_dump semanal via cron → S3 |
 
@@ -74,6 +76,8 @@ O Ligalatica saiu do mockup e está em produção no Vercel com banco Supabase r
 │  ┌────────────────────────────────────────────────────┐  │
 │  │  Edge Functions                                    │  │
 │  │  • get_user_id_by_email (lookup seguro)            │  │
+│  │  • send-auth-email (Auth Hook: recovery/signup/    │  │
+│  │    magic link via Resend + template Ligalatica)    │  │
 │  │  • send-invite (convite para mesa via Resend)      │  │
 │  │  • send-welcome (boas-vindas após cadastro)        │  │
 │  │  • send-invite-accepted (mestre notificado)        │  │
@@ -1050,20 +1054,45 @@ const charWithCamp = { ...char, camp: camp?.title, sistema: char?.sistema || cam
 
 | Email | Disparo | Para | Arquivo |
 |-------|---------|------|---------|
-| Confirmação de conta | Cadastro (Supabase Auth) | Novo usuário | `email-templates/confirmacao-email.html` |
-| Recuperação de senha | Reset password | Usuário | `email-templates/recuperar-senha.html` |
+| Confirmação de conta | Cadastro (Supabase Auth) | Novo usuário | Auth Hook → `send-auth-email` |
+| Recuperação de senha | Reset password | Usuário | Auth Hook → `send-auth-email` |
 | Boas-vindas | Webhook `auth.users INSERT` | Novo usuário | `functions/send-welcome/` |
 | Convite para mesa | Mestre convida jogador sem conta | Jogador | `functions/send-invite/` |
 | **Convite aceito** *(novo)* | Jogador aceita convite | **Mestre** | `functions/send-invite-accepted/` |
 
 Inconsistência de padding nos templates HTML corrigida: `14px 18px` → `16px 20px` (agora igual ao `emailTemplate.ts` compartilhado).
 
-Guia passo a passo para configuração manual no Dashboard em `supabase/GUIA_EMAIL_DASHBOARD.md` (tasks #78 e #79).
+#### 4B++ — Hardening DB + Auth Emails ✅ Concluído
 
-**Tarefas manuais ainda pendentes no Dashboard:**
-- **Task #78:** Colar templates HTML em Authentication → Email Templates (guia pronto em `supabase/GUIA_EMAIL_DASHBOARD.md`)
-- **Task #79:** Criar Database Webhook `auth.users INSERT → send-welcome` (guia pronto)
-- **Deploy:** `supabase functions deploy send-invite-accepted --project-ref SEU_PROJECT_REF`
+**Auditoria DB↔App — 3 bugs em RPCs corrigidos (migration `20260622000003`):**
+
+| RPC | Bug | Fix |
+|-----|-----|-----|
+| `update_ficha_as_master` | UPDATE-only: se ficha não existia (jogador sem ficha), XP era perdido silenciosamente | Adicionado fallback INSERT com `ON CONFLICT DO UPDATE` |
+| `remove_player_from_camp` | Regressão em migration anterior removeu o bloco de deleção de notificação de convite | Restaurado `DELETE FROM notifications WHERE user_id = v_player_uid AND type = 'convite'` |
+| `join_camp_as_player` | `updated_at` não era atualizado ao aceitar convite | Adicionado `updated_at = now()` no UPDATE de invites |
+
+**Edge Function `send-auth-email` — Auth Hook para todos os emails de autenticação:**
+
+Substituiu o envio padrão do Supabase (genérico) por emails com o template visual da Ligalatica via Resend. Cobre três tipos:
+
+- `recovery` → "Redefinir senha" com CTA dourado + aviso de segurança
+- `signup` / `email_change` → "Confirme seu email"
+- `magiclink` → "Seu link de acesso"
+
+Configurado como **HTTPS Auth Hook** em Authentication → Auth Hooks (plano gratuito). Deploy com `--no-verify-jwt` (requests internos do Supabase não carregam JWT de usuário).
+
+**`ResetPasswordModal` — modal de redefinição no app:**
+
+Ao clicar no link de recuperação, o Supabase dispara o evento `PASSWORD_RECOVERY` em `onAuthStateChange`. O app agora intercepta esse evento e abre `ResetPasswordModal` antes de dar acesso ao app — o usuário define a nova senha antes de ver qualquer tela.
+
+**Outros itens:**
+
+- **Avatar bug fix:** `TypeError: .catch is not a function` ao selecionar avatar — query builders do Supabase não têm `.catch()` diretamente; corrigido com `.then(()=>{}).catch(()=>{})`
+- **BIMI (Yahoo Mail + Apple Mail):** DNS `_dmarc` e `default._bimi` configurados; `bimi.svg` SVG Tiny PS compliant no bucket público. Gmail requer VMC pago (~$1500/ano) — não implementado.
+- **Site URL do Supabase:** corrigido de `www.ligalatica.com.br` (sem scheme) para `https://www.ligalatica.com.br` — causava redirect inválido no link de recovery.
+- **Database Webhook `send_welcome`:** configurado em Integrations → Webhooks → `auth.users INSERT` → `send-welcome` Edge Function. Novo usuário recebe email de boas-vindas com os 4 primeiros passos.
+- **Confirmação de email:** ativada em Authentication → Providers → Email. Usuário novo precisa confirmar o email antes de acessar o app.
 
 #### 4C — Polish 🔜 Próximo
 
@@ -1297,15 +1326,19 @@ Deploy:
 | **Auditoria visual/crash (6 bugs)** | ⭐⭐⭐ Alto — estabilidade | ✅ Fase 4B+ |
 | **Sistema de email completo (5 fluxos)** | ⭐⭐ Médio — comunicação | ✅ Fase 4B+ |
 | **Mobile safe-area (iPhone home bar)** | ⭐⭐ Médio — UX mobile | ✅ Fase 4B+ |
+| **Auditoria DB↔App (3 bugs RPC)** | ⭐⭐⭐ Alto — integridade de dados | ✅ Fase 4B++ |
+| **Auth Hook + send-auth-email** | ⭐⭐⭐ Alto — branding + confiança | ✅ Fase 4B++ |
+| **Modal redefinição de senha** | ⭐⭐ Médio — UX auth | ✅ Fase 4B++ |
+| **Webhook boas-vindas + confirmação email** | ⭐⭐ Médio — onboarding | ✅ Fase 4B++ |
 | Polish / PWA install / landing | ⭐⭐ Médio — aquisição | 🔜 **4C (próximo)** |
 | Onboarding wizard | ⭐⭐ Médio — retenção | 🔜 4C |
 | Backup automatizado | ⭐⭐ Médio — segurança operacional | 🔜 4D |
 
 ### Frase-resumo para o time
 
-> "O backend está no ar, os dados persistem, os convites funcionam, as notificações chegam em tempo real e em push, e fichas podem ser exportadas em PDF em qualquer device — incluindo iOS. O sistema de email cobre todos os eventos relevantes do ciclo de vida do usuário. O que resta é acabamento: instalar o app como PWA, criar uma landing page para novos usuários e garantir que o primeiro visitante entenda o produto em 30 segundos."
+> "O backend está no ar, os dados persistem com integridade (3 bugs de RPC corrigidos em auditoria), os convites funcionam, as notificações chegam em tempo real e em push, fichas podem ser exportadas em PDF em qualquer device — incluindo iOS — e todos os emails transacionais (cadastro, confirmação, boas-vindas, convite, redefinição de senha) chegam com o template visual da Ligalatica via Resend. O que resta é acabamento: instalar o app como PWA, criar uma landing page para novos usuários e garantir que o primeiro visitante entenda o produto em 30 segundos."
 
 ---
 
-*Documento v1.4 — atualizado em 19 de junho de 2026.*
-*Reflete o estado real da implementação após conclusão das Fases 1–4B e auditoria visual/email. Revisitar a cada sprint.*
+*Documento v1.5 — atualizado em 22 de junho de 2026.*
+*Reflete o estado real da implementação após conclusão das Fases 1–4B++ (auditoria DB, Auth Hook, modal reset senha, BIMI, webhook boas-vindas). Revisitar a cada sprint.*
