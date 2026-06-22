@@ -980,7 +980,7 @@ export default function App() {
       });
       // Notificações e push FORA do updCamp (side effects assíncronos não devem ficar dentro de setCamps)
       updatedPlayers.forEach(p=>{
-        if(p.status==="liberada"&&p.email){
+        if(p.status==="liberada"&&p.email&&p.email!==user?.email){
           const xpGanho=data.xp?.[p.char]??0;
           addNotification({for:p.email,type:"ep_registrado",campId:camp.id,campTitle:camp.title,message:`"${title}" foi registrado! Você ganhou ${xpGanho} XP na mesa "${camp.title}".`});
           getUserIdByEmail(p.email).then(uid=>{
