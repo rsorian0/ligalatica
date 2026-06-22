@@ -267,7 +267,17 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
       {fileModal&&(()=>{
         const {file,url}=fileModal;
         const isImg=file.ftype?.startsWith("image/");
-        const doDownload=()=>{const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);};
+        const doDownload=async()=>{
+          try{
+            const res=await fetch(url);
+            const blob=await res.blob();
+            const blobUrl=URL.createObjectURL(blob);
+            const a=document.createElement('a');a.href=blobUrl;a.download=file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+            setTimeout(()=>URL.revokeObjectURL(blobUrl),5000);
+          }catch{
+            window.open(url,'_blank');
+          }
+        };
         const ftypeLabel=isImg?"Imagem":file.ftype?.includes("pdf")?"PDF":file.ftype?.startsWith("audio/")?"Áudio":file.ftype?.startsWith("video/")?"Vídeo":"Arquivo";
         return (
         <Overlay onClose={()=>setFileModal(null)}>
