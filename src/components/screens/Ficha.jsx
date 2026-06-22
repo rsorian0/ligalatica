@@ -260,6 +260,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
   const canEdit = (role==="jogador"&&isMyChar) || role==="mestre";
   const isVaesen = char?.sistema==="vaesen" || camp?.sistema==="vaesen";
   const [exportingPDF, setExportingPDF] = useState(false);
+  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
   const handleExportPDF = async () => {
     setExportingPDF(true);
     try {
@@ -278,6 +279,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
     }
   };
   return (
+    <>
     <div style={{maxWidth:800,margin:"0 auto",padding:"20px"}}>
       {/* breadcrumb */}
       <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:16,flexWrap:"wrap"}}>
@@ -395,22 +397,36 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                   reader.readAsDataURL(file);
                 };
                 return (
-                  <div style={{position:"relative",flexShrink:0,cursor:canEdit?"pointer":"default",group:1}}
-                    onClick={()=>canEdit&&avatarInputRef2.current?.click()}
-                    title={canEdit?"Clique para alterar foto":undefined}>
-                    {char.avatar
-                      ?<img src={char.avatar} style={{width:72,height:72,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block"}} alt={char.char}/>
-                      :<div style={{width:72,height:72,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
-                    }
-                    {canEdit&&(
-                      <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
-                        onMouseEnter={e=>e.currentTarget.style.opacity=1}
-                        onMouseLeave={e=>e.currentTarget.style.opacity=0}>
-                        <Ico k="camera" sz={3}/>
-                        <span style={{fontSize:9,color:"#fff",fontWeight:700,letterSpacing:.5}}>FOTO</span>
-                      </div>
+                  <div style={{position:"relative",flexShrink:0}}>
+                    {/* Avatar — clicável para lightbox (com foto) ou upload (canEdit sem foto) */}
+                    <div style={{cursor:"pointer"}}
+                      onClick={()=>{
+                        if(char.avatar) { setShowAvatarLightbox(true); return; }
+                        if(canEdit) avatarInputRef2.current?.click();
+                      }}
+                      title={char.avatar?"Ver foto em tamanho maior":(canEdit?"Clique para adicionar foto":undefined)}>
+                      {char.avatar
+                        ?<img src={char.avatar} style={{width:72,height:72,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block"}} alt={char.char}/>
+                        :<div style={{width:72,height:72,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
+                      }
+                      {canEdit&&!char.avatar&&(
+                        <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
+                          onMouseEnter={e=>e.currentTarget.style.opacity=1}
+                          onMouseLeave={e=>e.currentTarget.style.opacity=0}>
+                          <Ico k="camera" sz={3}/>
+                          <span style={{fontSize:9,color:"#fff",fontWeight:700,letterSpacing:.5}}>FOTO</span>
+                        </div>
+                      )}
+                    </div>
+                    {/* Botão de câmera — só aparece quando canEdit e já tem foto */}
+                    {canEdit&&char.avatar&&(
+                      <span
+                        onClick={e=>{e.stopPropagation();avatarInputRef2.current?.click();}}
+                        title="Alterar foto"
+                        style={{position:"absolute",bottom:0,right:0,width:22,height:22,borderRadius:"50%",background:C.gold,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 4px rgba(0,0,0,.5)",cursor:"pointer"}}>
+                        <Ico k="camera" sz={2}/>
+                      </span>
                     )}
-                    {canEdit&&<span style={{position:"absolute",bottom:0,right:0,width:22,height:22,borderRadius:"50%",background:C.gold,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 4px rgba(0,0,0,.5)"}}><Ico k="camera" sz={2}/></span>}
                     <input ref={el=>avatarInputRef2.current=el} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{if(e.target.files[0])uploadAvatar(e.target.files[0]);e.target.value="";}}/>
                   </div>
                 );
@@ -732,6 +748,43 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
         </div>
       )}
     </div>
+
+    {/* Lightbox — foto de perfil em tamanho maior */}
+    {showAvatarLightbox&&char.avatar&&(
+      <div
+        onClick={()=>setShowAvatarLightbox(false)}
+        style={{
+          position:"fixed",inset:0,zIndex:9999,
+          background:"rgba(0,0,0,.85)",
+          display:"flex",alignItems:"center",justifyContent:"center",
+          backdropFilter:"blur(6px)",
+          cursor:"zoom-out",
+        }}>
+        <div onClick={e=>e.stopPropagation()} style={{position:"relative",display:"flex",flexDirection:"column",alignItems:"center",gap:14}}>
+          <img
+            src={char.avatar}
+            alt={char.char}
+            style={{
+              width:"min(80vw,400px)",height:"min(80vw,400px)",
+              borderRadius:12,objectFit:"cover",
+              border:`3px solid ${C.gold}60`,
+              boxShadow:"0 8px 48px rgba(0,0,0,.8)",
+            }}
+          />
+          <p style={{color:`${C.parch}70`,fontSize:14,fontFamily:"Georgia,serif",margin:0}}>{char.char}</p>
+          <button
+            onClick={()=>setShowAvatarLightbox(false)}
+            style={{
+              position:"absolute",top:-12,right:-12,
+              width:32,height:32,borderRadius:"50%",
+              background:"rgba(255,255,255,.1)",border:`1px solid rgba(255,255,255,.2)`,
+              color:C.parch,fontSize:16,cursor:"pointer",
+              display:"flex",alignItems:"center",justifyContent:"center",
+            }}>✕</button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
