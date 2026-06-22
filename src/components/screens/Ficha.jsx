@@ -388,19 +388,29 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                       const sx=(img.width-min)/2,sy=(img.height-min)/2;
                       ctx.drawImage(img,sx,sy,min,min,0,0,120,120);
                       updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.85)}));
+                      showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
                     };
                     img.src=e.target.result;
                   };
                   reader.readAsDataURL(file);
                 };
                 return (
-                  <div style={{position:"relative",flexShrink:0,cursor:canEdit?"pointer":"default"}}
-                    onClick={()=>canEdit&&avatarInputRef2.current?.click()}>
+                  <div style={{position:"relative",flexShrink:0,cursor:canEdit?"pointer":"default",group:1}}
+                    onClick={()=>canEdit&&avatarInputRef2.current?.click()}
+                    title={canEdit?"Clique para alterar foto":undefined}>
                     {char.avatar
-                      ?<img src={char.avatar} style={{width:64,height:64,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}40`,display:"block"}} alt={char.char}/>
-                      :<div style={{width:64,height:64,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
+                      ?<img src={char.avatar} style={{width:72,height:72,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block"}} alt={char.char}/>
+                      :<div style={{width:72,height:72,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
                     }
-                    {canEdit&&<span style={{position:"absolute",bottom:1,right:1,width:20,height:20,borderRadius:"50%",background:C.nightDark,border:`1px solid ${C.gold}30`,display:"flex",alignItems:"center",justifyContent:"center"}}><Ico k="camera" sz={2}/></span>}
+                    {canEdit&&(
+                      <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
+                        onMouseEnter={e=>e.currentTarget.style.opacity=1}
+                        onMouseLeave={e=>e.currentTarget.style.opacity=0}>
+                        <Ico k="camera" sz={3}/>
+                        <span style={{fontSize:9,color:"#fff",fontWeight:700,letterSpacing:.5}}>FOTO</span>
+                      </div>
+                    )}
+                    {canEdit&&<span style={{position:"absolute",bottom:0,right:0,width:22,height:22,borderRadius:"50%",background:C.gold,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 4px rgba(0,0,0,.5)"}}><Ico k="camera" sz={2}/></span>}
                     <input ref={el=>avatarInputRef2.current=el} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{if(e.target.files[0])uploadAvatar(e.target.files[0]);e.target.value="";}}/>
                   </div>
                 );
