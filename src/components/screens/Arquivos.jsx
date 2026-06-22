@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { C, S, BF } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
+import { Overlay } from "../ui/Overlay.jsx";
 import { EditBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { sb, hasSb } from "../../lib/supabase.js";
