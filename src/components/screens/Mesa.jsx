@@ -7,13 +7,11 @@ import { PixelSprite } from "../ui/PixelArt.jsx";
 import { StatusBadge } from "../ui/Pips.jsx";
 import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
-import { QuickEditModal } from "../modals/QuickEditModal.jsx";
 import { hasSb, sb } from "../../lib/supabase.js";
 import { cancelInvite, removePlayerFromCamp } from "../../lib/fichas.js";
 
 export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null}) {
   if(!camp) return null;
-  const [editTl,setEditTl]=useState(null);
   return (
     <div>
       <div style={{background:`${C.night}cc`,borderBottom:"1px solid rgba(255,255,255,.08)",padding:"16px 16px"}}>
@@ -156,40 +154,6 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
           </div>
         }
       </div>}
-      {/* ── Linha do tempo ─────────────────────────────────────────────── */}
-      {(camp?.timeline||[]).length>0&&<div style={{maxWidth:800,margin:"0 auto",padding:"0 20px 28px"}}>
-        <div style={{height:1,background:"rgba(255,255,255,.06)",marginBottom:20}}/>
-        <p style={S.label}>Linha do tempo</p>
-        <div style={{borderLeft:`2px solid ${C.gold}30`,paddingLeft:20,display:"flex",flexDirection:"column",gap:14,marginTop:12}}>
-          {(camp.timeline||[]).map((ev,i)=>(
-            <div key={ev.id||i} style={{position:"relative"}}>
-              <div style={{position:"absolute",left:-29,top:6,width:16,height:16,borderRadius:"50%",background:C.nightDark,border:`2px solid ${C.gold}`,display:"flex",alignItems:"center",justifyContent:"center"}}>
-                <div style={{width:6,height:6,borderRadius:"50%",background:C.gold}}/>
-              </div>
-              <div style={{...S.card,padding:12}}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:3}}>
-                  <span style={{fontSize:10,fontWeight:700,color:`${C.gold}70`}}>{ev.date}</span>
-                  {role==="mestre"&&<KebabMenu items={[
-                    {label:"Editar",icon:"pen",onClick:()=>setEditTl(ev)},
-                    {label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:"Remover evento?",toastLabel:"Evento removido",onClick:()=>updCamp(c=>({...c,timeline:c.timeline.filter((_,j)=>j!==i)}))},
-                  ]}/>}
-                </div>
-                <p style={{fontWeight:700,color:C.parch,fontSize:13,margin:"0 0 2px"}}>{ev.title}</p>
-                {ev.description&&<p style={{fontSize:11,color:`${C.parch}50`,margin:0}}>{ev.description}</p>}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>}
-      {editTl&&<QuickEditModal
-        fields={[
-          {key:"title",label:"Título",value:editTl.title,placeholder:"Ex: A queda de Arthos"},
-          {key:"date",label:"Data / Marcador",value:editTl.date,placeholder:"Ex: EP. 3"},
-          {key:"description",label:"Descrição",value:editTl.description,placeholder:"O que aconteceu?"},
-        ]}
-        setModal={()=>setEditTl(null)}
-        onSave={d=>updCamp(c=>({...c,timeline:c.timeline.map(t=>t.id===editTl.id?{...t,...d}:t)}))}
-      />}
     </div>
   );
 }
