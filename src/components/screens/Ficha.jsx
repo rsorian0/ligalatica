@@ -14,19 +14,22 @@ function UpgradeVaesen({char,updChar,cancelUpgrade}) {
   const arch=VAESEN_ARCHETYPES.find(a=>a.v===char.arquétipo)||VAESEN_ARCHETYPES[0];
   const [skills,setSkills]=useState((char.skills||[]).map(s=>({...s})));
   const [talentsBought,setTalentsBought]=useState([]);
-  const [recursos,setRecursos]=useState(char.recursos||2);
   const origXp=char.xp||0;
-  // XP tracking
+  // Cada Avanço custa 5 XP. Perícia +1 nível = 1 Avanço. Talento = 1 Avanço.
   const origSkillTotal=(char.skills||[]).reduce((s,sk)=>s+sk.lvl,0);
-  const skillXp=(skills.reduce((s,sk)=>s+sk.lvl,0)-origSkillTotal)*5;
-  const talentXp=talentsBought.length*10;
-  const recursosXp=(recursos-(char.recursos||2))*5;
-  const xpLeft=origXp-(skillXp+talentXp+recursosXp);
+  const skillsGained=skills.reduce((s,sk)=>s+sk.lvl,0)-origSkillTotal;
+  const avancosUsed=skillsGained+talentsBought.length;
+  const totalAvancos=Math.floor(origXp/5);
+  const avancosLeft=totalAvancos-avancosUsed;
+  const xpLeft=origXp-avancosUsed*5;
   const ownedNames=new Set([...(char.talents||[]).map(t=>t.n),...talentsBought.map(t=>t.n)]);
-  const available=arch.talents.filter(t=>!ownedNames.has(t.n));
+  // Talentos de TODOS os arquétipos, deduplicados
+  const seenNames=new Set();
+  const allTalents=VAESEN_ARCHETYPES
+    .flatMap(a=>(a.talents||[]).map(t=>({...t,archLabel:a.v})))
+    .filter(t=>{if(seenNames.has(t.n)||ownedNames.has(t.n))return false;seenNames.add(t.n);return true;});
   const incSk=(i)=>{
-    const cap=skills[i].n===arch.skillKey?3:2;
-    if(xpLeft<5||skills[i].lvl>=cap)return;
+    if(avancosLeft<1||skills[i].lvl>=5)return;
     setSkills(prev=>prev.map((s,j)=>j===i?{...s,lvl:s.lvl+1}:s));
   };
   const decSk=(i)=>{
@@ -35,70 +38,70 @@ function UpgradeVaesen({char,updChar,cancelUpgrade}) {
     setSkills(prev=>prev.map((s,j)=>j===i?{...s,lvl:s.lvl-1}:s));
   };
   const confirm=()=>{
-    const spent=skillXp+talentXp+recursosXp;
-    updChar(p=>({...p,xp:p.xp-spent,skills,talents:[...(p.talents||[]),...talentsBought],recursos}));
+    updChar(p=>({...p,xp:origXp-avancosUsed*5,skills,talents:[...(p.talents||[]),...talentsBought]}));
     cancelUpgrade();
   };
   return (
     <div style={{border:`2px solid ${C.gold}40`,borderRadius:16,padding:20,marginBottom:20,position:"relative"}}>
       <div style={{position:"absolute",top:-12,left:16,background:C.gold,color:C.nightDark,padding:"3px 12px",borderRadius:999,fontSize:11,fontWeight:700}}>EVOLUÇÃO ATIVA</div>
-      <div style={{display:"flex",justifyContent:"space-between",marginBottom:20,marginTop:4}}>
-        <div><h3 style={{fontWeight:700,color:C.parch,fontSize:16}}>Distribuir XP</h3><p style={{fontSize:12,color:`${C.parch}50`}}>Perícia: 5 XP/nível · Talento: 10 XP · Recurso: 5 XP/nível</p></div>
-        <div style={{textAlign:"right"}}><p style={{fontSize:10,color:`${C.parch}40`}}>XP restante</p><p style={{fontSize:36,fontWeight:900,color:C.gold,lineHeight:1}}>{xpLeft}</p></div>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:20,marginTop:4,flexWrap:"wrap",gap:12}}>
+        <div><h3 style={{fontWeight:700,color:C.parch,fontSize:16}}>Distribuir XP</h3><p style={{fontSize:12,color:`${C.parch}50`}}>Cada 5 XP = 1 Avanço · Perícia +1 nível ou Talento por Avanço</p></div>
+        <div style={{textAlign:"right"}}>
+          <p style={{fontSize:10,color:`${C.parch}40`}}>Avanços disponíveis</p>
+          <p style={{fontSize:36,fontWeight:900,color:C.gold,lineHeight:1}}>{avancosLeft}</p>
+          <p style={{fontSize:10,color:`${C.parch}30`}}>{xpLeft} XP restantes</p>
+        </div>
       </div>
       {/* Perícias */}
       <p style={{...S.label,marginBottom:8}}>Perícias</p>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:8,marginBottom:20}}>
+      <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:20}}>
         {skills.map((s,i)=>{
           const orig=(char.skills||[])[i]?.lvl||0;
           const raised=s.lvl>orig;
-          const cap=s.n===arch.skillKey?3:2;
-          const canInc=xpLeft>=5&&s.lvl<cap;
+          const canInc=avancosLeft>0&&s.lvl<5;
+          const isMain=s.n===arch.skillKey;
           return (
-            <div key={s.n} style={{...S.card,padding:12,border:`1px solid ${raised?`${C.emerald}50`:"rgba(255,255,255,.08)"}`,background:raised?`${C.emerald}08`:C.nightLight}}>
-              <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-                <span style={{fontSize:11,fontWeight:600,color:C.parch,lineHeight:1.3}}>{s.n}</span>
-                <span style={{fontSize:18,fontWeight:900,color:raised?C.emerald:`${C.parch}60`}}>{s.lvl}</span>
+            <div key={s.n} style={{...S.card,padding:"10px 14px",border:`1px solid ${raised?`${C.emerald}50`:"rgba(255,255,255,.08)"}`,background:raised?`${C.emerald}08`:C.nightLight,display:"flex",alignItems:"center",gap:12}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                  <span style={{fontSize:12,fontWeight:700,color:C.parch,whiteSpace:"nowrap"}}>{s.n}</span>
+                  {isMain&&<span style={{...S.pill,background:`${C.gold}12`,color:C.gold,fontSize:8,border:`1px solid ${C.gold}20`,padding:"1px 5px"}}>★ principal</span>}
+                </div>
+                <Pips lvl={orig} newLvl={s.lvl}/>
               </div>
-              {s.n===arch.skillKey&&<span style={{...S.pill,background:`${C.gold}12`,color:C.gold,fontSize:8,border:`1px solid ${C.gold}20`,marginBottom:4,display:"inline-block"}}>★ principal</span>}
-              <Pips lvl={orig} newLvl={s.lvl}/>
-              <div style={{display:"flex",justifyContent:"space-between",marginTop:8,borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:8}}>
-                <button onClick={()=>decSk(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16}}>−</button>
-                <span style={{fontSize:10,color:`${C.parch}30`,alignSelf:"center"}}>5 XP</span>
-                <button onClick={()=>incSk(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
+              <span style={{fontSize:20,fontWeight:900,color:raised?C.emerald:`${C.parch}40`,lineHeight:1,flexShrink:0,minWidth:20,textAlign:"center"}}>{s.lvl}</span>
+              <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+                <button onClick={()=>decSk(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
+                <span style={{fontSize:10,color:canInc?`${C.gold}70`:`${C.parch}25`,minWidth:32,textAlign:"center"}}>1 Av.</span>
+                <button onClick={()=>incSk(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}20`,fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
               </div>
             </div>
           );
         })}
       </div>
-      {/* Talentos */}
-      <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:4}}><Ico k="sparkle" sz={2}/> Talentos</p>
+      {/* Talentos — de qualquer arquétipo */}
+      <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:4}}><Ico k="sparkle" sz={2}/> Talentos <span style={{fontSize:10,color:`${C.parch}30`,fontWeight:400,marginLeft:4}}>(qualquer arquétipo)</span></p>
       {talentsBought.map((t,i)=>(
         <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 12px",background:`${C.emerald}08`,border:`1px solid ${C.emerald}30`,borderRadius:10,marginBottom:6}}>
-          <span style={{fontSize:12,fontWeight:600,color:C.emerald}}>✓ {t.n} <span style={{color:`${C.parch}40`,fontWeight:400}}>−10 XP</span></span>
+          <span style={{fontSize:12,fontWeight:600,color:C.emerald}}>✓ {t.n} <span style={{color:`${C.parch}40`,fontWeight:400}}>−1 Avanço</span></span>
           <KebabMenu items={[{label:"Remover",icon:"trash",danger:true,confirm:true,confirmMsg:"Remover talento?",onClick:()=>setTalentsBought(prev=>prev.filter((_,j)=>j!==i))}]}/>
         </div>
       ))}
-      {available.length>0?available.map((t,i)=>(
+      {allTalents.length>0?allTalents.map((t,i)=>(
         <div key={i} style={{padding:12,background:C.nightLight,borderRadius:10,marginBottom:8,border:"1px solid rgba(255,255,255,.06)"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
-            <div style={{flex:1}}><p style={{margin:"0 0 3px",fontSize:13,fontWeight:700,color:C.parch}}>{t.n}</p><p style={{margin:0,fontSize:11,color:`${C.parch}50`,lineHeight:1.5}}>{t.desc}</p></div>
-            <button onClick={()=>xpLeft>=10&&setTalentsBought(prev=>[...prev,t])} style={{...S.pill,background:xpLeft>=10?`${C.gold}15`:"rgba(255,255,255,.05)",color:xpLeft>=10?C.gold:`${C.parch}30`,border:`1px solid ${xpLeft>=10?C.gold:"rgba(255,255,255,.08)"}`,cursor:xpLeft>=10?"pointer":"not-allowed",flexShrink:0}}>10 XP</button>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2,flexWrap:"wrap"}}>
+                <p style={{margin:0,fontSize:13,fontWeight:700,color:C.parch}}>{t.n}</p>
+                <span style={{...S.pill,background:"rgba(255,255,255,.05)",color:`${C.parch}35`,fontSize:9,border:"1px solid rgba(255,255,255,.08)"}}>{t.archLabel}</span>
+              </div>
+              <p style={{margin:0,fontSize:11,color:`${C.parch}50`,lineHeight:1.5}}>{t.desc}</p>
+            </div>
+            <button onClick={()=>avancosLeft>0&&setTalentsBought(prev=>[...prev,t])} style={{...S.pill,background:avancosLeft>0?`${C.gold}15`:"rgba(255,255,255,.05)",color:avancosLeft>0?C.gold:`${C.parch}30`,border:`1px solid ${avancosLeft>0?C.gold:"rgba(255,255,255,.08)"}`,cursor:avancosLeft>0?"pointer":"not-allowed",flexShrink:0}}>1 Av.</button>
           </div>
         </div>
-      )):<p style={{fontSize:12,color:`${C.parch}30`,fontStyle:"italic",marginBottom:12}}>Todos os talentos do arquétipo já adquiridos.</p>}
-      {/* Recursos */}
-      <p style={{...S.label,marginBottom:8,marginTop:4,display:"flex",alignItems:"center",gap:4}}><Ico k="coin" sz={2}/> Recursos</p>
-      <div style={{...S.card,padding:"10px 14px",marginBottom:20,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-        <div><p style={{margin:0,fontSize:13,color:C.parch}}>Padrão de vida</p><p style={{margin:0,fontSize:10,color:`${C.parch}30`}}>{RECURSOS_LABEL[recursos]||""}</p></div>
-        <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <button onClick={()=>{if(recursos>(char.recursos||2))setRecursos(r=>r-1);}} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16}}>−</button>
-          <span style={{fontSize:22,fontWeight:900,color:recursos>(char.recursos||2)?C.emerald:C.parch}}>{recursos}</span>
-          <button onClick={()=>{if(xpLeft>=5&&recursos<8)setRecursos(r=>r+1);}} style={{background:xpLeft>=5&&recursos<8?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:xpLeft>=5&&recursos<8?"pointer":"not-allowed",color:xpLeft>=5&&recursos<8?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
-          <span style={{fontSize:10,color:`${C.parch}30`}}>5 XP/nível</span>
-        </div>
-      </div>
-      <div style={{display:"flex",justifyContent:"flex-end",gap:10}}>
+      )):<p style={{fontSize:12,color:`${C.parch}30`,fontStyle:"italic",marginBottom:12}}>Todos os talentos disponíveis já foram adquiridos.</p>}
+      <div style={{display:"flex",justifyContent:"flex-end",gap:10,marginTop:8}}>
         <button style={S.btnGhost} onClick={cancelUpgrade}>Cancelar</button>
         <button style={S.btnGold} onClick={confirm}>✓ Confirmar evolução</button>
       </div>
@@ -323,37 +326,8 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
         <div style={{border:`2px solid ${C.gold}40`,borderRadius:16,padding:20,marginBottom:20,position:"relative"}}>
           <div style={{position:"absolute",top:-12,left:16,background:C.gold,color:C.nightDark,padding:"3px 12px",borderRadius:999,fontSize:11,fontWeight:700}}>EVOLUÇÃO ATIVA</div>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:20,marginTop:4}}>
-            <div><h3 style={{fontWeight:700,color:C.parch,fontSize:16}}>Distribuir XP</h3><p style={{fontSize:12,color:`${C.parch}50`}}>Atributo: 5 XP/nível · Perícia: nível×5 XP · Usar para evoluir.</p></div>
+            <div><h3 style={{fontWeight:700,color:C.parch,fontSize:16}}>Distribuir XP</h3><p style={{fontSize:12,color:`${C.parch}50`}}>Perícia: nível×5 XP (deve ter usado e vencido) · Especialidade: 10 XP + instrutor</p></div>
             <div style={{textAlign:"right"}}><p style={{fontSize:10,color:`${C.parch}40`}}>XP restante</p><p style={{fontSize:36,fontWeight:900,color:C.gold,lineHeight:1}}>{upgrade.xp}</p></div>
-          </div>
-          {/* Atributos */}
-          <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:4}}><Ico k="bolt" sz={2}/> Atributos</p>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))",gap:8,marginBottom:24}}>
-            {(upgrade.attrs||[]).map((a,i)=>{
-              const origMax=upgrade.origAttrs?.[i]?.max??2;
-              const raised=a.max>origMax;
-              const cap=isKeyAttr(i)?5:4;
-              const canInc=upgrade.xp>=5&&a.max<cap;
-              const atMax=a.max>=cap;
-              return (
-                <div key={a.k} style={{...S.card,padding:"12px 14px",border:`1px solid ${raised?`${C.gold}50`:"rgba(255,255,255,.08)"}`,background:raised?`${C.gold}06`:C.nightLight}}>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-                    <span style={{fontSize:13,fontWeight:700,color:C.parch}}>{a.k}</span>
-                    <span style={{fontSize:22,fontWeight:900,color:raised?C.gold:`${C.parch}60`,lineHeight:1}}>{a.max}</span>
-                  </div>
-                  <div style={{marginBottom:8,display:"flex",gap:4,flexWrap:"wrap"}}>
-                    {isKeyAttr(i)&&<span style={{...S.pill,background:`${C.gold}15`,color:C.gold,fontSize:9,border:`1px solid ${C.gold}25`}}>chave</span>}
-                    <span style={{fontSize:9,color:atMax?`${C.parch}20`:`${C.parch}35`}}>máx {cap}{atMax?" · limite":"" }</span>
-                  </div>
-                  <Pips lvl={origMax} newLvl={a.max}/>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:8}}>
-                    <button onClick={()=>decAttr(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16}}>−</button>
-                    <span style={{fontSize:10,color:canInc?`${C.gold}60`:`${C.parch}20`}}>{atMax?"máx":canInc?"5 XP":"5 XP"}</span>
-                    <button onClick={()=>incAttr(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
-                  </div>
-                </div>
-              );
-            })}
           </div>
           {/* Perícias */}
           <p style={{...S.label,marginBottom:8}}>Perícias</p>
