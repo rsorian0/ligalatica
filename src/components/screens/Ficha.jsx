@@ -384,12 +384,12 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                     const img=new Image();
                     img.onload=()=>{
                       const canvas=document.createElement("canvas");
-                      canvas.width=120;canvas.height=120;
+                      canvas.width=800;canvas.height=800;
                       const ctx=canvas.getContext("2d");
                       const min=Math.min(img.width,img.height);
                       const sx=(img.width-min)/2,sy=(img.height-min)/2;
-                      ctx.drawImage(img,sx,sy,min,min,0,0,120,120);
-                      updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.85)}));
+                      ctx.drawImage(img,sx,sy,min,min,0,0,800,800);
+                      updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
                       showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
                     };
                     img.src=e.target.result;
