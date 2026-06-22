@@ -137,46 +137,7 @@ export default function NotasMestre({camp, updCamp, goTo}) {
         <h1 style={{fontSize:20,fontWeight:700,color:C.parch,margin:0}}>Caderno do Mestre</h1>
         <span style={{...S.pill,background:`${C.arcane}20`,color:C.arcane,border:`1px solid ${C.arcane}30`,fontSize:10,display:"inline-flex",alignItems:"center",gap:3}}><Ico k="lock" sz={2}/> Só você vê</span>
       </div>
-      <p style={{fontSize:12,color:`${C.parch}30`,marginBottom:28}}>NPCs, ganchos e observações sobre os personagens.</p>
-
-      {/* ── NPCs ── */}
-      <SectionHeader label="Personagens não-jogadores" onAdd={()=>setNpcForm({nome:"",aparencia:"",motivacao:"",relacao:""})} addLabel="+ NPC"/>
-      {npcs.length===0&&<EmptyNote text="Nenhum NPC registrado ainda."/>}
-      <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:32}}>
-        {npcs.map(npc=>(
-          <div key={npc.id} style={{...S.card,padding:18}}>
-            <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:(npc.aparencia||npc.desc||npc.motivacao||npc.motivation||npc.relacao||npc.relation)?12:0}}>
-              <div style={{width:38,height:38,borderRadius:"50%",background:C.nightDark,border:`1.5px solid ${C.gold}30`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,fontWeight:700,color:C.gold,flexShrink:0}}>{(npc.nome||npc.name||"?").charAt(0)}</div>
-              <div style={{flex:1}}>
-                <p style={{fontWeight:700,color:C.parch,fontSize:15,margin:0}}>{npc.nome||npc.name}</p>
-                {(npc.aparencia||npc.desc)&&<p style={{fontSize:12,color:`${C.parch}50`,marginTop:3,lineHeight:1.5}}>{npc.aparencia||npc.desc}</p>}
-              </div>
-              <div style={{flexShrink:0}}>
-                <KebabMenu items={[
-                  {label:"Editar",icon:"pen",onClick:()=>setNpcForm(npc)},
-                  {label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover ${npc.name}?`,toastLabel:`NPC "${npc.name}" removido`,onClick:()=>deleteNpc(npc.id)},
-                ]}/>
-              </div>
-            </div>
-            {((npc.motivacao||npc.motivation)||(npc.relacao||npc.relation))&&(
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,paddingTop:12,borderTop:"1px solid rgba(255,255,255,.06)"}}>
-                {(npc.motivacao||npc.motivation)&&(
-                  <div>
-                    <p style={{...S.eyebrow,marginBottom:4}}>Motivação</p>
-                    <p style={{fontSize:12,color:`${C.parch}60`,lineHeight:1.5}}>{npc.motivacao||npc.motivation}</p>
-                  </div>
-                )}
-                {(npc.relacao||npc.relation)&&(
-                  <div>
-                    <p style={{...S.eyebrow,marginBottom:4}}>Relação c/ PJs</p>
-                    <p style={{fontSize:12,color:`${C.parch}60`,lineHeight:1.5}}>{npc.relacao||npc.relation}</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+      <p style={{fontSize:12,color:`${C.parch}30`,marginBottom:28}}>Ganchos e observações sobre os personagens.</p>
 
       {/* ── Ganchos ── */}
       <SectionHeader label="Ganchos narrativos" onAdd={()=>setHookForm({title:"",desc:"",status:"latente"})} addLabel="+ Gancho"/>
