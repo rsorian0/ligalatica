@@ -6,6 +6,9 @@ import { showToast } from "../ui/Toast.jsx";
 import { sb, hasSb } from "../../lib/supabase.js";
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from "../../lib/arquivos.js";
 
+// Armazena blob URLs em memória para arquivos carregados localmente (fallback sem Supabase)
+const _blobStore = new Map();
+
 export default function Arquivos({camp, role, updCamp, goTo, user}) {
   const fileInputRef = useRef(null);
   const [fileModal, setFileModal]   = useState(null);   // {file, url}
@@ -205,13 +208,23 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
                 </div>
                 <div style={{padding:12,display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(148px,1fr))",gap:10}}>
                   {ep.arquivos.map(f=>{
-                    const epUrl = f.preview || _blobStore.get(f.id);
+                    const hasUrl = !!f.storage_path || !!f.preview || !!_blobStore.get(f.id);
+                    const handleEpClick = async () => {
+                      if (!hasUrl) return;
+                      if (f.storage_path) {
+                        const url = signedUrls[f.storage_path] || await getSignedUrl(f.storage_path).catch(()=>null);
+                        if (url) { setSignedUrls(p=>({...p,[f.storage_path]:url})); openFileModal(f); }
+                      } else {
+                        const url = f.preview || _blobStore.get(f.id);
+                        if (url) setFileModal({file:f, url});
+                      }
+                    };
                     return (
-                    <div key={f.id} onClick={()=>epUrl&&openFileModal(f, epUrl)} style={{...S.card,padding:12,display:"flex",alignItems:"center",gap:10,cursor:epUrl?"pointer":"default"}}>
+                    <div key={f.id} onClick={handleEpClick} style={{...S.card,padding:12,display:"flex",alignItems:"center",gap:10,cursor:hasUrl?"pointer":"default"}}>
                       <div style={{flexShrink:0,display:"flex",alignItems:"center"}}><Ico k={fileIcon(f.ftype)} sz={4}/></div>
                       <div style={{flex:1,minWidth:0}}>
                         <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.name}</p>
-                        <p style={{fontSize:10,color:epUrl?`${C.gold}60`:`${C.parch}30`}}>{epUrl?"Baixar":"—"}</p>
+                        <p style={{fontSize:10,color:hasUrl?`${C.gold}60`:`${C.parch}30`}}>{hasUrl?"Ver arquivo":"sem upload"}</p>
                       </div>
                     </div>
                     );
