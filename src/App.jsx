@@ -112,6 +112,7 @@ export default function App() {
   const [drawer,     setDrawer]     = useState(false);
   const syncTimerRef  = useRef(null);
   const fichaTimerRef = useRef(null);
+  const pushSubRef    = useRef(null); // guarda o userId já inscrito — evita re-subscribe
 
   useEffect(()=>{
     try{localStorage.setItem('ligalatica_camps',JSON.stringify(camps));}catch{}
@@ -304,7 +305,7 @@ export default function App() {
         syncCamps(session.user.id, session.user.email);
         syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
         processInviteToken(session.user.id);
-        setTimeout(()=>subscribePush(session.user.id), 3000);
+        if(pushSubRef.current!==session.user.id){pushSubRef.current=session.user.id;setTimeout(()=>subscribePush(session.user.id),3000);}
       }
     });
 
@@ -316,7 +317,7 @@ export default function App() {
         syncCamps(session.user.id, session.user.email);
         syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
         processInviteToken(session.user.id);
-        setTimeout(()=>subscribePush(session.user.id), 3000);
+        if(pushSubRef.current!==session.user.id){pushSubRef.current=session.user.id;setTimeout(()=>subscribePush(session.user.id),3000);}
       }
       if(event==="SIGNED_OUT"){
         setUser(null);
