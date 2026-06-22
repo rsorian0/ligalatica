@@ -87,8 +87,7 @@ export function emailTemplate(opts: EmailTemplateOptions): string {
               <table cellpadding="0" cellspacing="0" border="0" role="presentation">
                 <tr>
                   <td>
-                    <img src="https://www.ligalatica.com.br/Perfil.jpg" alt="Ligalatica" width="120" style="display:block;height:auto;max-width:120px;margin-bottom:8px;"/>
-                    <div style="font-size:10px;letter-spacing:7px;text-transform:uppercase;color:#d4a84b;font-weight:700;font-family:Georgia,serif;">LIGALATICA</div>
+                    <img src="https://www.ligalatica.com.br/logo3.svg" alt="Ligalatica" width="200" style="display:block;height:auto;max-width:200px;"/>
                   </td>
                 </tr>
               </table>
