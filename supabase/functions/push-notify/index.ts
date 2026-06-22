@@ -17,21 +17,21 @@ webPush.setVapidDetails(
   VAPID_PRIVATE
 )
 
+const CORS = {
+  'Access-Control-Allow-Origin':  '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: {
-        'Access-Control-Allow-Origin':  '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      },
-    })
+    return new Response(null, { headers: CORS })
   }
 
   try {
     const { user_id, title, body, url = '/' } = await req.json()
     if (!user_id || !title) {
-      return new Response('missing user_id or title', { status: 400 })
+      return new Response('missing user_id or title', { status: 400, headers: CORS })
     }
 
     const sb = createClient(SUPABASE_URL, SERVICE_KEY)
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
 
     if (error) throw error
     if (!subs?.length) {
-      return new Response(JSON.stringify({ sent: 0 }), { status: 200 })
+      return new Response(JSON.stringify({ sent: 0 }), { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } })
     }
 
     const payload = JSON.stringify({ title, body, url })
@@ -62,10 +62,13 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ sent, total: subs.length }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...CORS, 'Content-Type': 'application/json' },
     })
   } catch (err) {
     console.error('[push-notify]', err)
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 })
+    return new Response(JSON.stringify({ error: String(err) }), {
+      status: 500,
+      headers: { ...CORS, 'Content-Type': 'application/json' },
+    })
   }
 })
