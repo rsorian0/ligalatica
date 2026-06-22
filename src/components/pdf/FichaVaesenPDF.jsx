@@ -113,6 +113,14 @@ function FichaVaesenDoc({ char }) {
   const skills = char.skills || VAESEN_SKILLS.map(n => ({ n, lvl: 0 }))
   const talents = char.talents || []
   const gear = char.gear || []
+  // Suporta dois formatos de atributos:
+  // • char.attrs       → objeto legado  { fisico: 3, precisao: 2, … } ou { Físico: 3, … }
+  // • char.attributes  → array do wizard [{ k:"Físico", cur:3, max:4 }, …]
+  const attrLookup = char.attrs
+    ? char.attrs
+    : char.attributes
+      ? Object.fromEntries(char.attributes.map(a => [a.k, a.cur ?? 0]))
+      : {}
   const fisicas = char.condicoesFisicas || [false, false, false, false]
   const mentais = char.condicoesMentais || [false, false, false, false]
   const souvenir = char.souvenir || {}
@@ -149,7 +157,7 @@ function FichaVaesenDoc({ char }) {
           <View style={{ flexDirection: 'row' }}>
             {VAESEN_ATTRS.map((a, i) => {
               const attrMap = { 'Físico': 'fisico', 'Precisão': 'precisao', 'Lógica': 'logica', 'Empatia': 'empatia' }
-              const val = char.attrs?.[attrMap[a]] ?? char.attrs?.[a] ?? 0
+              const val = attrLookup[attrMap[a]] ?? attrLookup[a] ?? 0
               return (
                 <View key={a} style={[s.attrCard, i === VAESEN_ATTRS.length - 1 && { marginRight: 0 }]}>
                   <Text style={s.attrVal}>{val}</Text>

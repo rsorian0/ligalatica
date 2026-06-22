@@ -101,7 +101,14 @@ function FichaYZEDoc({ char }) {
   const skills = (char.skills || []).filter(sk => sk.lvl > 0 || true)
   const gear = char.gear || []
   const talents = char.talents || []
-  const attrs = char.attrs || { Força: 0, Agilidade: 0, Perspicácia: 0, Empatia: 0 }
+  // Suporta dois formatos:
+  // • char.attrs       → objeto legado  { Força: 3, Agilidade: 2, … }
+  // • char.attributes  → array do wizard [{ k:"Força", cur:3, max:5 }, …]
+  const attrs = char.attrs
+    ? char.attrs
+    : char.attributes
+      ? Object.fromEntries(char.attributes.map(a => [a.k, a.cur ?? 0]))
+      : { Força: 0, Agilidade: 0, Perspicácia: 0, Empatia: 0 }
   const attrKeys = Object.keys(attrs)
   const today = new Date().toLocaleDateString('pt-BR')
 
