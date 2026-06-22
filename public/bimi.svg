@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg version="1.2" baseProfile="tiny-ps"
   xmlns="http://www.w3.org/2000/svg"
-  xmlns:xlink="http://www.w3.org/1999/xlink"
   viewBox="0 0 512 512"
   width="512" height="512"
   id="bimi-ligalatica">
@@ -10,79 +9,62 @@
   <!-- Fundo circular escuro -->
   <circle cx="256" cy="256" r="256" fill="#0a0917"/>
 
-  <!-- Símbolo: constelação pixel-art em ouro -->
   <!-- Quadrado superior direito -->
-  <rect x="310" y="148" width="58" height="58" fill="#fcd527"/>
-  <rect x="310" y="148" width="58" height="20" fill="#feee6d"/>
-  <rect x="310" y="148" width="20" height="58" fill="#feee6d" opacity="0.5"/>
-  <rect x="316" y="202" width="52" height="4" fill="#8f4913" opacity="0.4"/>
+  <rect x="316" y="128" width="70" height="70" fill="#fcd527"/>
+  <rect x="316" y="128" width="70" height="22" fill="#feee6d"/>
+  <rect x="316" y="190" width="70" height="8" fill="#8f4913"/>
 
   <!-- Quadrado esquerdo central -->
-  <rect x="144" y="210" width="58" height="58" fill="#fcd527"/>
-  <rect x="144" y="210" width="58" height="20" fill="#feee6d"/>
-  <rect x="144" y="210" width="20" height="58" fill="#feee6d" opacity="0.5"/>
-  <rect x="150" y="264" width="52" height="4" fill="#8f4913" opacity="0.4"/>
+  <rect x="126" y="200" width="70" height="70" fill="#fcd527"/>
+  <rect x="126" y="200" width="70" height="22" fill="#feee6d"/>
+  <rect x="126" y="262" width="70" height="8" fill="#8f4913"/>
 
   <!-- Quadrado inferior direito -->
-  <rect x="294" y="296" width="58" height="58" fill="#fcd527"/>
-  <rect x="294" y="296" width="58" height="20" fill="#feee6d"/>
-  <rect x="294" y="296" width="20" height="58" fill="#feee6d" opacity="0.5"/>
-  <rect x="300" y="350" width="52" height="4" fill="#8f4913" opacity="0.4"/>
+  <rect x="300" y="310" width="70" height="70" fill="#fcd527"/>
+  <rect x="300" y="310" width="70" height="22" fill="#feee6d"/>
+  <rect x="300" y="372" width="70" height="8" fill="#8f4913"/>
 
   <!-- Quadrado inferior esquerdo -->
-  <rect x="150" y="316" width="58" height="58" fill="#fcd527"/>
-  <rect x="150" y="316" width="58" height="20" fill="#feee6d"/>
-  <rect x="150" y="316" width="20" height="58" fill="#feee6d" opacity="0.5"/>
-  <rect x="156" y="370" width="52" height="4" fill="#8f4913" opacity="0.4"/>
+  <rect x="142" y="340" width="70" height="70" fill="#fcd527"/>
+  <rect x="142" y="340" width="70" height="22" fill="#feee6d"/>
+  <rect x="142" y="402" width="70" height="8" fill="#8f4913"/>
 
-  <!-- Linhas de conexão (pixel style - segmentadas) -->
-  <!-- Superior direito → Central esquerdo -->
-  <rect x="202" y="210" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="214" y="204" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="226" y="198" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="238" y="192" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="250" y="186" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="262" y="180" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="274" y="174" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="286" y="168" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="298" y="162" width="8" height="6" fill="#fcd527" opacity="0.8"/>
+  <!-- Conexão: superior direito → esquerdo central (pixel style) -->
+  <rect x="196" y="218" width="10" height="7" fill="#fcd527"/>
+  <rect x="210" y="211" width="10" height="7" fill="#fcd527"/>
+  <rect x="224" y="204" width="10" height="7" fill="#fcd527"/>
+  <rect x="238" y="197" width="10" height="7" fill="#fcd527"/>
+  <rect x="252" y="190" width="10" height="7" fill="#fcd527"/>
+  <rect x="266" y="183" width="10" height="7" fill="#fcd527"/>
+  <rect x="280" y="176" width="10" height="7" fill="#fcd527"/>
+  <rect x="294" y="169" width="10" height="7" fill="#fcd527"/>
+  <rect x="308" y="162" width="10" height="7" fill="#fcd527"/>
 
-  <!-- Central esquerdo → Inferior direito -->
-  <rect x="204" y="270" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="216" y="276" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="228" y="282" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="240" y="288" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="252" y="294" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="264" y="300" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="276" y="306" width="8" height="6" fill="#fcd527" opacity="0.8"/>
+  <!-- Conexão: esquerdo central → inferior direito -->
+  <rect x="198" y="278" width="10" height="7" fill="#fcd527"/>
+  <rect x="212" y="284" width="10" height="7" fill="#fcd527"/>
+  <rect x="226" y="290" width="10" height="7" fill="#fcd527"/>
+  <rect x="240" y="296" width="10" height="7" fill="#fcd527"/>
+  <rect x="254" y="302" width="10" height="7" fill="#fcd527"/>
+  <rect x="268" y="308" width="10" height="7" fill="#fcd527"/>
+  <rect x="282" y="314" width="10" height="7" fill="#fcd527"/>
 
-  <!-- Inferior esquerdo → Inferior direito -->
-  <rect x="210" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="222" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="234" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="246" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="258" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="270" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
-  <rect x="282" y="344" width="8" height="6" fill="#fcd527" opacity="0.8"/>
+  <!-- Conexão: inferior esquerdo → inferior direito -->
+  <rect x="214" y="370" width="10" height="7" fill="#fcd527"/>
+  <rect x="228" y="370" width="10" height="7" fill="#fcd527"/>
+  <rect x="242" y="370" width="10" height="7" fill="#fcd527"/>
+  <rect x="256" y="370" width="10" height="7" fill="#fcd527"/>
+  <rect x="270" y="370" width="10" height="7" fill="#fcd527"/>
+  <rect x="284" y="370" width="10" height="7" fill="#fcd527"/>
 
-  <!-- Estrelas decorativas -->
-  <!-- Estrela = 4 losangos pequenos formando cruz -->
-  <rect x="253" y="144" width="6" height="6" fill="#feee6d" transform="rotate(45 256 147)"/>
-  <rect x="365" y="224" width="5" height="5" fill="#feee6d" transform="rotate(45 367 226)"/>
-  <rect x="126" y="168" width="5" height="5" fill="#feee6d" transform="rotate(45 128 170)"/>
-  <rect x="368" y="280" width="4" height="4" fill="#feee6d" transform="rotate(45 370 282)"/>
-  <rect x="224" y="244" width="5" height="5" fill="#feee6d" transform="rotate(45 226 246)"/>
-  <rect x="130" y="290" width="4" height="4" fill="#feee6d" transform="rotate(45 132 292)"/>
-  <rect x="318" y="390" width="5" height="5" fill="#feee6d" transform="rotate(45 320 392)"/>
-  <rect x="175" y="400" width="4" height="4" fill="#feee6d" transform="rotate(45 177 402)"/>
-  <rect x="385" y="172" width="4" height="4" fill="#feee6d" transform="rotate(45 387 174)"/>
-
-  <!-- Nome da marca -->
-  <text x="256" y="446"
-    font-family="Georgia, serif"
-    font-size="34"
-    font-weight="700"
-    fill="#d4a84b"
-    text-anchor="middle"
-    letter-spacing="8">LIGALATICA</text>
+  <!-- Estrelas decorativas (losangos) -->
+  <polygon points="256,130 260,140 256,150 252,140" fill="#feee6d"/>
+  <polygon points="390,230 394,240 390,250 386,240" fill="#feee6d"/>
+  <polygon points="118,162 121,170 118,178 115,170" fill="#feee6d"/>
+  <polygon points="394,298 397,306 394,314 391,306" fill="#feee6d"/>
+  <polygon points="226,252 229,260 226,268 223,260" fill="#feee6d"/>
+  <polygon points="122,304 125,312 122,320 119,312" fill="#feee6d"/>
+  <polygon points="330,415 333,423 330,431 327,423" fill="#feee6d"/>
+  <polygon points="170,428 173,436 170,444 167,436" fill="#feee6d"/>
+  <polygon points="402,168 405,176 402,184 399,176" fill="#feee6d"/>
 </svg>
