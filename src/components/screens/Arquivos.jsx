@@ -38,7 +38,13 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
       });
   }, [sbFiles]); // eslint-disable-line
 
-  const biblioteca = usingSb ? (sbFiles || []) : (camp.biblioteca || []);
+  // IDs de arquivos já linkados a episódios — não devem aparecer na biblioteca global
+  const epArquivoIds = new Set(
+    (camp.episodes||[]).flatMap(e=>(e.arquivos||[]).map(f=>f.id))
+  );
+  const rawBiblioteca = usingSb ? (sbFiles || []) : (camp.biblioteca || []);
+  // Filtra da biblioteca arquivos que já aparecem em "Por episódio"
+  const biblioteca = rawBiblioteca.filter(f => !epArquivoIds.has(f.id));
 
   const fileIcon = (ftype) =>
     ftype?.startsWith("image/") ? "image_"
@@ -119,11 +125,11 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
     const showThumb = isImg && !!cachedUrl;
     const dateStr = file.uploadedAt || (file.created_at ? new Date(file.created_at).toLocaleDateString('pt-BR') : '');
     return (
-      <div style={{...S.card, overflow:"hidden", display:"flex", flexDirection:"column"}}>
+      <div style={{...S.card, display:"flex", flexDirection:"column"}}>
         {/* Thumbnail / ícone */}
         <div
           onClick={()=>!file.mock&&openFileModal(file)}
-          style={{height:100, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:!file.mock?"pointer":"default", overflow:"hidden", flexShrink:0, position:"relative"}}
+          style={{height:100, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:!file.mock?"pointer":"default", overflow:"hidden", flexShrink:0, position:"relative", borderRadius:"inherit"}}
         >
           {showThumb
             ? <img src={cachedUrl} style={{width:"100%",height:"100%",objectFit:"cover"}} alt={file.name}/>
@@ -167,10 +173,10 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
     };
 
     return (
-      <div style={{...S.card, overflow:"hidden", display:"flex", flexDirection:"column"}}>
+      <div style={{...S.card, display:"flex", flexDirection:"column"}}>
         <div
           onClick={handleClick}
-          style={{height:80, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:hasUrl?"pointer":"default", overflow:"hidden", flexShrink:0}}
+          style={{height:80, background:"rgba(255,255,255,.04)", display:"flex", alignItems:"center", justifyContent:"center", cursor:hasUrl?"pointer":"default", overflow:"hidden", flexShrink:0, borderRadius:"inherit"}}
         >
           {isImg && cachedUrl
             ? <img src={cachedUrl} style={{width:"100%",height:"100%",objectFit:"cover"}} alt={f.name}/>
@@ -237,7 +243,7 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
           <p style={{...S.label,marginBottom:12}}>Por episódio</p>
           <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:32}}>
             {episodesWithFiles.map(ep=>(
-              <div key={ep.n} style={{...S.card,overflow:"hidden"}}>
+              <div key={ep.n} style={{...S.card}}>
                 <div style={{padding:"10px 16px",borderBottom:"1px solid rgba(255,255,255,.06)",display:"flex",alignItems:"center",gap:8}}>
                   <span style={S.eyebrow}>EP. {ep.n}</span>
                   <span style={{fontSize:13,fontWeight:600,color:C.parch,flex:1,marginLeft:6}}>{ep.title}</span>
