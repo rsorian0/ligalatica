@@ -22,15 +22,21 @@ function rowToPlayer(row) {
 // ── CRUD ──────────────────────────────────────────────────────────────────────
 
 /**
- * Cria ou atualiza uma ficha no Supabase.
- * Chamado pelo jogador ao criar/editar sua ficha.
+ * Cria ou atualiza uma ficha no Supabase via RPC security-definer.
+ * Usa UPDATE→INSERT (sem ON CONFLICT) para ser resiliente a qualquer
+ * estado da constraint fichas_local_camp_owner_char_unique.
  */
 export async function upsertFicha(player, localCampId, ownerId) {
-  if (!sb || !player?.char) return null
-  const row = playerToRow(player, localCampId, ownerId)
-  const { error } = await sb
-    .from('fichas')
-    .upsert(row, { onConflict: 'local_camp_id,owner_id,char_name' })
+  if (!sb || !player?.char || !ownerId) return null
+  const { char, email: playerEmail, isNpc, _fichaId, _fichaOwnerId, ...rest } = player
+  const { error } = await sb.rpc('upsert_ficha', {
+    p_local_camp_id: String(localCampId),
+    p_owner_id:      ownerId,
+    p_char_name:     char || '',
+    p_player_email:  playerEmail || '',
+    p_is_npc:        isNpc || false,
+    p_data:          { char, email: playerEmail, isNpc, ...rest },
+  })
   if (error) throw error
   return null
 }
