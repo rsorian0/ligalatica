@@ -3,13 +3,13 @@ import { C, S, BF } from "../../constants/theme.js";
 import { Ico } from "../ui/Ico.jsx";
 import { Logo } from "../ui/Logo.jsx";
 
-export default function Celebracao({lastEp,role,char,goTo,camp,updCamp}) {
+export default function Celebracao({lastEp,role,char,goTo,camp,onDistribuirXp}) {
   const [bonusXp, setBonusXp] = useState("");
   const distributed = camp?.xpDistributedForEp === lastEp;
   const distribuirXp = () => {
     const n = parseInt(bonusXp,10);
     if(!n||n<=0) return;
-    updCamp(c=>({...c,players:c.players.map(p=>p.status==="liberada"?{...p,xp:(p.xp||0)+n}:p),xpDistributedForEp:lastEp}));
+    onDistribuirXp?.(n, lastEp);
   };
   return (
     <div style={{minHeight:"80dvh",background:`radial-gradient(ellipse at center,${C.nightLight} 0%,${C.nightDark} 100%)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24,textAlign:"center"}}>

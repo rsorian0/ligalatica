@@ -852,6 +852,32 @@ export default function App() {
     }
   };
   const nav={screen,char,camp,goTo,setChar};
+  const distribuirXpGrupo=async(n,epTitle)=>{
+    if(!n||n<=0||!camp) return;
+    // Computa sincronamente os players atualizados
+    const updatedMap={};
+    (camp.players||[]).forEach(p=>{
+      if(p.status==="liberada"&&!p.isNpc&&p.char) updatedMap[p.char]={...p,xp:(p.xp||0)+n};
+    });
+    // Atualiza estado local
+    updCamp(c=>({...c,players:c.players.map(p=>updatedMap[p.char]||p),xpDistributedForEp:epTitle}));
+    // Persiste na tabela fichas (fonte de verdade)
+    if(hasSb&&user?.id&&Object.keys(updatedMap).length>0){
+      let supabaseId=camp._supabaseId;
+      if(!supabaseId){
+        try{supabaseId=await upsertCampanha(camp,user.id);
+        if(supabaseId) setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:supabaseId}:c));}
+        catch(e){console.warn('[distribuirXpGrupo] upsertCampanha falhou:',e.message);}
+      }
+      if(supabaseId){
+        Object.values(updatedMap).forEach(p=>{
+          updateFichaAsMaster(supabaseId,p.char,p)
+            .catch(e=>console.warn('[distribuirXpGrupo] updateFichaAsMaster falhou para',p.char,':',e.message));
+        });
+      }
+    }
+  };
+
   const sharedFicha={camp,char,role,upgrade,goTo,setChar,setUpgrade,setModal,liberarFicha,startUpgrade,cancelUpgrade,incSkill,decSkill,incAttr,decAttr,confirmUpgrade,updChar,CHAR0,setQuickEdit,user,isKeyAttr};
 
   function VaesenEditFichaModal({char, setModal, onSave}) {
@@ -1040,7 +1066,7 @@ export default function App() {
     mesas:    <Mesas camps={camps} goTo={goTo} setModal={setModal} setCamp={setCamp} setChar={setChar} deleteCampById={deleteCampById} user={user}/>,
     mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor} onCancelInvite={handleCancelInvite}/>,
     ficha:    <Ficha {...sharedFicha}/>,
-    celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} updCamp={updCamp}/>,
+    celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} onDistribuirXp={distribuirXpGrupo}/>,
     diario:   <Diario camp={camp} goTo={goTo} role={role} updCamp={updCamp}/>,
     arquivos: <Arquivos camp={camp} role={role} updCamp={updCamp} goTo={goTo} user={user}/>,
     vinculos: <Vinculos camp={camp} goTo={goTo} setChar={setChar} role={role} char={char}/>,
