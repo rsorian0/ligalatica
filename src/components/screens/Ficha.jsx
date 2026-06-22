@@ -406,8 +406,8 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                       }}
                       title={char.avatar?"Ver foto em tamanho maior":(canEdit?"Clique para adicionar foto":undefined)}>
                       {char.avatar
-                        ?<img src={char.avatar} style={{width:72,height:72,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block"}} alt={char.char}/>
-                        :<div style={{width:72,height:72,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
+                        ?<img src={char.avatar} style={{width:96,height:96,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block",imageRendering:"high-quality"}} alt={char.char}/>
+                        :<div style={{width:96,height:96,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:34,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
                       }
                       {canEdit&&!char.avatar&&(
                         <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
