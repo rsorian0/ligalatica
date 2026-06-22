@@ -33,8 +33,7 @@ function rowToCamp(row) {
 // ── CRUD ──────────────────────────────────────────────────────────────────────
 
 /**
- * Busca todas as campanhas do usuário no Supabase.
- * Retorna array de camps no formato local.
+ * Busca campanhas onde o usuário é dono.
  */
 export async function fetchCampanhas(ownerId) {
   if (!sb) return []
@@ -42,6 +41,21 @@ export async function fetchCampanhas(ownerId) {
     .from('campanhas')
     .select('*')
     .eq('owner_id', ownerId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data || []).map(rowToCamp)
+}
+
+/**
+ * Busca TODAS as campanhas visíveis ao usuário autenticado (dono + jogador convidado).
+ * Usado no clearLocalData para restaurar camps do jogador sem perder dados.
+ * RLS retorna apenas campanhas autorizadas (owned + invite aceito).
+ */
+export async function fetchAllCampanhas() {
+  if (!sb) return []
+  const { data, error } = await sb
+    .from('campanhas')
+    .select('*')
     .order('created_at', { ascending: false })
   if (error) throw error
   return (data || []).map(rowToCamp)

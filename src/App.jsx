@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
-import { fetchCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
+import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
@@ -66,6 +66,16 @@ import ContaSettings from './components/screens/ContaSettings.jsx';
   `;
   document.head.insertBefore(s,document.head.firstChild);
 })();
+
+// Hierarquia de status — usada em múltiplos handlers realtime
+const STATUS_RANK={convidado:0,rascunho:1,liberada:2,npc:99};
+const mergeStatus=(cur,next)=>(STATUS_RANK[next]??0)>(STATUS_RANK[cur]??0)?next:cur;
+
+// Merge de players: preserva dados de ficha (atributos/skills) ao receber update bare de campanhas
+const mergePlayers=(existing,newPlayers)=>(newPlayers||[]).map(np=>{
+  const ex=(existing||[]).find(p=>p.email===np.email);
+  return ex?{...ex,char:np.char??ex.char,status:mergeStatus(ex.status,np.status),name:np.name??ex.name}:np;
+});
 
 export default function App() {
   const [user, setUser] = useState(()=>{try{const u=localStorage.getItem('ligalatica_user');return u?JSON.parse(u):null;}catch{return null;}});
@@ -165,10 +175,10 @@ export default function App() {
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},(payload)=>{
         const row=payload.new;
         if(!row) return;
-        const updatedPlayers=(row.data?.players)||[];
         setCamps(prev=>prev.map(c=>{
           if(c._supabaseId!==row.id) return c;
-          return {...c,players:updatedPlayers};
+          // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
+          return {...c,players:mergePlayers(c.players,row.data?.players)};
         }));
       })
       .subscribe();
@@ -330,10 +340,6 @@ export default function App() {
   useEffect(()=>{
     if(!hasSb||!camp?.id) return;
 
-    // Hierarquia de status — nunca rebaixa status mais alto (evita race condition)
-    const STATUS_RANK={convidado:0,rascunho:1,liberada:2,npc:99};
-    const mergeStatus=(cur,next)=>(STATUS_RANK[next]??0)>(STATUS_RANK[cur]??0)?next:cur;
-
     // Merge de fichas no estado local — substitui entrada "convidado" pelo email
     const mergeFichaIntoPlayers=(fichaData)=>{
       if(!fichaData?.char) return;
@@ -370,7 +376,11 @@ export default function App() {
           const row=payload.new;
           if(!row) return;
           const updated={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,...(row.data||{})};
-          setCamps(prev=>prev.map(c=>c.id===updated.id?{...c,...updated}:c));
+          setCamps(prev=>prev.map(c=>{
+            if(c.id!==updated.id) return c;
+            // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
+            return {...c,...updated,players:mergePlayers(c.players,updated.players)};
+          }));
           // Sync char state para jogadores: se o mestre atualizou o status, reflete no char
           if(updated.players&&char?.email){
             const myPlayer=updated.players.find(p=>p.email===char.email);
@@ -414,7 +424,8 @@ export default function App() {
     setCamps([]);setNotifications([]);
     if(hasSb&&user?.id){
       try{
-        const remote=await fetchCampanhas(user.id);
+        // fetchAllCampanhas retorna owned + invited (via RLS) — jogador não perde seus camps
+        const remote=await fetchAllCampanhas();
         setCamps(normalizeCamps(remote));
       }catch{}
       try{
@@ -454,11 +465,11 @@ export default function App() {
           if(user.email===char?.email){
             // Jogador edita a própria ficha
             upsertFicha(updated,camp.id,user.id)
-              .catch(e=>console.warn('[ligalatica] ficha upsert falhou:',e.message));
+              .catch(e=>{console.error('[updChar] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
           } else if(camp._supabaseId){
             // Mestre edita ficha do jogador via RPC security-definer
             updateFichaAsMaster(camp._supabaseId,char?.char,updated)
-              .catch(e=>console.warn('[ligalatica] updateFichaAsMaster falhou:',e.message));
+              .catch(e=>console.error('[updChar] updateFichaAsMaster FALHOU:',e.message));
           }
         },2000);
       }
@@ -496,8 +507,8 @@ export default function App() {
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFicha] upsertFicha:',e.message));
-      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho').catch(e=>console.warn('[submitFicha] updatePlayerInCamp:',e.message));
+      upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFicha] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho').catch(e=>console.error('[submitFicha] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:rest.char,message:`${rest.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
@@ -542,8 +553,8 @@ export default function App() {
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(p,camp.id,user.id).catch(e=>console.warn('[submitFichaVaesen] upsertFicha:',e.message));
-      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho').catch(e=>console.warn('[submitFichaVaesen] updatePlayerInCamp:',e.message));
+      upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFichaVaesen] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho').catch(e=>console.error('[submitFichaVaesen] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:data.char,message:`${data.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
