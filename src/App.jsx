@@ -467,14 +467,12 @@ export default function App() {
     if(char?.isNpc){
       updCamp(c=>({...c,npcs:(c.npcs||[]).map(n=>n.id===char?.id?fn(n):n)}));
     } else {
-      let updated=null;
-      updCamp(c=>{
-        const players=c.players.map(p=>{
-          if(p.char!==char?.char) return p;
-          updated=fn(p); return updated;
-        });
-        return {...c,players};
-      });
+      // React executa o updater de setCamps de forma assíncrona, então
+      // qualquer variável capturada dentro dele ainda é null logo após a chamada.
+      // Calculamos 'updated' sincronamente a partir do snapshot atual de 'camps'.
+      const snap=(camps.find(c=>c.id===camp?.id)?.players||[]).find(p=>p.char===char?.char)??char;
+      const updated=snap?fn(snap):null;
+      updCamp(c=>({...c,players:c.players.map(p=>p.char===char?.char?fn(p):p)}));
       if(hasSb&&user?.id&&updated&&camp?.id){
         clearTimeout(fichaTimerRef.current);
         fichaTimerRef.current=setTimeout(()=>{
@@ -830,11 +828,12 @@ export default function App() {
       return s.lvl>orig?{...s,marcada:false}:s;
     });
     const newStr=(upgrade.attrs.find(a=>a.k==="Força"||a.k==="Físico")?.max||4)*2;
-    let updated=null;
+    // Snapshot síncrono — mesmo motivo que updChar
+    const snap=(camps.find(c=>c.id===camp?.id)?.players||[]).find(p=>p.char===name);
+    const updated=snap?{...snap,skills:finalSkills,attributes:upgrade.attrs,xp:upgrade.xp,carryMax:newStr}:null;
     updCamp(c=>({...c,players:c.players.map(p=>{
       if(p.char!==name) return p;
-      updated={...p,skills:finalSkills,attributes:upgrade.attrs,xp:upgrade.xp,carryMax:newStr};
-      return updated;
+      return {...p,skills:finalSkills,attributes:upgrade.attrs,xp:upgrade.xp,carryMax:newStr};
     })}));
     setUpgrade(null);
     // Persiste na tabela fichas
@@ -989,13 +988,23 @@ export default function App() {
       // Persiste XP e reset de sessão na tabela fichas de cada jogador.
       // Crítico: a tabela fichas é fonte de verdade — sem isso, fetchFichas sobrescreve o XP novo
       // com o valor antigo quando o jogador abre o app do zero.
-      if(hasSb&&camp._supabaseId){
-        updatedPlayers.forEach(p=>{
-          if(p.status==="liberada"&&!p.isNpc&&p.char){
-            updateFichaAsMaster(camp._supabaseId,p.char,p)
-              .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
-          }
-        });
+      if(hasSb&&user?.id){
+        // _supabaseId pode estar null se a campanha ainda não foi sincronizada; garante antes de salvar fichas.
+        let supabaseId=camp._supabaseId;
+        if(!supabaseId){
+          try{
+            supabaseId=await upsertCampanha(camp,user.id);
+            if(supabaseId) setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:supabaseId}:c));
+          }catch(e){console.warn('[onDone] upsertCampanha falhou:',e.message);}
+        }
+        if(supabaseId){
+          updatedPlayers.forEach(p=>{
+            if(p.status==="liberada"&&!p.isNpc&&p.char){
+              updateFichaAsMaster(supabaseId,p.char,p)
+                .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
+            }
+          });
+        }
       }
       // Notificações e push FORA do updCamp (side effects assíncronos não devem ficar dentro de setCamps)
       updatedPlayers.forEach(p=>{
