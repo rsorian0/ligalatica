@@ -645,7 +645,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                 })()}
               </div>
             </div>
-            <div style={{...S.card,padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:13,color:`${C.parch}50`}}>Experiência</span><span style={{fontSize:26,fontWeight:900,color:C.gold}}>{char.xp||0} XP</span></div>
+            {!char.isNpc&&<div style={{...S.card,padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:13,color:`${C.parch}50`}}>Experiência</span><span style={{fontSize:26,fontWeight:900,color:C.gold}}>{char.xp||0} XP</span></div>}
           </div>
           {/* coluna narrativa */}
           <div style={{display:"flex",flexDirection:"column",gap:16}}>

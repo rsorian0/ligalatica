@@ -117,10 +117,8 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
       {/* ── NPCs (mestre apenas) ─────────────────────────────────────────── */}
       {role==="mestre"&&<div style={{maxWidth:800,margin:"0 auto",padding:"0 20px 28px"}}>
         <div style={{height:1,background:"rgba(255,255,255,.06)",marginBottom:20}}/>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+        <div style={{display:"flex",alignItems:"center",marginBottom:12}}>
           <p style={S.label}>NPCs da mesa</p>
-          <button style={{...S.btnGhost,padding:"4px 10px",fontSize:12}} onClick={()=>{setNpcEdit(null);setModal("npc");}}>+ Adicionar</button>
-
         </div>
         {(camp?.npcs||[]).length===0
           ?<p style={{fontSize:12,color:`${C.parch}30`,fontStyle:"italic"}}>Nenhum NPC cadastrado.</p>
