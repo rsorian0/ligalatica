@@ -18,7 +18,8 @@ export function EpisodioWizard({camp,setModal,onDone}) {
   const delCena=(id)=>setD(x=>({...x,cenas:x.cenas.filter(c=>c.id!==id)}));
   const onFilesSelected=(files)=>{
     const added=Array.from(files).map(f=>({id:Date.now()+Math.random(),name:f.name,size:f.size,ftype:f.type,
-      preview:f.type.startsWith("image/")?URL.createObjectURL(f):null}));
+      preview:f.type.startsWith("image/")?URL.createObjectURL(f):null,
+      _file:f})); // mantém o File original para upload no onDone
     setD(x=>({...x,arquivos:[...x.arquivos,...added]}));
   };
   const delArquivo=(id)=>setD(x=>({...x,arquivos:x.arquivos.filter(a=>a.id!==id)}));

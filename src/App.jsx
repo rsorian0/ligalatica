@@ -950,12 +950,21 @@ export default function App() {
       });
       setModal(null);
     }}/>}
-    {epWizard&&<EpisodioWizard camp={camp} setModal={()=>setEpWizard(false)} onDone={data=>{
+    {epWizard&&<EpisodioWizard camp={camp} setModal={()=>setEpWizard(false)} onDone={async(data)=>{
       const n=((camp?.episodes||[]).reduce((m,e)=>Math.max(m,e.n||0),0))+1;
       const title=data.title||`Sessão ${n}`;
       const when=data.when||new Date().toLocaleDateString('pt-BR');
       const cenas=(data.cenas||[]).filter(c=>c.title.trim());
-      const arquivos=(data.arquivos||[]).map(({id,name,size,ftype,storage_path})=>({id,name,size,ftype,...(storage_path?{storage_path}:{})}));
+      // Faz upload dos arquivos para o Supabase Storage antes de selar o episódio
+      const arquivos=await Promise.all((data.arquivos||[]).map(async({id,name,size,ftype,storage_path,_file})=>{
+        if(_file&&hasSb&&user?.id){
+          try{
+            const row=await uploadArquivo(_file,camp.id,user.id);
+            if(row) return {id:row.id,name:row.name,size:row.size,ftype:row.ftype,storage_path:row.storage_path};
+          }catch(e){console.warn('[episodio] upload arquivo falhou:',e.message);}
+        }
+        return {id,name,size,ftype,...(storage_path?{storage_path}:{})};
+      }));
       const ep={n,title,when,status:"encerrado",summary:data.summary,mood:data.mood||[],cenas,arquivos};
       // Calcula players atualizados fora do updCamp para poder usar em notificações
       const updatedPlayers=(camp.players||[]).map(p=>{

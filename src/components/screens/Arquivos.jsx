@@ -219,13 +219,22 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
                         if (url) setFileModal({file:f, url});
                       }
                     };
+                    const handleEpDelete = async () => {
+                      if (f.storage_path) {
+                        await deleteArquivo(f.id, f.storage_path).catch(e=>console.warn('[ep arquivo] delete falhou:',e.message));
+                      }
+                      updCamp(c=>({...c,episodes:c.episodes.map(e=>e.n===ep.n?{...e,arquivos:(e.arquivos||[]).filter(a=>a.id!==f.id)}:e)}));
+                    };
                     return (
-                    <div key={f.id} onClick={handleEpClick} style={{...S.card,padding:12,display:"flex",alignItems:"center",gap:10,cursor:hasUrl?"pointer":"default"}}>
-                      <div style={{flexShrink:0,display:"flex",alignItems:"center"}}><Ico k={fileIcon(f.ftype)} sz={4}/></div>
-                      <div style={{flex:1,minWidth:0}}>
-                        <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.name}</p>
-                        <p style={{fontSize:10,color:hasUrl?`${C.gold}60`:`${C.parch}30`}}>{hasUrl?"Ver arquivo":"sem upload"}</p>
+                    <div key={f.id} style={{...S.card,padding:12,display:"flex",alignItems:"center",gap:10,position:"relative"}}>
+                      <div onClick={handleEpClick} style={{display:"flex",alignItems:"center",gap:10,flex:1,minWidth:0,cursor:hasUrl?"pointer":"default"}}>
+                        <div style={{flexShrink:0,display:"flex",alignItems:"center"}}><Ico k={fileIcon(f.ftype)} sz={4}/></div>
+                        <div style={{flex:1,minWidth:0}}>
+                          <p style={{fontSize:12,fontWeight:600,color:C.parch,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.name}</p>
+                          <p style={{fontSize:10,color:hasUrl?`${C.gold}60`:`${C.parch}30`}}>{hasUrl?"Ver arquivo":"sem upload"}</p>
+                        </div>
                       </div>
+                      {role==="mestre"&&<KebabMenu items={[{label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover "${f.name}"?`,toastLabel:"Arquivo removido",onClick:handleEpDelete}]}/>}
                     </div>
                     );
                   })}
