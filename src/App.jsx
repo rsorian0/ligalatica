@@ -72,9 +72,10 @@ const STATUS_RANK={convidado:0,rascunho:1,liberada:2,npc:99};
 const mergeStatus=(cur,next)=>(STATUS_RANK[next]??0)>(STATUS_RANK[cur]??0)?next:cur;
 
 // Merge de players: preserva dados de ficha (atributos/skills) ao receber update bare de campanhas
+// xp é exceção — deve ser propagado quando o mestre atualiza campanhas após registro de episódio
 const mergePlayers=(existing,newPlayers)=>(newPlayers||[]).map(np=>{
   const ex=(existing||[]).find(p=>p.email===np.email);
-  return ex?{...ex,char:np.char??ex.char,status:mergeStatus(ex.status,np.status),name:np.name??ex.name}:np;
+  return ex?{...ex,char:np.char??ex.char,status:mergeStatus(ex.status,np.status),name:np.name??ex.name,xp:np.xp??ex.xp}:np;
 });
 
 export default function App() {
@@ -985,6 +986,17 @@ export default function App() {
         const tl=[...c.timeline,...cenas.map((cena,i)=>({id:Date.now()*100+i,title:cena.title,description:cena.desc||`Registrado em ${title}`,date:`EP. ${n}`}))];
         return{...c,episodes:[...c.episodes,ep],journal:jrnl,timeline:tl,players:updatedPlayers};
       });
+      // Persiste XP e reset de sessão na tabela fichas de cada jogador.
+      // Crítico: a tabela fichas é fonte de verdade — sem isso, fetchFichas sobrescreve o XP novo
+      // com o valor antigo quando o jogador abre o app do zero.
+      if(hasSb&&camp._supabaseId){
+        updatedPlayers.forEach(p=>{
+          if(p.status==="liberada"&&!p.isNpc&&p.char){
+            updateFichaAsMaster(camp._supabaseId,p.char,p)
+              .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
+          }
+        });
+      }
       // Notificações e push FORA do updCamp (side effects assíncronos não devem ficar dentro de setCamps)
       updatedPlayers.forEach(p=>{
         if(p.status==="liberada"&&p.email&&p.email!==user?.email){
