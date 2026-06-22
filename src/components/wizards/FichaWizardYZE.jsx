@@ -9,11 +9,11 @@ export function FichaModal({ mode, initialData, setModal, onDone, camp, isNpc=fa
   const initData = mode==='edit' ? {...initialData} : {...CHAR0};
   // Pre-populate attributes/skills for distribution step
   if(mode!=='edit' && camp) {
-    initData._attrs = camp.attrs.map((k,i)=>({k,cur:2,max:i===0?5:4,key:i===0}));
+    // NPC: sem limite de pontos — mestre define livremente
+    initData._attrs = camp.attrs.map((k,i)=>({k,cur:2,max:isNpc?20:(i===0?5:4),key:i===0}));
     initData._skills = camp.skills.map(n=>({n,lvl:0,arch:false,marcada:false}));
-    // Desconta os 2 pontos de base por atributo do orçamento disponível
-    initData._attrLeft = Math.max(0, camp.attrBudget - (camp.attrs.length * 2));
-    initData._skillLeft = camp.skillBudget;
+    initData._attrLeft = isNpc ? Infinity : Math.max(0, camp.attrBudget - (camp.attrs.length * 2));
+    initData._skillLeft = isNpc ? Infinity : camp.skillBudget;
     initData._specialty = {n:"",desc:""}; // S3
   }
   const [d, setD] = useState(()=>({...initData,step:1}));
@@ -30,7 +30,7 @@ export function FichaModal({ mode, initialData, setModal, onDone, camp, isNpc=fa
         {d.step===2&&<FichaStep2 d={d} setD={setD}/>}
         {d.step===3&&mode!=='edit'&&<FichaStep3Specialty d={d} setD={setD}/>}
         {d.step===3&&mode==='edit'&&<FichaStep3 d={d} setD={setD} camp={camp} editMode/>}
-        {d.step===4&&mode!=='edit'&&<FichaStep3Dist d={d} setD={setD}/>}
+        {d.step===4&&mode!=='edit'&&<FichaStep3Dist d={d} setD={setD} isNpc={isNpc}/>}
         {d.step===4&&mode==='edit'&&<FichaStep4 d={d} editMode/>}
         {d.step===5&&mode!=='edit'&&<FichaStep4 d={d} editMode={false} isNpc={isNpc}/>}
       </div>
@@ -105,9 +105,10 @@ function FichaStep3Specialty({d,setD}) {
     </>
   );
 }
-function FichaStep3Dist({d,setD}) {
+function FichaStep3Dist({d,setD,isNpc=false}) {
   const attrLeft = d._attrLeft??0;
   const skillLeft = d._skillLeft??0;
+  const fmt = v => v===Infinity ? '∞' : v; // exibe ∞ para NPC
   const attrs = d._attrs||[];
   const skills = d._skills||[];
 
@@ -127,7 +128,7 @@ function FichaStep3Dist({d,setD}) {
   const archCount = skills.filter(s=>s.arch).length;
   const toggleArch = (i) => {
     const s = skills[i];
-    if(!s.arch && archCount>=3) return; // max 3 archetype skills
+    if(!isNpc && !s.arch && archCount>=3) return; // max 3 archetype skills (jogador)
     setD(x=>{
       const ns=[...x._skills];
       const wasArch = ns[i].arch;
@@ -144,7 +145,7 @@ function FichaStep3Dist({d,setD}) {
 
   const adjSkill = (i,delta) => {
     const s = skills[i];
-    const cap = s.arch ? 3 : 1;
+    const cap = isNpc ? 5 : (s.arch ? 3 : 1); // NPC: todas as perícias até 5
     const newVal = (s.lvl||0)+delta;
     if(newVal<0||newVal>cap) return;
     const cost = delta;
@@ -160,14 +161,14 @@ function FichaStep3Dist({d,setD}) {
     <>
       <p style={S.eyebrow}>Distribuição de pontos</p>
       <h2 style={{fontSize:16,fontWeight:700,color:C.parch,margin:"3px 0 4px"}}>Construa seu personagem</h2>
-      <p style={{fontSize:12,color:`${C.parch}50`,marginBottom:14}}>Atrib. chave: máx 5 · Perícias de arquétipo: máx 3 · Outras perícias: máx 1</p>
+      <p style={{fontSize:12,color:`${C.parch}50`,marginBottom:14}}>{isNpc?"NPC livre — sem limite de pontos":("Atrib. chave: máx 5 · Perícias de arquétipo: máx 3 · Outras perícias: máx 1")}</p>
 
       {/* Contador de pontos */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
         {[["Atributos",attrLeft,C.gold],["Perícias",skillLeft,C.emerald]].map(([l,v,col])=>(
           <div key={l} style={{...S.card,padding:"10px 14px",textAlign:"center"}}>
             <p style={{fontSize:10,color:`${C.parch}40`,textTransform:"uppercase",letterSpacing:"0.08em"}}>{l} restantes</p>
-            <p style={{fontSize:28,fontWeight:900,color:v<=0?C.red:col,lineHeight:1.2}}>{v}</p>
+            <p style={{fontSize:28,fontWeight:900,color:(!isNpc&&v<=0)?C.red:col,lineHeight:1.2}}>{fmt(v)}</p>
           </div>
         ))}
       </div>
@@ -194,9 +195,9 @@ function FichaStep3Dist({d,setD}) {
       {/* Perícias */}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
         <p style={S.label}>Perícias</p>
-        <span style={{fontSize:10,color:archCount>=3?C.gold:`${C.parch}40`}}>★ Arquétipo: {archCount}/3</span>
+        {!isNpc&&<span style={{fontSize:10,color:archCount>=3?C.gold:`${C.parch}40`}}>★ Arquétipo: {archCount}/3</span>}
       </div>
-      <p style={{fontSize:11,color:`${C.parch}35`,marginBottom:8}}>Clique ★ para marcar perícias do seu arquétipo (máx 3 · lvl 3). As demais ficam limitadas a lvl 1.</p>
+      <p style={{fontSize:11,color:`${C.parch}35`,marginBottom:8}}>{isNpc?"Clique ★ para destacar perícias principais do NPC (opcional). Todas as perícias vão até lvl 5.":"Clique ★ para marcar perícias do seu arquétipo (máx 3 · lvl 3). As demais ficam limitadas a lvl 1."}</p>
       <div style={{...S.card,overflow:"hidden"}}>
         {skills.map((s,i)=>{
           const cap = s.arch ? 3 : 1;
