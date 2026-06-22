@@ -358,6 +358,8 @@ export default function App() {
     // Merge de fichas no estado local — substitui entrada "convidado" pelo email
     const mergeFichaIntoPlayers=(fichaData)=>{
       if(!fichaData?.char) return;
+      // NPCs vivem em camp.npcs — nunca devem aparecer em camp.players
+      if(fichaData?.isNpc||fichaData?.status==="npc") return;
       setCamps(prev=>prev.map(c=>{
         if(c.id!==camp.id) return c;
         const players=c.players||[];

@@ -36,7 +36,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
       <div style={{maxWidth:800,margin:"0 auto",padding:"20px",display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:16}}>
         <div>
           <p style={{...S.label,marginBottom:12}}>Personagens</p>
-          {(camp?.players||[]).map(p=>{
+          {(camp?.players||[]).filter(p=>!p.isNpc&&p.status!=="npc").map(p=>{
             const isMyChar = role==="mestre" || p.email===user?.email || p.name==="Você";
             const canOpenFicha = isMyChar && p.status!=="convidado";
             return (
