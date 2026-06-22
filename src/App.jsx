@@ -939,7 +939,7 @@ export default function App() {
   }
 
   const modalsJSX = (<>
-    {avatarModal&&user&&<AvatarPickerModal current={user.avatarId} onSelect={id=>{setUser(u=>({...u,avatarId:id}));if(hasSb&&sb&&user?.id)sb.from('profiles').update({avatar_id:String(id)}).eq('id',user.id).catch(()=>{});}} onClose={()=>setAvatarModal(false)}/>}
+    {avatarModal&&user&&<AvatarPickerModal current={user.avatarId} onSelect={id=>{setUser(u=>({...u,avatarId:id}));if(hasSb&&sb&&user?.id)sb.from('profiles').update({avatar_id:String(id)}).eq('id',user.id).then(()=>{}).catch(()=>{});}} onClose={()=>setAvatarModal(false)}/>}
     {modal==="wizard"&&<WizardModal setModal={setModal} onDone={createCamp}/>}
     {modal==="convite"&&<ConviteModal setModal={setModal} onDone={submitConvite} camp={camp}/>}
     {modal==="npc"&&<NpcModal setModal={v=>{setModal(v);if(!v)setNpcEdit(null);}} onDone={submitNpc} initial={npcEdit}/>}
