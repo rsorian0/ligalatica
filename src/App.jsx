@@ -25,6 +25,7 @@ import { QuickEditModal } from './components/modals/QuickEditModal.jsx';
 import { EditCampModal } from './components/modals/EditCampModal.jsx';
 import { EditEpisodeModal } from './components/modals/EditEpisodeModal.jsx';
 import { AVATARS, AvatarPickerModal } from './components/modals/AvatarPickerModal.jsx';
+import { ResetPasswordModal } from './components/modals/ResetPasswordModal.jsx';
 import { WizardModal } from './components/wizards/WizardModal.jsx';
 import { FichaModalVaesen } from './components/wizards/FichaWizardVaesen.jsx';
 import { FichaModal } from './components/wizards/FichaWizardYZE.jsx';
@@ -94,6 +95,7 @@ export default function App() {
   const role = camp?.ownerEmail === user?.email ? "mestre" : "jogador";
   const [char,       setChar]       = useState(null);
   const [modal,      setModal]      = useState(null);
+  const [resetPw,    setResetPw]    = useState(false);
   const [upgrade,    setUpgrade]    = useState(null);
   const [lastEp,     setLastEp]     = useState("");
   const [editEp,     setEditEp]     = useState(null);
@@ -309,6 +311,11 @@ export default function App() {
     });
 
     const {data:{subscription}}=sb.auth.onAuthStateChange(async(event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){
+        // Usuário clicou no link de recuperação — mostra modal para definir nova senha
+        setResetPw(true);
+        return;
+      }
       if(event==="SIGNED_IN"&&session){
         const u=await loadProfile(session);
         setUser(prev=>prev?.id?{...prev,name:u.name,avatarId:u.avatarId}:u);
@@ -1045,6 +1052,7 @@ export default function App() {
       setLastEp(title);setEpWizard(false);goTo('celebracao');
     }}/> }
     {quickEdit&&<QuickEditModal fields={quickEdit.fields} setModal={()=>setQuickEdit(null)} onSave={d=>{quickEdit.onSave(d);setQuickEdit(null);}}/> }
+    {resetPw&&<ResetPasswordModal onClose={()=>setResetPw(false)}/>}
     {editEp&&<EditEpisodeModal episode={editEp} setModal={()=>setEditEp(null)} onSave={d=>{updCamp(c=>{
   const eps=c.episodes.map(e=>e.n===editEp.n?{...e,...d}:e);
   const hasEntry=c.journal.some(j=>j.episodeN===editEp.n);
