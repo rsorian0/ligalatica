@@ -283,9 +283,9 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
         {role==="mestre"&&<><button onClick={()=>{setChar(null);setUpgrade(null);}} style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",fontSize:12,padding:0}}>Personagens</button><span style={{color:`${C.parch}20`,fontSize:12}}>/</span></>}
         <span style={{fontSize:12,color:`${C.parch}70`,fontWeight:600}}>{char.char}</span>
         <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
-          <button onClick={handleExportPDF} disabled={exportingPDF} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,display:"inline-flex",alignItems:"center",gap:5,opacity:exportingPDF?.5:1}}>
+          {!upgrade&&<button onClick={handleExportPDF} disabled={exportingPDF} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,display:"inline-flex",alignItems:"center",gap:5,opacity:exportingPDF?.5:1}}>
             <Ico k="download" sz={2}/> {exportingPDF?"Gerando…":"PDF"}
-          </button>
+          </button>}
           {canEdit&&!upgrade&&<button onClick={()=>setModal("editFicha")} style={{...S.btnGhost,padding:"4px 10px",fontSize:11,display:"inline-flex",alignItems:"center",gap:5}}><Ico k="pen" sz={2}/> Editar ficha</button>}
         </div>
       </div>
@@ -328,27 +328,28 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
           </div>
           {/* Atributos */}
           <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:4}}><Ico k="bolt" sz={2}/> Atributos</p>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:8,marginBottom:20}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))",gap:8,marginBottom:24}}>
             {(upgrade.attrs||[]).map((a,i)=>{
               const origMax=upgrade.origAttrs?.[i]?.max??2;
               const raised=a.max>origMax;
               const cap=isKeyAttr(i)?5:4;
               const canInc=upgrade.xp>=5&&a.max<cap;
+              const atMax=a.max>=cap;
               return (
-                <div key={a.k} style={{...S.card,padding:12,border:`1px solid ${raised?`${C.gold}50`:"rgba(255,255,255,.08)"}`,background:raised?`${C.gold}06`:C.nightLight}}>
-                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-                    <span style={{fontSize:12,fontWeight:600,color:C.parch}}>{a.k}</span>
-                    <span style={{fontSize:18,fontWeight:900,color:raised?C.gold:`${C.parch}60`}}>{a.max}</span>
+                <div key={a.k} style={{...S.card,padding:"12px 14px",border:`1px solid ${raised?`${C.gold}50`:"rgba(255,255,255,.08)"}`,background:raised?`${C.gold}06`:C.nightLight}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+                    <span style={{fontSize:13,fontWeight:700,color:C.parch}}>{a.k}</span>
+                    <span style={{fontSize:22,fontWeight:900,color:raised?C.gold:`${C.parch}60`,lineHeight:1}}>{a.max}</span>
                   </div>
-                  <div style={{marginBottom:6}}>
-                    {isKeyAttr(i)&&<span style={{...S.pill,background:`${C.gold}15`,color:C.gold,fontSize:9,border:`1px solid ${C.gold}25`}}>chave · máx 5</span>}
-                    {!isKeyAttr(i)&&<span style={{fontSize:9,color:`${C.parch}30`}}>máx 4</span>}
+                  <div style={{marginBottom:8,display:"flex",gap:4,flexWrap:"wrap"}}>
+                    {isKeyAttr(i)&&<span style={{...S.pill,background:`${C.gold}15`,color:C.gold,fontSize:9,border:`1px solid ${C.gold}25`}}>chave</span>}
+                    <span style={{fontSize:9,color:atMax?`${C.parch}20`:`${C.parch}35`}}>máx {cap}{atMax?" · limite":"" }</span>
                   </div>
                   <Pips lvl={origMax} newLvl={a.max}/>
-                  <div style={{display:"flex",justifyContent:"space-between",marginTop:10,borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:8}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:8}}>
                     <button onClick={()=>decAttr(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16}}>−</button>
-                    <span style={{fontSize:11,color:`${C.parch}30`,alignSelf:"center"}}>5 XP</span>
-                    <button onClick={()=>incAttr(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:canInc?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
+                    <span style={{fontSize:10,color:canInc?`${C.gold}60`:`${C.parch}20`}}>{atMax?"máx":canInc?"5 XP":"5 XP"}</span>
+                    <button onClick={()=>incAttr(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
                   </div>
                 </div>
               );
@@ -356,7 +357,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
           </div>
           {/* Perícias */}
           <p style={{...S.label,marginBottom:8}}>Perícias</p>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:8,marginBottom:16}}>
+          <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
             {upgrade.skills.map((s,i)=>{
               const origLvl=upgrade.origSkills?.[i]?.lvl??0;
               const raised=s.lvl>origLvl;
@@ -364,18 +365,23 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
               const needsUse=s.lvl>0&&!s.marcada;
               const canInc=upgrade.xp>=nextCost&&s.lvl<5&&!needsUse;
               return (
-                <div key={s.n} style={{...S.card,padding:12,border:`1px solid ${raised?`${C.emerald}50`:needsUse?`${C.arcane}25`:"rgba(255,255,255,.08)"}`,background:raised?`${C.emerald}08`:needsUse?`${C.arcane}06`:C.nightLight}}>
-                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-                    <span style={{fontSize:12,fontWeight:600,color:C.parch}}>{s.n}</span>
-                    <span style={{fontSize:20,fontWeight:900,color:raised?C.emerald:`${C.parch}60`}}>{s.lvl}</span>
+                <div key={s.n} style={{...S.card,padding:"10px 14px",border:`1px solid ${raised?`${C.emerald}50`:needsUse?`${C.arcane}25`:"rgba(255,255,255,.08)"}`,background:raised?`${C.emerald}08`:needsUse?`${C.arcane}05`:C.nightLight,display:"flex",alignItems:"center",gap:12}}>
+                  {/* nome + badges */}
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                      <span style={{fontSize:12,fontWeight:700,color:C.parch,whiteSpace:"nowrap"}}>{s.n}</span>
+                      {s.arch&&<span style={{...S.pill,background:`${C.gold}12`,color:C.gold,fontSize:8,border:`1px solid ${C.gold}20`,padding:"1px 5px"}}>★</span>}
+                      {needsUse&&<span style={{fontSize:9,color:C.arcane,whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:2}}><Ico k="lock" sz={1}/> use antes</span>}
+                    </div>
+                    <Pips lvl={origLvl} newLvl={s.lvl}/>
                   </div>
-                  {s.arch&&<span style={{...S.pill,background:`${C.gold}12`,color:C.gold,fontSize:9,border:`1px solid ${C.gold}20`,marginBottom:4}}>★ arquétipo</span>}
-                  {needsUse&&<p style={{fontSize:9,color:C.arcane,marginBottom:4,display:"flex",alignItems:"center",gap:2}}><Ico k="warn" sz={1}/> use antes de evoluir</p>}
-                  <Pips lvl={origLvl} newLvl={s.lvl}/>
-                  <div style={{display:"flex",justifyContent:"space-between",marginTop:8,borderTop:"1px solid rgba(255,255,255,.06)",paddingTop:8}}>
-                    <button onClick={()=>decSkill(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16}}>−</button>
-                    <span style={{fontSize:10,color:`${C.parch}30`,alignSelf:"center"}}>{nextCost} XP</span>
-                    <button onClick={()=>incSkill(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}30`,fontSize:16}}>+</button>
+                  {/* nível atual */}
+                  <span style={{fontSize:20,fontWeight:900,color:raised?C.emerald:`${C.parch}40`,lineHeight:1,flexShrink:0,minWidth:20,textAlign:"center"}}>{s.lvl}</span>
+                  {/* controles */}
+                  <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+                    <button onClick={()=>decSkill(i)} style={{background:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",color:C.parch,fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
+                    <span style={{fontSize:10,color:needsUse?`${C.arcane}50`:canInc?`${C.gold}70`:`${C.parch}25`,minWidth:32,textAlign:"center"}}>{needsUse?"—":`${nextCost} XP`}</span>
+                    <button onClick={()=>incSkill(i)} style={{background:canInc?`${C.gold}20`:"rgba(255,255,255,.05)",border:"none",borderRadius:6,width:28,height:28,cursor:canInc?"pointer":"not-allowed",color:canInc?C.gold:`${C.parch}20`,fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
                   </div>
                 </div>
               );
