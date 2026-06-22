@@ -8,7 +8,7 @@
 // ⚠️ Incrementar CACHE_VERSION a cada deploy para forçar invalidação do cache antigo.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_VERSION = 3; // ← incrementar a cada deploy
+const CACHE_VERSION = 4; // ← incrementar a cada deploy
 const CACHE_NAME = `ligalatica-v${CACHE_VERSION}`;
 
 // Assets imutáveis para pré-cachear (logos — nome fixo entre deploys)

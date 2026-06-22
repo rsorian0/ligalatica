@@ -225,7 +225,18 @@ export default function App() {
       if(!uid) return;
       try{
         const rows = await fetchNotifs(uid);
-        setNotifications(rows.map(r=>rowToNotif(r,email)));
+        // Deduplica: para tipo 'convite', mantém apenas o mais recente por campId.
+        // Evita mostrar duplicatas caso o convite tenha sido enviado mais de uma vez
+        // e existam múltiplas rows idênticas no banco.
+        const seen = new Set();
+        const unique = rows.filter(r => {
+          if (r.type !== 'convite') return true;
+          const key = `${r.camp_id}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setNotifications(unique.map(r=>rowToNotif(r,email)));
       }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
     };
 
