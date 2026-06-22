@@ -152,6 +152,9 @@ export default function App() {
         const row=payload.new;
         setNotifications(prev=>{
           if(prev.some(n=>n._dbId===row.id)) return prev;
+          // Remove notif local pendente (sem _dbId) do mesmo tipo+campId — evita duplicata
+          // com a versão local criada por addNotification antes do realtime confirmar
+          const deduped=prev.filter(n=>n._dbId||n.type!==row.type||n.campId!==row.camp_id);
           return [{
             _dbId:    row.id,
             id:       row.id,
