@@ -67,23 +67,23 @@ export function emailTemplate(opts: EmailTemplateOptions): string {
   <meta name="x-apple-disable-message-reformatting"/>
   <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
 </head>
-<body style="margin:0;padding:0;background:#f4f1eb;font-family:Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background:#0a0917;font-family:Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
 
   <!-- Preheader oculto -->
-  <div style="display:none;font-size:1px;color:#f4f1eb;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${preheader}&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <div style="display:none;font-size:1px;color:#0a0917;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${preheader}&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
 
   <!-- Wrapper externo -->
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background:#f4f1eb;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background:#0a0917;">
     <tr>
       <td align="center" style="padding:40px 16px;">
 
         <!-- Card principal -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation"
-          style="max-width:520px;background:#ffffff;border:1px solid rgba(212,168,75,.35);border-radius:16px;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.08);">
+          style="max-width:520px;background:#13111f;border:1px solid rgba(212,168,75,.2);border-radius:16px;overflow:hidden;">
 
           <!-- Cabeçalho com logo -->
           <tr>
-            <td style="background:#ffffff;padding:32px 36px 24px;">
+            <td style="background:#0e0c1a;padding:32px 36px 24px;">
               <table cellpadding="0" cellspacing="0" border="0" role="presentation">
                 <tr>
                   <td>
@@ -120,13 +120,13 @@ export function emailTemplate(opts: EmailTemplateOptions): string {
 
           <!-- Rodapé -->
           <tr>
-            <td style="padding:20px 36px 28px;border-top:1px solid rgba(0,0,0,.07);">
-              <p style="margin:0 0 6px;font-size:11px;color:rgba(0,0,0,.4);font-family:Georgia,serif;line-height:1.6;">
+            <td style="padding:20px 36px 28px;border-top:1px solid rgba(255,255,255,.06);">
+              <p style="margin:0 0 6px;font-size:11px;color:rgba(232,216,180,.3);font-family:Georgia,serif;line-height:1.6;">
                 ${opts.footerNote ?? 'Se você não esperava este email, pode ignorá-lo com segurança.'}
               </p>
-              <p style="margin:0;font-size:10px;color:rgba(0,0,0,.3);font-family:Georgia,serif;">
+              <p style="margin:0;font-size:10px;color:rgba(232,216,180,.2);font-family:Georgia,serif;">
                 © Ligalatica &middot;
-                <a href="${appUrl}" style="color:#b8892a;text-decoration:none;">ligalatica.com.br</a>
+                <a href="${appUrl}" style="color:rgba(212,168,75,.45);text-decoration:none;">ligalatica.com.br</a>
               </p>
             </td>
           </tr>
