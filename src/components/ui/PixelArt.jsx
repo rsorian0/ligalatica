@@ -58,6 +58,36 @@ export const LIG_ART={
   // Aviso — triângulo com exclamação
   warn:<><polygon points="0,-22 20,18 -20,18" fill="#8b4a08"/><polygon points="0,-20 18,16 -18,16" fill="#c8701a"/><polygon points="0,-18 16,14 -16,14" fill="#e89030" opacity="0.5"/><rect x="-2" y="-10" width="4" height="14" rx="1" fill="#1a1208"/><rect x="-2.5" y="-12" width="5" height="15" rx="1" fill="#fff0c0"/><circle cx="0" cy="10" r="3" fill="#1a1208"/><circle cx="0" cy="10" r="2.5" fill="#fff0c0"/></>,
 
+  // Espada — arma corpo-a-corpo
+  sword:<><rect x="-2" y="-22" width="4" height="34" rx="1" fill="#a0b0c0"/><rect x="-1" y="-22" width="2" height="34" fill="#c8d8e8" opacity="0.5"/><rect x="-10" y="8" width="20" height="4" rx="1" fill="#c8a042"/><rect x="-10" y="8" width="20" height="1.5" fill="#e6c060" opacity="0.6"/><rect x="-3" y="12" width="6" height="10" rx="2" fill="#7a5020"/><rect x="-2" y="12" width="2" height="10" fill="#9a7030" opacity="0.5"/><polygon points="0,-22 -2,-10 2,-10" fill="#d0e0f0"/></>,
+
+  // Estrela — favorito/conquista
+  star:<><polygon points="0,-22 5,-7 21,-7 9,2 13,18 0,8 -13,18 -9,2 -21,-7 -5,-7" fill="#c8a042"/><polygon points="0,-20 4,-6 18,-6 8,1 11,16 0,7 -11,16 -8,1 -18,-6 -4,-6" fill="#e6c060" opacity="0.7"/><polygon points="0,-16 2,-6 8,-6 4,0 5,8 0,4 -5,8 -4,0 -8,-6 -2,-6" fill="#fff0a0" opacity="0.4"/></>,
+
+  // Clipe — anexo/arquivo
+  clip_:<><path d="M6,-18 Q18,-18 18,-6 L18,12 Q18,22 8,22 Q-2,22 -2,12 L-2,-4" fill="none" stroke="#8a6020" strokeWidth="5" strokeLinecap="round"/><path d="M6,-18 Q16,-18 16,-6 L16,12 Q16,20 8,20 Q0,20 0,12 L0,-4" fill="none" stroke="#c8a042" strokeWidth="2" strokeLinecap="round" opacity="0.6"/><path d="M-6,-4 Q-6,-14 0,-14 Q6,-14 6,-4 L6,14 Q6,18 2,18 Q-2,18 -2,14 L-2,-4" fill="none" stroke="#8a6020" strokeWidth="4" strokeLinecap="round"/></>,
+
+  // Imagem — foto/ilustração
+  image_:<><rect x="-18" y="-16" width="36" height="32" rx="2" fill="#1a3a5a"/><rect x="-18" y="-16" width="36" height="32" rx="2" fill="none" stroke="#4a7aaa" strokeWidth="1.5"/><circle cx="-6" cy="-6" r="5" fill="#c8a042"/><circle cx="-6" cy="-6" r="3.5" fill="#e6c060"/><polygon points="-18,16 -4,2 6,10 14,-2 18,16" fill="#2a5a8a"/><polygon points="-16,16 -4,4 6,11 13,-1 16,16" fill="#3a6a9a" opacity="0.6"/></>,
+
+  // Música — nota musical
+  music_:<><ellipse cx="-6" cy="14" rx="7" ry="5" fill="#5a3aaa"/><ellipse cx="-6" cy="14" rx="5" ry="3.5" fill="#7a5acc"/><rect x="1" y="-18" width="4" height="32" rx="1" fill="#7a5acc"/><rect x="1" y="-18" width="4" height="3" fill="#c8a042"/><rect x="1" y="-18" width="16" height="3" rx="1" fill="#c8a042"/><rect x="12" y="-18" width="4" height="14" rx="1" fill="#7a5acc"/><ellipse cx="14" cy="10" rx="6" ry="4" fill="#5a3aaa"/><ellipse cx="14" cy="10" rx="4" ry="3" fill="#7a5acc"/></>,
+
+  // Pesquisa — lupa
+  srch:<><circle cx="-3" cy="-4" r="13" fill="none" stroke="#8a6820" strokeWidth="5"/><circle cx="-3" cy="-4" r="11" fill="#2a1a08"/><circle cx="-3" cy="-4" r="11" fill="none" stroke="#c8a042" strokeWidth="2"/><circle cx="-7" cy="-8" r="4" fill="#3a2a10" opacity="0.4"/><line x1="7" y1="7" x2="18" y2="20" stroke="#8a6820" strokeWidth="5" strokeLinecap="round"/><line x1="7" y1="7" x2="18" y2="20" stroke="#c8a042" strokeWidth="2" strokeLinecap="round" opacity="0.7"/></>,
+
+  // Fechar — X
+  xmark:<><line x1="-16" y1="-16" x2="16" y2="16" stroke="#8a4040" strokeWidth="6" strokeLinecap="round"/><line x1="16" y1="-16" x2="-16" y2="16" stroke="#8a4040" strokeWidth="6" strokeLinecap="round"/><line x1="-14" y1="-14" x2="14" y2="14" stroke="#c06060" strokeWidth="2.5" strokeLinecap="round" opacity="0.6"/><line x1="14" y1="-14" x2="-14" y2="14" stroke="#c06060" strokeWidth="2.5" strokeLinecap="round" opacity="0.6"/></>,
+
+  // Alegre — rosto feliz
+  happy:<><circle cx="0" cy="0" r="20" fill="#3a2a10"/><circle cx="0" cy="0" r="18" fill="#6a4a18"/><circle cx="0" cy="0" r="18" fill="none" stroke="#8a6a28" strokeWidth="1.5"/><ellipse cx="-6" cy="-5" rx="3" ry="3.5" fill="#1a1208"/><ellipse cx="6" cy="-5" rx="3" ry="3.5" fill="#1a1208"/><circle cx="-5" cy="-6" r="1" fill="#ffffff" opacity="0.4"/><circle cx="7" cy="-6" r="1" fill="#ffffff" opacity="0.4"/><path d="M-8,6 Q0,14 8,6" fill="none" stroke="#c8a042" strokeWidth="2.5" strokeLinecap="round"/></>,
+
+  // Choque — rosto surpreso
+  shock:<><circle cx="0" cy="0" r="20" fill="#3a2a10"/><circle cx="0" cy="0" r="18" fill="#5a4020"/><circle cx="0" cy="0" r="18" fill="none" stroke="#7a6030" strokeWidth="1.5"/><ellipse cx="-6" cy="-5" rx="4" ry="4.5" fill="#1a1208"/><ellipse cx="6" cy="-5" rx="4" ry="4.5" fill="#1a1208"/><circle cx="-5" cy="-6" r="1.5" fill="#ffffff" opacity="0.5"/><circle cx="7" cy="-6" r="1.5" fill="#ffffff" opacity="0.5"/><ellipse cx="0" cy="9" rx="5" ry="6" fill="#1a1208"/><ellipse cx="0" cy="9" rx="3.5" ry="4.5" fill="#2a1a08"/></>,
+
+  // Lua — noite/descanso
+  moon:<><path d="M4,-20 A18,18 0 1,0 4,20 A12,12 0 1,1 4,-20Z" fill="#3a4a6a"/><path d="M4,-18 A16,16 0 1,0 4,18 A10,10 0 1,1 4,-18Z" fill="#5a6a8a"/><circle cx="-8" cy="-8" r="2" fill="#8a9ab0" opacity="0.5"/><circle cx="-14" cy="4" r="1.5" fill="#8a9ab0" opacity="0.4"/><circle cx="-4" cy="10" r="1" fill="#8a9ab0" opacity="0.3"/><circle cx="14" cy="-12" r="1.5" fill="#c8d8e8" opacity="0.4"/></>,
+
   // Filme — claquete de vídeo
   film_:<><rect x="-20" y="-10" width="40" height="32" rx="2" fill="#1a1a2a"/><rect x="-20" y="-10" width="40" height="4" fill="#2a2a3a"/><rect x="-20" y="-10" width="40" height="32" rx="2" fill="none" stroke="#6a6a8a" strokeWidth="1.5"/><rect x="-18" y="-14" width="8" height="8" rx="1" fill="#3a3a4a"/><rect x="-18" y="-14" width="8" height="2" fill="#c8a042"/><rect x="-6" y="-14" width="8" height="8" rx="1" fill="#3a3a4a"/><rect x="-6" y="-14" width="8" height="2" fill="#c8a042"/><rect x="6" y="-14" width="8" height="8" rx="1" fill="#3a3a4a"/><rect x="6" y="-14" width="8" height="2" fill="#c8a042"/><rect x="-4" y="-6" width="24" height="2" fill="#c8a042" opacity="0.7" transform="rotate(-20 8 -5)"/><polygon points="-8,2 -8,20 14,11" fill="#c8a042"/><polygon points="-6,4 -6,18 11,11" fill="#e6c060" opacity="0.4"/></>,
 
