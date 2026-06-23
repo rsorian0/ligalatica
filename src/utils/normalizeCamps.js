@@ -9,6 +9,7 @@ export function normalizeCamps(cs) {
       sistema: c.sistema || 'yze',
       skillAttrs: c.skillAttrs || {},
       invites: c.invites || [],
+      timeline: c.timeline || [],
       ownerEmail: c.ownerEmail || null,
       playerNotes: c.playerNotes || {},
       xpDistributedForEp: c.xpDistributedForEp || null,

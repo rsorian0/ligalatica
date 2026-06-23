@@ -92,6 +92,7 @@ setup('autenticar usuário de teste', async ({ page }) => {
           episodes: [],
           invites: [],
           categories: [],
+          timeline: [],
           ownerEmail: testEmail,
         },
       })
