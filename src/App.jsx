@@ -92,7 +92,13 @@ export default function App() {
     catch{return [];}
   });
   const [camp,       setCamp]       = useState(null);
-  const role = camp?.ownerEmail === user?.email ? "mestre" : "jogador";
+  // Usa owner_id (UUID do banco) em vez de ownerEmail para determinar o papel.
+  // Mais seguro: owner_id vem de uma coluna indexada com RLS, não de um campo JSONB adulterável.
+  // Fallback: ownerEmail para camps criados localmente antes do primeiro sync (sem owner_id ainda).
+  const role = camp
+    ? (camp.owner_id ? camp.owner_id === user?.id : camp.ownerEmail === user?.email)
+      ? "mestre" : "jogador"
+    : "jogador";
   const [char,       setChar]       = useState(null);
   const [modal,      setModal]      = useState(null);
   const [resetPw,    setResetPw]    = useState(false);
@@ -192,6 +198,40 @@ export default function App() {
 
     return ()=>{sb.removeChannel(channel);sb.removeChannel(campChannel);};
   },[user?.id]); // eslint-disable-line
+
+  // Realtime para JOGADOR: assina atualizações da campanha ativa pelo id (não por owner_id).
+  // Permite que o jogador veja em tempo real: episódios registrados, aprovação de ficha,
+  // distribuição de XP — sem precisar recarregar a página.
+  useEffect(()=>{
+    if(!hasSb||!camp?._supabaseId||!user?.id) return;
+    // Mestre já tem canal próprio (filtro owner_id) — não duplicar
+    const isMestre=camp.owner_id?camp.owner_id===user.id:camp.ownerEmail===user.email;
+    if(isMestre) return;
+    const ch=sb.channel(`camp-jogador-${camp._supabaseId}`)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`id=eq.${camp._supabaseId}`},(payload)=>{
+        const row=payload.new;
+        if(!row) return;
+        const upd=row.data||{};
+        // Merge inteligente: preserva dados de ficha do jogador, substitui episódios/journal/timeline do mestre
+        setCamps(prev=>prev.map(c=>{
+          if(c._supabaseId!==row.id) return c;
+          return{...c,
+            players:mergePlayers(c.players,upd.players),
+            episodes:upd.episodes??c.episodes,
+            journal:upd.journal??c.journal,
+            timeline:upd.timeline??c.timeline,
+          };
+        }));
+        setCamp(prev=>prev?._supabaseId===row.id?{...prev,
+          players:mergePlayers(prev.players,upd.players),
+          episodes:upd.episodes??prev.episodes,
+          journal:upd.journal??prev.journal,
+          timeline:upd.timeline??prev.timeline,
+        }:prev);
+      })
+      .subscribe();
+    return()=>{ sb.removeChannel(ch); };
+  },[camp?._supabaseId,camp?.owner_id,camp?.ownerEmail,user?.id]); // eslint-disable-line
 
   useEffect(()=>{
     if(!hasSb) return;
@@ -338,7 +378,8 @@ export default function App() {
     if(!hasSb||!user?.id) return;
     clearTimeout(syncTimerRef.current);
     syncTimerRef.current=setTimeout(async()=>{
-      const userCamps=camps.filter(c=>c.id!==1&&c.id!==2&&c.ownerEmail===user.email);
+      // Filtra camps do mestre: usa owner_id (após sync) com fallback para ownerEmail (criados offline)
+      const userCamps=camps.filter(c=>c.id!==1&&c.id!==2&&(c.owner_id===user.id||(c.owner_id==null&&c.ownerEmail===user.email)));
       for(const camp of userCamps){
         try{
           const sbId=await upsertCampanha(camp,user.id);
@@ -506,7 +547,7 @@ export default function App() {
     const preset = isVaesen
       ? "VAESEN RPG — Horror Nórdico"
       : (data.dice==="pool"?"Pool d6":"Step dice")+" · "+({attr:"Dano em atributo",hr:"Health & Resolve",cond:"Condições",stress:"Estresse"}[data.damage]);
-    const c={id:Date.now(),title:data.title,desc:data.desc,sistema:data.sistema||"yze",preset,attrs,skills,skillAttrs,attrBudget:isVaesen?0:data.attrBudget,skillBudget:isVaesen?0:data.skillBudget,owner:"Você",ownerEmail:user?.email||null,players:[],episodes:[],journal:[],timeline:[],biblioteca:[],npcs:[],hooks:[],playerNotes:{},invites:[]};
+    const c={id:Date.now(),title:data.title,desc:data.desc,sistema:data.sistema||"yze",preset,attrs,skills,skillAttrs,attrBudget:isVaesen?0:data.attrBudget,skillBudget:isVaesen?0:data.skillBudget,owner:"Você",ownerEmail:user?.email||null,owner_id:user?.id||null,players:[],episodes:[],journal:[],timeline:[],biblioteca:[],npcs:[],hooks:[],playerNotes:{},invites:[]};
     setCamps(prev=>[...prev,c]);setCamp(c);setChar(null);setModal(null);goTo("mesa");
   };
   const submitFicha=(data)=>{

@@ -26,6 +26,7 @@ function rowToCamp(row) {
     sistema: row.sistema,
     status: row.status,
     _supabaseId: row.id,          // mantém o id remoto para referência
+    owner_id: row.owner_id,       // usado para determinar role (mestre vs jogador) sem depender de ownerEmail
     ...(row.data || {}),
   }
 }
