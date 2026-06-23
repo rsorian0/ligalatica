@@ -21,14 +21,16 @@ create table if not exists public.fichas (
   unique (local_camp_id, owner_id, char_name)
 );
 
-create index if not exists fichas_local_camp_id_idx on public.fichas(local_camp_id);
-create index if not exists fichas_owner_id_idx      on public.fichas(owner_id);
+-- Índices de fichas_local_camp_id e owner_id são criados em 20260619010000
+-- (após ADD COLUMN IF NOT EXISTS local_camp_id e owner_id)
 
 -- Trigger: atualiza updated_at automaticamente
+-- set_updated_at já foi criada em 20260618000000; apenas garante o trigger na tabela
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end; $$;
 
+drop trigger if exists fichas_updated_at on public.fichas;
 create trigger fichas_updated_at
   before update on public.fichas
   for each row execute procedure public.set_updated_at();
