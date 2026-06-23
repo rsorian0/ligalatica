@@ -66,14 +66,20 @@ setup('autenticar usuário de teste', async ({ page }) => {
 
   // Seed: garante que existe ao menos uma campanha para o usuário de teste.
   // ownerEmail no data field é necessário para o app classificar como mestre (exibe kebab).
+  // Usa maybeSingle() para encontrar o seed existente e atualizar ownerEmail se ausente
+  // (runs anteriores podem ter criado o seed sem ownerEmail).
   const { data: userList } = await admin.auth.admin.listUsers()
   const testUser = userList?.users?.find((u: { email: string }) => u.email === testEmail)
   if (testUser?.id) {
-    const { count } = await admin
+    const { data: existing } = await admin
       .from('campanhas')
-      .select('*', { count: 'exact', head: true })
+      .select('id, data')
       .eq('owner_id', testUser.id)
-    if (!count) {
+      .eq('local_id', 'ci-seed-camp')
+      .maybeSingle()
+
+    if (!existing) {
+      // Seed ainda não existe — cria com ownerEmail
       await admin.from('campanhas').insert({
         owner_id: testUser.id,
         local_id: 'ci-seed-camp',
@@ -86,10 +92,19 @@ setup('autenticar usuário de teste', async ({ page }) => {
           episodes: [],
           invites: [],
           categories: [],
-          ownerEmail: testEmail,   // para o app identificar como mestre
+          ownerEmail: testEmail,
         },
       })
       console.log('✓ Campanha de seed criada')
+    } else if (!existing.data?.ownerEmail) {
+      // Seed existe mas falta ownerEmail (criado em run anterior) — corrige
+      await admin
+        .from('campanhas')
+        .update({ data: { ...existing.data, ownerEmail: testEmail } })
+        .eq('id', existing.id)
+      console.log('✓ Campanha de seed atualizada com ownerEmail')
+    } else {
+      console.log('✓ Campanha de seed já tem ownerEmail')
     }
   }
 
@@ -98,9 +113,17 @@ setup('autenticar usuário de teste', async ({ page }) => {
   // já contém a campanha — sem depender do syncCamps assíncrono.
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible({ timeout: 10_000 })
-  // Aguarda a campanha de seed aparecer antes de salvar o storageState
+  // Aguarda a campanha de seed aparecer como MESTRE (com data-kebab) antes de salvar o storageState.
+  // Confirma que ownerEmail foi sincronizado do Supabase e está no estado do app.
   await page.locator('[data-camp-card]').first().waitFor({ state: 'visible', timeout: 15_000 })
-  console.log('✓ Campanha visível na tela')
+  await page.locator('[data-kebab]').first().waitFor({ state: 'visible', timeout: 10_000 })
+  console.log('✓ Campanha visível como mestre (data-kebab presente)')
+  // Aguarda localStorage ter os camps antes de capturar o storageState
+  await page.waitForFunction(
+    () => { try { return JSON.parse(localStorage.getItem('ligalatica_camps') || '[]').length > 0 } catch { return false } },
+    { timeout: 5_000 }
+  )
+  console.log('✓ localStorage com camps')
 
   // Salva o estado da sessão (cookies + localStorage com tokens Supabase)
   await page.context().storageState({ path: AUTH_FILE })
