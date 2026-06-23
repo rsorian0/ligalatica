@@ -200,6 +200,26 @@ export const LIG_ART={
   // Configurações — engrenagem de 8 dentes
   gear:<><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(0)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(45)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(90)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(135)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(180)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(225)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(270)"/><rect x="-3.5" y="-22" width="7" height="11" rx="1.5" fill="#5a6858" transform="rotate(315)"/><circle cx="0" cy="0" r="13" fill="#4a5848"/><circle cx="0" cy="0" r="13" fill="none" stroke="#7a8870" strokeWidth="1"/><circle cx="-4" cy="-4" r="6" fill="#5a6858" opacity="0.5"/><circle cx="0" cy="0" r="5" fill="#1a2030"/><circle cx="0" cy="0" r="3.5" fill="#0a0e1a"/></>,
 
+  // ── Alta prioridade ────────────────────────────────────────────────────────
+
+  // Editar — pena de escrita com traço dourado
+  pen:<><rect x="4" y="-22" width="6" height="28" rx="2" fill="#c8a042" transform="rotate(35 7 -8)"/><rect x="4" y="-22" width="6" height="4" rx="1" fill="#e6c060" transform="rotate(35 7 -8)"/><polygon points="2,14 8,14 5,22" fill="#c8a042" transform="rotate(35 7 -8)"/><polygon points="3,14 5,14 5,22" fill="#8a6820" transform="rotate(35 7 -8)"/><rect x="-20" y="16" width="22" height="3" rx="1.5" fill="#7a6040" opacity="0.7"/></>,
+
+  // Excluir — tocha apagada / lâmina
+  trash:<><rect x="-6" y="-4" width="12" height="22" rx="2" fill="#5a3a2a"/><rect x="-6" y="-4" width="12" height="3" fill="#7a5a3a"/><rect x="-10" y="-6" width="20" height="4" rx="2" fill="#7a5a3a"/><rect x="-3" y="-16" width="6" height="12" rx="1" fill="#6a4a2a"/><rect x="-8" y="-8" width="3" height="4" rx="1" fill="#5a3a1a"/><rect x="5" y="-8" width="3" height="4" rx="1" fill="#5a3a1a"/><rect x="-3" y="2" width="2" height="14" rx="1" fill="#3a2a1a" opacity="0.5"/><rect x="1" y="2" width="2" height="14" rx="1" fill="#3a2a1a" opacity="0.5"/><rect x="5" y="2" width="2" height="14" rx="1" fill="#3a2a1a" opacity="0.5"/></>,
+
+  // Convidar jogador — envelope lacrado com selo
+  env:<><rect x="-20" y="-14" width="40" height="30" rx="3" fill="#2a3a5a"/><rect x="-20" y="-14" width="40" height="3" fill="#3a4a6a"/><polygon points="-20,-14 0,8 20,-14" fill="#1a2a4a"/><polygon points="-20,-14 0,4 20,-14" fill="none" stroke="#4a6a9a" strokeWidth="1.5"/><polygon points="-20,16 -4,2 0,6 4,2 20,16" fill="#2a3a5a"/><circle cx="0" cy="2" r="6" fill="#8b1a3a"/><circle cx="0" cy="2" r="5" fill="#a02040"/><path d="M0,-3 L0,7 M-4,2 L4,2" stroke="#e6c060" strokeWidth="1.5" strokeLinecap="round"/></>,
+
+  // Jogador convidado — silhueta de pessoa com anel
+  person:<><circle cx="0" cy="-10" r="9" fill="#4a4a6a"/><circle cx="0" cy="-10" r="7" fill="#6a6a8a"/><circle cx="-2" cy="-12" r="2.5" fill="#3a3a5a"/><rect x="-3" y="-7" width="5" height="3" rx="1" fill="#8a6a6a" opacity="0.6"/><path d="M-14,22 Q-14,8 0,8 Q14,8 14,22" fill="#4a4a6a"/><path d="M-12,22 Q-12,10 0,10 Q12,10 12,22" fill="#6a6a8a"/><circle cx="12" cy="-18" r="6" fill="none" stroke="#c8a042" strokeWidth="2.5"/><path d="M10,-18 L12,-16 L15,-21" fill="none" stroke="#c8a042" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>,
+
+  // Mestre — coroa sobre escudo
+  shield:<><polygon points="0,-22 20,-12 20,8 0,22 -20,8 -20,-12" fill="#2a3a5a"/><polygon points="0,-20 18,-11 18,7 0,20 -18,7 -18,-11" fill="#3a4a6a"/><polygon points="0,-20 18,-11 18,7 0,20 -18,7 -18,-11" fill="none" stroke="#c8a042" strokeWidth="1.5"/><polygon points="0,-16 14,-9 14,5" fill="#2a4a8a" opacity="0.4"/><polygon points="-10,-4 -6,-10 0,-6 6,-10 10,-4 8,4 -8,4" fill="#c8a042"/><polygon points="-8,-3 -5,-8 0,-5 5,-8 8,-3 6,3 -6,3" fill="#e6c060" opacity="0.5"/><circle cx="-6" cy="-10" r="2" fill="#c8a042"/><circle cx="6" cy="-10" r="2" fill="#c8a042"/><circle cx="0" cy="-14" r="2.5" fill="#e6c060"/></>,
+
+  // Hamburguer mobile — três linhas com detalhe
+  menu_:<><rect x="-18" y="-12" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="-12" width="10" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/><rect x="-18" y="-2" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="-2" width="20" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/><rect x="-18" y="8" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="8" width="14" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/></>,
+
 };
 
 // Ícone com frame Ligalatica (fundo escuro + borda ouro)
