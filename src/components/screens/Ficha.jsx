@@ -7,6 +7,7 @@ import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { InlineField } from "../ui/InlineField.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { VAESEN_ARCHETYPES } from "../wizards/FichaWizardVaesen.jsx";
+import { uploadCharAvatar } from "../../lib/avatares.js";
 
 export const RECURSOS_LABEL = ["","Miserável","Pobre","Humilde","Estável","Próspero","Abastado","Rico","Opulento"];
 
@@ -389,8 +390,26 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                       const min=Math.min(img.width,img.height);
                       const sx=(img.width-min)/2,sy=(img.height-min)/2;
                       ctx.drawImage(img,sx,sy,min,min,0,0,800,800);
-                      updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
-                      showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+                      // Tenta upload para Supabase Storage; fallback para base64 se offline/sem sessão
+                      const campId=camp?._supabaseId||camp?.id||'local';
+                      const userId=user?.id;
+                      if(userId&&campId!=='local'){
+                        canvas.toBlob(async(blob)=>{
+                          try{
+                            const {publicUrl,storagePath}=await uploadCharAvatar(blob,userId,campId);
+                            updChar(p=>({...p,avatar:publicUrl,avatarPath:storagePath}));
+                            showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+                          }catch(err){
+                            console.warn('[avatar] storage falhou, usando base64:',err.message);
+                            updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
+                            showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+                          }
+                        },"image/jpeg",.92);
+                      }else{
+                        // Sem sessão Supabase — salva base64 localmente
+                        updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
+                        showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+                      }
                     };
                     img.src=e.target.result;
                   };
