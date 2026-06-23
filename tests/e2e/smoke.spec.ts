@@ -50,7 +50,7 @@ test.describe('Smoke — telas principais', () => {
   })
 
   test('configurações de conta abre sem erros', async ({ page }) => {
-    await page.getByRole('button', { name: /conta|configurações|settings/i }).click()
+    await page.getByRole('button', { name: /conta|configurações|settings/i }).first().click()
     await expect(page.locator('body')).toBeVisible()
   })
 })

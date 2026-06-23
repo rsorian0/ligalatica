@@ -24,7 +24,7 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
     const sm = SISTEMA_META[c.sistema] || SISTEMA_META._;
     const myChar = myRole==="jogador" ? (c.players||[]).find(p=>p.email===user?.email) : null;
     return (
-      <div style={{...S.card,padding:0,cursor:"pointer",overflow:"hidden",position:"relative"}}
+      <div data-camp-card style={{...S.card,padding:0,cursor:"pointer",overflow:"hidden",position:"relative"}}
         onClick={()=>{setCamp(c);setChar(myChar||null);goTo("mesa");}}>
         {/* Banner */}
         <div style={{background:sm.grad,padding:"10px 14px 8px",display:"flex",alignItems:"flex-end",justifyContent:"space-between",borderBottom:"1px solid rgba(255,255,255,.06)"}}>
@@ -53,7 +53,7 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
             {CAT_ICON[c.categoria]&&<div style={{flexShrink:0,opacity:.7,marginTop:2}}><Ico k={CAT_ICON[c.categoria]} sz={2}/></div>}
             <div style={{flex:1,minWidth:0}}>
               {c.preset&&<span style={{...S.pill,background:`${C.gold}12`,color:`${C.gold}90`,fontSize:10,marginBottom:8,display:"inline-block"}}>{c.preset}</span>}
-              <h3 style={{fontSize:16,fontWeight:700,color:C.parch,margin:"0 0 6px",lineHeight:1.3}}>{c.title}</h3>
+              <h3 data-camp-title style={{fontSize:16,fontWeight:700,color:C.parch,margin:"0 0 6px",lineHeight:1.3}}>{c.title}</h3>
               {myChar&&<p style={{fontSize:11,color:`${C.parch}50`,marginBottom:8}}>Como {myChar.char}</p>}
               <div style={{display:"flex",gap:14,fontSize:12,color:`${C.parch}40`}}>
                 <span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="people" sz={2}/> {c.players.length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="book" sz={2}/> {c.journal.length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="fire" sz={2}/> {c.episodes.length}</span>

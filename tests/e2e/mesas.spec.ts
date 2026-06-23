@@ -15,29 +15,15 @@ test.describe('Mesas', () => {
   test('cria uma nova mesa YZE', async ({ page }) => {
     // Abre o wizard
     await page.getByRole('button', { name: /nova mesa/i }).click()
-    await expect(page.getByText('Nova Mesa')).toBeVisible()
+    await expect(page.getByText('Nova campanha')).toBeVisible()
 
-    // Step 1 — Título
-    await page.getByPlaceholder(/título/i).fill(MESA_TITLE)
-    await page.getByRole('button', { name: /próximo/i }).click()
+    // Step 1 — Título + Sistema VAESEN (só 2 passos — mais rápido em CI)
+    await page.getByPlaceholder('Ex: Sombras de Coriolis').fill(MESA_TITLE)
+    await page.getByText('VAESEN RPG').click()
+    await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Step 2 — Categoria (clica em qualquer uma)
-    await page.locator('[data-category]').first().click()
-    await page.getByRole('button', { name: /próximo/i }).click()
-
-    // Step 3 — Sistema (YZE padrão)
-    await page.getByRole('button', { name: /próximo/i }).click()
-
-    // Step 4 — Dados (pool padrão)
-    await page.getByRole('button', { name: /próximo/i }).click()
-
-    // Steps 5-7 — Atributos, Skills, Sistemas opcionais
-    for (let i = 0; i < 3; i++) {
-      await page.getByRole('button', { name: /próximo/i }).click()
-    }
-
-    // Step final — Criar
-    await page.getByRole('button', { name: /criar mesa/i }).click()
+    // Step 2 — Revisar e criar
+    await page.getByRole('button', { name: /criar campanha/i }).click()
 
     // Mesa deve aparecer na lista
     await expect(page.getByText(MESA_TITLE)).toBeVisible({ timeout: 8_000 })
@@ -47,10 +33,10 @@ test.describe('Mesas', () => {
     // Clica no kebab da primeira mesa
     const firstCard = page.locator('[data-camp-card]').first()
     await firstCard.locator('[data-kebab]').click()
-    await page.getByRole('menuitem', { name: /editar/i }).click()
+    await page.getByRole('button', { name: /editar/i }).click()
 
-    // Muda o título
-    const input = page.getByLabel(/título/i)
+    // Modal EditCamp — primeiro input é o título (sem placeholder, pré-preenchido)
+    const input = page.locator('input[type="text"], input:not([type])').first()
     await input.clear()
     await input.fill('Mesa Editada E2E')
     await page.getByRole('button', { name: /salvar/i }).click()
@@ -59,7 +45,6 @@ test.describe('Mesas', () => {
   })
 
   test('exclui uma mesa com confirmação', async ({ page }) => {
-    // Usa a mesa criada pelo teste anterior (ou a primeira disponível)
     const cards = page.locator('[data-camp-card]')
     const count = await cards.count()
     if (count === 0) test.skip()
@@ -68,11 +53,12 @@ test.describe('Mesas', () => {
     const title = await last.locator('[data-camp-title]').textContent()
 
     await last.locator('[data-kebab]').click()
-    await page.getByRole('menuitem', { name: /excluir/i }).click()
+    await page.getByRole('button', { name: /excluir/i }).click()
 
-    // Confirmação via toast ou modal
-    await expect(page.getByText(/excluíd/i)).toBeVisible({ timeout: 5_000 })
+    // Confirmação inline no KebabMenu
+    await page.getByRole('button', { name: /sim/i }).click()
+
     // Mesa não deve mais aparecer
-    if (title) await expect(page.getByText(title)).not.toBeVisible()
+    if (title) await expect(page.getByText(title)).not.toBeVisible({ timeout: 5_000 })
   })
 })

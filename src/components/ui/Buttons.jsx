@@ -32,6 +32,7 @@ export function KebabMenu({items}) {
   return (
     <div ref={ref} style={{position:"relative",display:"inline-flex"}}>
       <button
+        data-kebab
         onClick={e=>{e.stopPropagation();setOpen(o=>!o);setConfirming(null);}}
         style={{display:"inline-flex",alignItems:"center",justifyContent:"center",
           background:open?"rgba(255,255,255,.10)":"rgba(255,255,255,.05)",

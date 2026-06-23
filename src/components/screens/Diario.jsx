@@ -15,7 +15,7 @@ export default function Diario({camp,goTo,role,updCamp}) {
       <p style={S.eyebrow}>O Acervo</p>
       <h1 style={{fontSize:20,fontWeight:700,color:C.parch,margin:"4px 0 24px"}}>Diário do Cronista</h1>
       {episodes.map(ep=>(
-        <div key={ep.n} style={{...S.card,padding:20,marginBottom:16}}>
+        <div key={ep.n} data-episode-row style={{...S.card,padding:20,marginBottom:16}}>
           {/* cabeçalho */}
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10,gap:12}}>
             <div style={{flex:1}}>

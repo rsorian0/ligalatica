@@ -64,6 +64,27 @@ setup('autenticar usuário de teste', async ({ page }) => {
   // Usa .first() para evitar strict mode violation (texto aparece em heading + nav)
   await expect(page.getByText('Minhas Mesas').first()).toBeVisible({ timeout: 15_000 })
 
+  // Seed: garante que existe ao menos uma campanha para o usuário de teste
+  const { data: userList } = await admin.auth.admin.listUsers()
+  const testUser = userList?.users?.find((u: { email: string }) => u.email === testEmail)
+  if (testUser?.id) {
+    const { count } = await admin
+      .from('campanhas')
+      .select('*', { count: 'exact', head: true })
+      .eq('owner_id', testUser.id)
+    if (!count) {
+      await admin.from('campanhas').insert({
+        owner_id: testUser.id,
+        local_id: 'ci-seed-camp',
+        title: 'Mesa CI (seed)',
+        sistema: 'yze',
+        status: 'ativa',
+        data: { players: [], journal: [], episodes: [], invites: [], categories: [] },
+      })
+      console.log('✓ Campanha de seed criada')
+    }
+  }
+
   // Salva o estado da sessão (cookies + localStorage com tokens Supabase)
   await page.context().storageState({ path: AUTH_FILE })
 

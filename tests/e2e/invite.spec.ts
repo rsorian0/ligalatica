@@ -18,15 +18,17 @@ test.describe('Convites', () => {
   test('mestre envia convite por email', async ({ page }) => {
     // Abre a primeira mesa como mestre
     await page.locator('[data-camp-card]').first().click()
-    await expect(page.getByText(/jogadores|players/i)).toBeVisible()
+    // Seção Personagens fica visível na tela Mesa
+    await expect(page.getByText('Personagens')).toBeVisible()
 
-    // Clica em "Convidar"
-    await page.getByRole('button', { name: /convidar/i }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    // Clica em "Convidar jogador"
+    await page.getByRole('button', { name: /convidar jogador/i }).click()
+    // ConviteModal é uma div com role implícito — verifica pelo título
+    await expect(page.getByText('Convidar jogador').nth(1)).toBeVisible()
 
     // Preenche o email
-    await page.getByPlaceholder(/email/i).fill(PLAYER_EMAIL)
-    await page.getByRole('button', { name: /enviar|convidar/i }).click()
+    await page.getByPlaceholder('jogador@email.com').fill(PLAYER_EMAIL)
+    await page.getByRole('button', { name: /enviar convite/i }).click()
 
     // Toast de sucesso
     await expect(page.getByText(/convite enviado/i)).toBeVisible({ timeout: 8_000 })
@@ -36,7 +38,7 @@ test.describe('Convites', () => {
     // Abre a primeira mesa
     await page.locator('[data-camp-card]').first().click()
 
-    // Verifica que o convite pendente aparece
-    await expect(page.getByText(/pendente|aguardando/i)).toBeVisible({ timeout: 5_000 })
+    // Verifica que o convite pendente aparece (texto "aguardando aceite" na lista)
+    await expect(page.getByText(/aguardando aceite/i)).toBeVisible({ timeout: 5_000 })
   })
 })
