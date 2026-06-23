@@ -240,6 +240,53 @@ export const LIG_ART={
   // Conquista — troféu dourado
   trophy:<><rect x="-6" y="14" width="12" height="6" rx="1" fill="#7a5010"/><rect x="-10" y="18" width="20" height="4" rx="2" fill="#8a6020"/><rect x="-4" y="8" width="8" height="8" fill="#c8a042"/><rect x="-4" y="8" width="8" height="2" fill="#e6c060"/><path d="M-14,-18 L-14,4 Q-14,10 -4,10 L4,10 Q14,10 14,4 L14,-18 Z" fill="#c8a042"/><path d="M-12,-18 L-12,4 Q-12,8 -4,8" fill="none" stroke="#e6c060" strokeWidth="2" opacity="0.5"/><path d="M-14,-10 Q-22,-10 -22,0 Q-22,8 -14,8" fill="none" stroke="#c8a042" strokeWidth="4" strokeLinecap="round"/><path d="M14,-10 Q22,-10 22,0 Q22,8 14,8" fill="none" stroke="#c8a042" strokeWidth="4" strokeLinecap="round"/><polygon points="0,-14 3,-6 11,-6 5,-1 7,7 0,2 -7,7 -5,-1 -11,-6 -3,-6" fill="#e6c060"/></>,
 
+  // ── Baixa prioridade ───────────────────────────────────────────────────────
+
+  // Confirmação — visto em círculo dourado
+  check_:<><circle cx="0" cy="0" r="20" fill="#1a3a1a"/><circle cx="0" cy="0" r="18" fill="#2a5a2a"/><circle cx="0" cy="0" r="18" fill="none" stroke="#4a8a4a" strokeWidth="1.5"/><path d="M-10,2 L-3,10 L12,-8" fill="none" stroke="#c8a042" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M-10,2 L-3,10 L12,-8" fill="none" stroke="#e6c060" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.5"/></>,
+
+  // Restrito — cadeado fechado
+  lock:<><rect x="-12" y="-2" width="24" height="20" rx="3" fill="#3a2a1a"/><rect x="-12" y="-2" width="24" height="3" fill="#5a4a2a"/><rect x="-12" y="-2" width="24" height="20" rx="3" fill="none" stroke="#c8a042" strokeWidth="1.5"/><path d="M-7,-2 L-7,-10 Q-7,-20 0,-20 Q7,-20 7,-10 L7,-2" fill="none" stroke="#8a6820" strokeWidth="5" strokeLinecap="round"/><path d="M-5,-2 L-5,-10 Q-5,-18 0,-18 Q5,-18 5,-10 L5,-2" fill="none" stroke="#c8a042" strokeWidth="2" strokeLinecap="round" opacity="0.5"/><circle cx="0" cy="10" r="5" fill="#5a4a2a"/><rect x="-1.5" y="10" width="3" height="6" rx="1" fill="#3a2a1a"/></>,
+
+  // Download — seta para baixo com bandeja
+  download:<><rect x="-14" y="12" width="28" height="5" rx="2" fill="#c8a042"/><rect x="-14" y="12" width="28" height="2" fill="#e6c060" opacity="0.5"/><rect x="-3" y="-18" width="6" height="22" rx="2" fill="#6a8aaa"/><polygon points="0,14 -10,2 10,2" fill="#8ab0d0"/><polygon points="0,12 -8,2 8,2" fill="#aad0f0" opacity="0.5"/></>,
+
+  // Varinha mágica — varinha com faíscas arcanas
+  wand:<><rect x="-2" y="2" width="4" height="22" rx="2" fill="#7a5a3a" transform="rotate(-40 0 13)"/><rect x="-1" y="2" width="2" height="22" rx="1" fill="#9a7a5a" transform="rotate(-40 0 13)" opacity="0.5"/><circle cx="-8" cy="-12" r="6" fill="#5a1a8a"/><circle cx="-8" cy="-12" r="4" fill="#7a2ac0"/><circle cx="-8" cy="-12" r="2" fill="#b060f0"/><circle cx="-10" cy="-14" r="1" fill="#d090ff" opacity="0.8"/><polygon points="-8,-20 -6,-15 -2,-16" fill="#c8a042" opacity="0.9"/><polygon points="-16,-8 -12,-10 -14,-6" fill="#c8a042" opacity="0.7"/><polygon points="-2,-6 0,-10 2,-6" fill="#9060d0" opacity="0.8"/></>,
+
+  // Fogo — chama ardente
+  fire:<><path d="M0,20 Q-16,14 -14,-2 Q-12,-14 -4,-18 Q-8,-8 -2,-4 Q-4,-16 4,-22 Q8,-14 6,-6 Q12,-12 14,-2 Q16,12 0,20Z" fill="#8b2a08"/><path d="M0,18 Q-12,12 -10,-1 Q-8,-11 -2,-14 Q-5,-6 0,-2 Q-2,-12 4,-18 Q7,-11 5,-5 Q10,-10 11,-1 Q12,10 0,18Z" fill="#c84020"/><path d="M0,14 Q-6,10 -5,-1 Q-3,-8 0,-8 Q-2,-3 0,0 Q2,-6 4,-8 Q6,-3 5,0 Q8,-4 8,-1 Q8,8 0,14Z" fill="#e8a020"/><circle cx="0" cy="6" r="4" fill="#f0c040" opacity="0.7"/></>,
+
+  // Visibilidade — olho aberto
+  eye2:<><ellipse cx="0" cy="0" rx="20" ry="12" fill="#1a2a3a"/><ellipse cx="0" cy="0" rx="18" ry="10" fill="#2a4a5a"/><ellipse cx="0" cy="0" rx="18" ry="10" fill="none" stroke="#4a7a8a" strokeWidth="1.5"/><circle cx="0" cy="0" r="7" fill="#1a1a2a"/><circle cx="0" cy="0" r="5" fill="#4a6aaa"/><circle cx="0" cy="0" r="3" fill="#1a1a2a"/><circle cx="-2" cy="-1" r="1.5" fill="#8ab0d0" opacity="0.8"/></>,
+
+  // Pergaminho — rolo de texto enrolado
+  scroll_:<><rect x="-14" y="-16" width="28" height="36" rx="2" fill="#b89860"/><rect x="-14" y="-16" width="28" height="3" fill="#c8a870"/><ellipse cx="-14" cy="-6" rx="5" ry="14" fill="#c8a870"/><ellipse cx="-14" cy="-6" rx="3" ry="12" fill="#d4b880"/><ellipse cx="14" cy="-6" rx="5" ry="14" fill="#c8a870"/><ellipse cx="14" cy="-6" rx="3" ry="12" fill="#d4b880"/><rect x="-8" y="-8" width="16" height="2" rx="1" fill="#7a5828" opacity="0.6"/><rect x="-8" y="-2" width="12" height="2" rx="1" fill="#7a5828" opacity="0.6"/><rect x="-8" y="4" width="16" height="2" rx="1" fill="#7a5828" opacity="0.6"/><rect x="-8" y="10" width="10" height="2" rx="1" fill="#7a5828" opacity="0.6"/></>,
+
+  // Faísca/Mágica — estrela de 6 pontas brilhante
+  sparkle:<><polygon points="0,-22 3,-6 18,0 3,6 0,22 -3,6 -18,0 -3,-6" fill="#c8a042"/><polygon points="0,-18 2,-5 14,0 2,5 0,18 -2,5 -14,0 -2,-5" fill="#e6c060"/><polygon points="0,-10 1.5,-3 8,0 1.5,3 0,10 -1.5,3 -8,0 -1.5,-3" fill="#fff0a0"/><circle cx="0" cy="0" r="3" fill="#ffffff" opacity="0.9"/><polygon points="10,-18 11,-13 16,-12" fill="#e6c060" opacity="0.6"/><polygon points="-14,12 -13,17 -8,16" fill="#c8a042" opacity="0.5"/></>,
+
+  // Raio/Velocidade — relâmpago
+  bolt:<><polygon points="4,-22 -6,2 2,2 -4,22 14,-4 4,-4 12,-22" fill="#c8a042"/><polygon points="4,-22 -4,2 2,2 -4,22 12,-4 4,-4 10,-22" fill="#e6c060" opacity="0.5"/><polygon points="2,-18 -2,2 2,2 -2,18 8,-2 4,-2 8,-18" fill="#fff080" opacity="0.3"/></>,
+
+  // Lâmpada/Ideia — lâmpada acesa
+  bulb:<><circle cx="0" cy="-6" r="14" fill="#3a3a1a"/><circle cx="0" cy="-6" r="12" fill="#6a6a20"/><circle cx="0" cy="-6" r="9" fill="#c8c020" opacity="0.8"/><circle cx="-3" cy="-9" r="4" fill="#e8e060" opacity="0.5"/><rect x="-6" y="8" width="12" height="4" rx="1" fill="#5a5a30"/><rect x="-6" y="8" width="12" height="1" fill="#8a8a40" opacity="0.6"/><rect x="-5" y="12" width="10" height="4" rx="1" fill="#5a5a30"/><rect x="-4" y="16" width="8" height="4" rx="2" fill="#4a4a28"/></>,
+
+  // Caixa/Item — caixote de madeira
+  box:<><rect x="-18" y="-8" width="36" height="26" rx="2" fill="#7a5020"/><rect x="-18" y="-8" width="36" height="4" fill="#9a7030"/><rect x="-18" y="-8" width="36" height="26" rx="2" fill="none" stroke="#c8a042" strokeWidth="1.5"/><rect x="-18" y="-14" width="36" height="8" rx="2" fill="#6a4018"/><rect x="-18" y="-14" width="36" height="3" fill="#8a6028"/><rect x="-18" y="-14" width="36" height="8" rx="2" fill="none" stroke="#c8a042" strokeWidth="1"/><rect x="-2" y="-14" width="4" height="28" fill="#5a3810"/><rect x="-18" y="-2" width="36" height="3" fill="#5a3810" opacity="0.6"/><circle cx="0" cy="-10" r="3" fill="#c8a042"/></>,
+
+  // Livro — livro aberto com marcador
+  book:<><rect x="-20" y="-20" width="20" height="40" rx="2" fill="#3a2810"/><rect x="-20" y="-20" width="20" height="3" fill="#5a4820"/><rect x="0" y="-20" width="20" height="40" rx="2" fill="#4a3818"/><rect x="0" y="-20" width="20" height="3" fill="#6a5828"/><rect x="-2" y="-22" width="4" height="44" fill="#1a1008"/><rect x="-16" y="-12" width="12" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="-16" y="-6" width="10" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="-16" y="0" width="12" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="-16" y="6" width="8" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="4" y="-12" width="12" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="4" y="-6" width="10" height="2" rx="1" fill="#8a7848" opacity="0.7"/><rect x="4" y="0" width="12" height="2" rx="1" fill="#8a7848" opacity="0.7"/><polygon points="10,-20 14,-20 14,-8 12,-12 10,-8" fill="#c8a042"/></>,
+
+  // Grupo de pessoas — duas silhuetas
+  people:<><circle cx="-8" cy="-12" r="7" fill="#4a4a6a"/><circle cx="-8" cy="-12" r="5.5" fill="#6a6a8a"/><path d="M-20,16 Q-20,4 -8,4 Q4,4 4,16" fill="#4a4a6a"/><path d="M-18,16 Q-18,6 -8,6 Q2,6 2,16" fill="#6a6a8a"/><circle cx="9" cy="-10" r="6" fill="#3a5a4a"/><circle cx="9" cy="-10" r="4.5" fill="#5a7a6a"/><path d="M-1,16 Q-1,6 9,6 Q19,6 19,16" fill="#3a5a4a"/><path d="M1,16 Q1,7 9,7 Q17,7 17,16" fill="#5a7a6a"/></>,
+
+  // Atualizar — setas circulares
+  refresh:<><path d="M0,-18 A18,18 0 1,1 -18,0" fill="none" stroke="#6a8aaa" strokeWidth="5" strokeLinecap="round"/><path d="M0,-18 A18,18 0 1,1 -18,0" fill="none" stroke="#8ab0cc" strokeWidth="2" strokeLinecap="round" opacity="0.5"/><polygon points="0,-18 8,-10 -8,-10" fill="#8ab0cc"/><polygon points="0,-18 6,-11 -6,-11" fill="#aad0ee" opacity="0.5"/></>,
+
+  // Chip/CPU — circuito integrado
+  chip:<><rect x="-14" y="-14" width="28" height="28" rx="3" fill="#1a3a1a"/><rect x="-14" y="-14" width="28" height="28" rx="3" fill="none" stroke="#3a8a3a" strokeWidth="2"/><rect x="-8" y="-8" width="16" height="16" rx="2" fill="#2a5a2a"/><rect x="-8" y="-8" width="16" height="16" rx="2" fill="none" stroke="#4aaa4a" strokeWidth="1"/><rect x="-2" y="-2" width="4" height="4" fill="#4aaa4a" opacity="0.8"/><rect x="-18" y="-8" width="4" height="3" rx="1" fill="#3a8a3a"/><rect x="-18" y="4" width="4" height="3" rx="1" fill="#3a8a3a"/><rect x="14" y="-8" width="4" height="3" rx="1" fill="#3a8a3a"/><rect x="14" y="4" width="4" height="3" rx="1" fill="#3a8a3a"/><rect x="-8" y="-18" width="3" height="4" rx="1" fill="#3a8a3a"/><rect x="4" y="-18" width="3" height="4" rx="1" fill="#3a8a3a"/><rect x="-8" y="14" width="3" height="4" rx="1" fill="#3a8a3a"/><rect x="4" y="14" width="3" height="4" rx="1" fill="#3a8a3a"/></>,
+
 };
 
 // Ícone com frame Ligalatica (fundo escuro + borda ouro)
