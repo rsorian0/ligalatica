@@ -54,7 +54,7 @@ function UpgradeVaesen({char,updChar,cancelUpgrade}) {
         </div>
       </div>
       {/* Perícias */}
-      <p style={{...S.label,marginBottom:8}}>Perícias</p>
+      <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:6}}><Ico k="pericias" sz={2}/>Perícias</p>
       <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:20}}>
         {skills.map((s,i)=>{
           const orig=(char.skills||[])[i]?.lvl||0;
@@ -333,7 +333,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
             <div style={{textAlign:"right"}}><p style={{fontSize:10,color:`${C.parch}40`}}>XP restante</p><p style={{fontSize:36,fontWeight:900,color:C.gold,lineHeight:1}}>{upgrade.xp}</p></div>
           </div>
           {/* Perícias */}
-          <p style={{...S.label,marginBottom:8}}>Perícias</p>
+          <p style={{...S.label,marginBottom:8,display:"flex",alignItems:"center",gap:6}}><Ico k="pericias" sz={2}/>Perícias</p>
           <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
             {upgrade.skills.map((s,i)=>{
               const origLvl=upgrade.origSkills?.[i]?.lvl??0;
@@ -478,7 +478,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
               </div>
             </div>
             {/* perícias */}
-            <div><p style={S.label}>Perícias</p>
+            <div><p style={{...S.label,display:"flex",alignItems:"center",gap:6}}><Ico k="pericias" sz={2}/>Perícias</p>
               <div style={{...S.card,overflow:"hidden"}}>
                 {(char.skills||[]).filter(s=>s.lvl>0||role==="mestre").map((s)=>{
                   const realIdx=(char.skills||[]).indexOf(s);
