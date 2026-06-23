@@ -35,25 +35,11 @@ create trigger fichas_updated_at
   before update on public.fichas
   for each row execute procedure public.set_updated_at();
 
--- RLS fichas
+-- RLS fichas: enable é idempotente
 alter table public.fichas enable row level security;
 
--- Jogador acessa (lê/escreve) suas próprias fichas
-create policy "fichas: jogador acessa proprias"
-  on public.fichas for all
-  using  (owner_id = auth.uid())
-  with check (owner_id = auth.uid());
-
--- Mestre lê fichas de campanhas que possui
-create policy "fichas: mestre le fichas da campanha"
-  on public.fichas for select
-  using (
-    exists (
-      select 1 from public.campanhas c
-      where c.local_id = fichas.local_camp_id
-        and c.owner_id = auth.uid()
-    )
-  );
+-- Políticas de fichas que usam owner_id e local_camp_id são criadas em
+-- 20260619010000 (após ADD COLUMN IF NOT EXISTS owner_id e local_camp_id)
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- INVITES
