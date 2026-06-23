@@ -46,6 +46,18 @@ export const ICON_MAP={
 
 // ── Artwork customizado Ligalatica ─────────────────────────────────────────
 export const LIG_ART={
+  // Pasta fechada
+  folder_:<><path d="M-20,-6 L-20,18 Q-20,22 -16,22 L16,22 Q20,22 20,18 L20,-6 Q20,-10 16,-10 L2,-10 L-2,-14 L-16,-14 Q-20,-14 -20,-10 Z" fill="#8a6020"/><path d="M-20,-6 L20,-6 L20,-2 L-20,-2 Z" fill="#b08030"/><path d="M-20,-6 L-20,18 Q-20,22 -16,22 L16,22 Q20,22 20,18 L20,-6" fill="none" stroke="#c8a042" strokeWidth="1.5"/><rect x="-16" y="-14" width="18" height="2" fill="#b08030" opacity="0.5"/></>,
+
+  // Pasta aberta
+  folder2:<><path d="M-20,2 L-20,20 Q-20,24 -16,24 L16,24 Q20,24 20,20 L22,-4 Q22,-8 18,-8 L-2,-8 L-6,-12 L-16,-12 Q-20,-12 -20,-8 L-20,2 Z" fill="#8a6020"/><path d="M-20,2 L20,2 L18,-4 Q18,-8 14,-8 L-20,-8 Z" fill="#b08030"/><path d="M-20,2 L-20,20 Q-20,24 -16,24 L16,24 Q20,24 20,20 L22,-4" fill="none" stroke="#c8a042" strokeWidth="1.5"/><rect x="-14" y="6" width="20" height="2" fill="#c8a042" opacity="0.3"/><rect x="-14" y="11" width="16" height="2" fill="#c8a042" opacity="0.3"/></>,
+
+  // Alvo — motivação/objetivo
+  target:<><circle cx="0" cy="0" r="20" fill="none" stroke="#8b1a1a" strokeWidth="3"/><circle cx="0" cy="0" r="13" fill="none" stroke="#c02020" strokeWidth="2.5"/><circle cx="0" cy="0" r="6" fill="#c02020"/><circle cx="0" cy="0" r="3" fill="#8b1a1a"/><line x1="0" y1="-22" x2="0" y2="-16" stroke="#c8a042" strokeWidth="2" strokeLinecap="round"/><line x1="0" y1="16" x2="0" y2="22" stroke="#c8a042" strokeWidth="2" strokeLinecap="round"/><line x1="-22" y1="0" x2="-16" y2="0" stroke="#c8a042" strokeWidth="2" strokeLinecap="round"/><line x1="16" y1="0" x2="22" y2="0" stroke="#c8a042" strokeWidth="2" strokeLinecap="round"/></>,
+
+  // Aviso — triângulo com exclamação
+  warn:<><polygon points="0,-22 20,18 -20,18" fill="#8b4a08"/><polygon points="0,-20 18,16 -18,16" fill="#c8701a"/><polygon points="0,-18 16,14 -16,14" fill="#e89030" opacity="0.5"/><rect x="-2" y="-10" width="4" height="14" rx="1" fill="#1a1208"/><rect x="-2.5" y="-12" width="5" height="15" rx="1" fill="#fff0c0"/><circle cx="0" cy="10" r="3" fill="#1a1208"/><circle cx="0" cy="10" r="2.5" fill="#fff0c0"/></>,
+
   // Máscara teatral — NPC
   mask_:<><ellipse cx="-7" cy="-4" rx="13" ry="16" fill="#5a3010"/><ellipse cx="-7" cy="-4" rx="11" ry="14" fill="#7a4820"/><ellipse cx="-7" cy="-4" rx="11" ry="14" fill="none" stroke="#c8a042" strokeWidth="1.5"/><ellipse cx="-10" cy="-7" rx="3" ry="2" fill="#1a1208" opacity="0.8"/><path d="M-12,-1 Q-7,3 -2,-1" fill="none" stroke="#c8a042" strokeWidth="2" strokeLinecap="round"/><ellipse cx="9" cy="4" rx="11" ry="14" fill="#2a4a8a"/><ellipse cx="9" cy="4" rx="9" ry="12" fill="#3a5aaa"/><ellipse cx="9" cy="4" rx="9" ry="12" fill="none" stroke="#6a8ada" strokeWidth="1.5"/><ellipse cx="12" cy="1" rx="3" ry="2" fill="#1a1208" opacity="0.8"/><path d="M6,10 Q9,6 12,10" fill="none" stroke="#6a8ada" strokeWidth="2" strokeLinecap="round"/></>,
 
