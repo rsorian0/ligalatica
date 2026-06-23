@@ -82,7 +82,8 @@ function WizStep1({d,setD}) {
         </div>
       )}
       <label style={S.label}>Descrição</label>
-      <textarea style={{...S.textarea,height:64}} placeholder="Ficção científica islâmica..." value={d.desc} onChange={e=>setD(x=>({...x,desc:e.target.value}))}/>
+      <textarea style={{...S.textarea,height:64}} placeholder="Ficção científica islâmica..." maxLength={300} value={d.desc} onChange={e=>setD(x=>({...x,desc:e.target.value}))}/>
+      <p style={{fontSize:11,color:`${C.parch}${(d.desc||"").length>270?"90":"30"}`,textAlign:"right",marginTop:2}}>{(d.desc||"").length}/300</p>
     </>
   );
 }

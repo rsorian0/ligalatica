@@ -22,7 +22,8 @@ export function EditCampModal({camp,setModal,onSave}) {
         <label style={S.label}>Título</label>
         <input style={{...S.input,marginBottom:12}} value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))}/>
         <label style={S.label}>Descrição</label>
-        <textarea style={{...S.textarea,height:60,marginBottom:12}} value={draft.desc} onChange={e=>setDraft(d=>({...d,desc:e.target.value}))} placeholder="Ficção científica islâmica..."/>
+        <textarea style={{...S.textarea,height:60,marginBottom:2}} maxLength={300} value={draft.desc} onChange={e=>setDraft(d=>({...d,desc:e.target.value}))} placeholder="Ficção científica islâmica..."/>
+        <p style={{fontSize:11,color:`${C.parch}${draft.desc.length>270?"90":"30"}`,textAlign:"right",marginBottom:12}}>{draft.desc.length}/300</p>
         <label style={S.label}>Preset (sistema)</label>
         <input style={{...S.input,marginBottom:16}} value={draft.preset} onChange={e=>setDraft(d=>({...d,preset:e.target.value}))} placeholder="Ex: Pool d6 · Dano em atributo"/>
         <p style={{...S.label,marginBottom:8}}>Orçamento</p>
