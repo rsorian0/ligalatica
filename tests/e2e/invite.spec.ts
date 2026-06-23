@@ -32,13 +32,8 @@ test.describe('Convites', () => {
 
     // Toast de sucesso
     await expect(page.getByText(/convite enviado/i)).toBeVisible({ timeout: 8_000 })
-  })
 
-  test('convite aparece listado na mesa', async ({ page }) => {
-    // Abre a primeira mesa
-    await page.locator('[data-camp-card]').first().click()
-
-    // Verifica que o convite pendente aparece (texto "aguardando aceite" na lista)
+    // Convite aparece na lista da mesa (updCamp já atualizou estado local — sem depender de sync remoto)
     await expect(page.getByText(/aguardando aceite/i)).toBeVisible({ timeout: 5_000 })
   })
 })

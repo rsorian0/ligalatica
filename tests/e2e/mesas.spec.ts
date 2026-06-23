@@ -41,7 +41,7 @@ test.describe('Mesas', () => {
     await input.fill('Mesa Editada E2E')
     await page.getByRole('button', { name: /salvar/i }).click()
 
-    await expect(page.getByText('Mesa Editada E2E')).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByText('Mesa Editada E2E').first()).toBeVisible({ timeout: 5_000 })
   })
 
   test('exclui uma mesa com confirmação', async ({ page }) => {
