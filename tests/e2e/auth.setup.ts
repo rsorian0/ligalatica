@@ -61,7 +61,8 @@ setup('autenticar usuário de teste', async ({ page }) => {
   await page.goto(magicLink)
 
   // Aguarda a tela de mesas aparecer (indica login bem-sucedido)
-  await expect(page.getByText('Minhas Mesas')).toBeVisible({ timeout: 15_000 })
+  // Usa .first() para evitar strict mode violation (texto aparece em heading + nav)
+  await expect(page.getByText('Minhas Mesas').first()).toBeVisible({ timeout: 15_000 })
 
   // Salva o estado da sessão (cookies + localStorage com tokens Supabase)
   await page.context().storageState({ path: AUTH_FILE })
