@@ -64,7 +64,8 @@ setup('autenticar usuário de teste', async ({ page }) => {
   // Usa .first() para evitar strict mode violation (texto aparece em heading + nav)
   await expect(page.getByText('Minhas Mesas').first()).toBeVisible({ timeout: 15_000 })
 
-  // Seed: garante que existe ao menos uma campanha para o usuário de teste
+  // Seed: garante que existe ao menos uma campanha para o usuário de teste.
+  // ownerEmail no data field é necessário para o app classificar como mestre (exibe kebab).
   const { data: userList } = await admin.auth.admin.listUsers()
   const testUser = userList?.users?.find((u: { email: string }) => u.email === testEmail)
   if (testUser?.id) {
@@ -79,11 +80,27 @@ setup('autenticar usuário de teste', async ({ page }) => {
         title: 'Mesa CI (seed)',
         sistema: 'yze',
         status: 'ativa',
-        data: { players: [], journal: [], episodes: [], invites: [], categories: [] },
+        data: {
+          players: [],
+          journal: [],
+          episodes: [],
+          invites: [],
+          categories: [],
+          ownerEmail: testEmail,   // para o app identificar como mestre
+        },
       })
       console.log('✓ Campanha de seed criada')
     }
   }
+
+  // Recarrega a página para que o app sincronize a campanha do Supabase
+  // e a armazene no localStorage. Assim o storageState carregado nos testes
+  // já contém a campanha — sem depender do syncCamps assíncrono.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible({ timeout: 10_000 })
+  // Aguarda a campanha de seed aparecer antes de salvar o storageState
+  await page.locator('[data-camp-card]').first().waitFor({ state: 'visible', timeout: 15_000 })
+  console.log('✓ Campanha visível na tela')
 
   // Salva o estado da sessão (cookies + localStorage com tokens Supabase)
   await page.context().storageState({ path: AUTH_FILE })

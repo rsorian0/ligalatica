@@ -25,8 +25,8 @@ test.describe('Mesas', () => {
     // Step 2 — Revisar e criar
     await page.getByRole('button', { name: /criar campanha/i }).click()
 
-    // Mesa deve aparecer na lista
-    await expect(page.getByText(MESA_TITLE)).toBeVisible({ timeout: 8_000 })
+    // Mesa deve aparecer na lista (getByText pode bater em múltiplos nós aninhados — usa first)
+    await expect(page.getByText(MESA_TITLE).first()).toBeVisible({ timeout: 8_000 })
   })
 
   test('edita o título de uma mesa existente', async ({ page }) => {
