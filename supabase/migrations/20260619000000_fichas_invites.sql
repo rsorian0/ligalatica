@@ -4,7 +4,9 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 -- pgcrypto: necessária para gen_random_bytes() usado no default do token de invite
-create extension if not exists pgcrypto;
+-- Em Supabase novos, as extensões ficam no schema 'extensions' — ajustamos o search_path
+create extension if not exists pgcrypto schema extensions;
+set search_path to public, extensions;
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- FICHAS
