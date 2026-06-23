@@ -40,9 +40,9 @@ test.describe('Episódios', () => {
     // Step 6 — Confirmar e selar
     await page.getByRole('button', { name: /selar episódio/i }).click()
 
-    // App navega para a tela Celebração após selar — verifica pelo label fixo
-    // (não depende do título do episódio que pode variar com múltiplas runs)
-    await expect(page.getByText('Sessão registrada')).toBeVisible({ timeout: 8_000 })
+    // App navega para a tela Celebração após selar — verifica pelo data-screen attribute
+    // (mais robusto que text matching com caracteres especiais)
+    await expect(page.locator('[data-screen="celebracao"]')).toBeVisible({ timeout: 8_000 })
   })
 
   test('episódio aparece no diário', async ({ page }) => {

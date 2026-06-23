@@ -12,7 +12,7 @@ export default function Celebracao({lastEp,role,char,goTo,camp,onDistribuirXp}) 
     onDistribuirXp?.(n, lastEp);
   };
   return (
-    <div style={{minHeight:"80dvh",background:`radial-gradient(ellipse at center,${C.nightLight} 0%,${C.nightDark} 100%)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24,textAlign:"center"}}>
+    <div data-screen="celebracao" style={{minHeight:"80dvh",background:`radial-gradient(ellipse at center,${C.nightLight} 0%,${C.nightDark} 100%)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24,textAlign:"center"}}>
       <div style={{marginBottom:24}}><Logo variant={2} height={177}/></div>
       <p style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.15em",color:`${C.gold}70`,marginBottom:8}}>Sessão registrada</p>
       <h1 style={{fontSize:20,fontWeight:700,color:C.parch,marginBottom:6,maxWidth:360}}>{lastEp||"Capítulo encerrado"}</h1>
