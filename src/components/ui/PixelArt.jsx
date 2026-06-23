@@ -220,6 +220,26 @@ export const LIG_ART={
   // Hamburguer mobile — três linhas com detalhe
   menu_:<><rect x="-18" y="-12" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="-12" width="10" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/><rect x="-18" y="-2" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="-2" width="20" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/><rect x="-18" y="8" width="36" height="5" rx="2.5" fill="#c8b87a"/><rect x="-18" y="8" width="14" height="5" rx="2.5" fill="#e6c060" opacity="0.4"/></>,
 
+  // ── Média prioridade ───────────────────────────────────────────────────────
+
+  // Abatido/Morto — crânio com ossos cruzados
+  skull:<><ellipse cx="0" cy="-6" rx="14" ry="16" fill="#3a3a3a"/><ellipse cx="0" cy="-6" rx="12" ry="14" fill="#5a5a5a"/><circle cx="-5" cy="-8" r="4" fill="#1a1a1a"/><circle cx="5" cy="-8" r="4" fill="#1a1a1a"/><circle cx="-5" cy="-8" r="2.5" fill="#c8a042" opacity="0.7"/><circle cx="5" cy="-8" r="2.5" fill="#c8a042" opacity="0.7"/><rect x="-3" y="4" width="6" height="4" rx="1" fill="#3a3a3a"/><rect x="-8" y="8" width="4" height="6" rx="1" fill="#4a4a4a"/><rect x="-2" y="8" width="4" height="6" rx="1" fill="#4a4a4a"/><rect x="4" y="8" width="4" height="6" rx="1" fill="#4a4a4a"/><rect x="-14" y="14" width="10" height="4" rx="2" fill="#5a3a3a" transform="rotate(-35 -9 16)"/><rect x="4" y="14" width="10" height="4" rx="2" fill="#5a3a3a" transform="rotate(35 9 16)"/></>,
+
+  // Saúde/Coração — coração pulsante
+  heart:<><path d="M0,18 L-18,-2 Q-20,-14 -10,-16 Q-2,-18 0,-10 Q2,-18 10,-16 Q20,-14 18,-2 Z" fill="#8b1a1a"/><path d="M0,16 L-16,-1 Q-18,-12 -9,-14 Q-2,-16 0,-9 Q2,-16 9,-14 Q18,-12 16,-1 Z" fill="#c02020"/><path d="M-6,-12 Q-14,-10 -14,-2" fill="none" stroke="#e05050" strokeWidth="2.5" strokeLinecap="round" opacity="0.6"/></>,
+
+  // Recursos/Moeda — pilha de moedas douradas
+  coin:<><ellipse cx="0" cy="14" rx="12" ry="4" fill="#7a5010"/><rect x="-12" y="4" width="24" height="10" fill="#c8a042"/><rect x="-12" y="4" width="24" height="2" fill="#e6c060"/><ellipse cx="0" cy="4" rx="12" ry="4" fill="#e6c060"/><ellipse cx="4" cy="-2" rx="10" ry="3.5" fill="#7a5010"/><rect x="-6" y="-10" width="20" height="8" fill="#c8a042"/><rect x="-6" y="-10" width="20" height="2" fill="#e6c060"/><ellipse cx="4" cy="-10" rx="10" ry="3.5" fill="#e6c060"/><ellipse cx="8" cy="-16" rx="8" ry="3" fill="#7a5010"/><rect x="0" y="-22" width="16" height="6" fill="#c8a042"/><rect x="0" y="-22" width="16" height="2" fill="#e6c060"/><ellipse cx="8" cy="-22" rx="8" ry="3" fill="#e6c060"/></>,
+
+  // Dados — d6 com pontos
+  dice2:<><rect x="-18" y="-18" width="36" height="36" rx="6" fill="#2a3a5a"/><rect x="-18" y="-18" width="36" height="4" fill="#3a4a6a"/><rect x="-18" y="-18" width="4" height="36" fill="#1a2a4a" opacity="0.5"/><circle cx="-8" cy="-8" r="4" fill="#e6c060"/><circle cx="8" cy="-8" r="4" fill="#e6c060"/><circle cx="0" cy="0" r="4" fill="#e6c060"/><circle cx="-8" cy="8" r="4" fill="#e6c060"/><circle cx="8" cy="8" r="4" fill="#e6c060"/><rect x="-18" y="-18" width="36" height="36" rx="6" fill="none" stroke="#4a6a9a" strokeWidth="2"/></>,
+
+  // Câmera/Avatar — câmera com lente
+  camera:<><rect x="-20" y="-10" width="40" height="28" rx="4" fill="#2a2a3a"/><rect x="-20" y="-10" width="40" height="4" fill="#3a3a4a"/><rect x="-8" y="-18" width="16" height="10" rx="3" fill="#2a2a3a"/><circle cx="0" cy="8" r="10" fill="#1a1a2a"/><circle cx="0" cy="8" r="8" fill="#3a4a6a"/><circle cx="0" cy="8" r="5" fill="#2a3a5a"/><circle cx="0" cy="8" r="3" fill="#4a6a9a"/><circle cx="-2" cy="6" r="1.5" fill="#8ab0d0" opacity="0.6"/><circle cx="14" cy="-4" r="3" fill="#c8a042" opacity="0.8"/></>,
+
+  // Conquista — troféu dourado
+  trophy:<><rect x="-6" y="14" width="12" height="6" rx="1" fill="#7a5010"/><rect x="-10" y="18" width="20" height="4" rx="2" fill="#8a6020"/><rect x="-4" y="8" width="8" height="8" fill="#c8a042"/><rect x="-4" y="8" width="8" height="2" fill="#e6c060"/><path d="M-14,-18 L-14,4 Q-14,10 -4,10 L4,10 Q14,10 14,4 L14,-18 Z" fill="#c8a042"/><path d="M-12,-18 L-12,4 Q-12,8 -4,8" fill="none" stroke="#e6c060" strokeWidth="2" opacity="0.5"/><path d="M-14,-10 Q-22,-10 -22,0 Q-22,8 -14,8" fill="none" stroke="#c8a042" strokeWidth="4" strokeLinecap="round"/><path d="M14,-10 Q22,-10 22,0 Q22,8 14,8" fill="none" stroke="#c8a042" strokeWidth="4" strokeLinecap="round"/><polygon points="0,-14 3,-6 11,-6 5,-1 7,7 0,2 -7,7 -5,-1 -11,-6 -3,-6" fill="#e6c060"/></>,
+
 };
 
 // Ícone com frame Ligalatica (fundo escuro + borda ouro)
