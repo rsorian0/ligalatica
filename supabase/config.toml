@@ -275,12 +275,10 @@ max_frequency = "5s"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
 
-# Hook send_email: intercepta todos os emails de auth (magic link, recuperação, confirmação)
-# e os envia via Resend com o template customizado da Ligalatica.
-# Em produção configurar via Dashboard: Authentication → Hooks → Send Email
-[auth.hook.send_email]
-enabled = true
-uri = "https://ohqdiznhdxxlwsexkzig.supabase.co/functions/v1/send-auth-email"
+# Hook send_email — PRODUÇÃO: configurar no Dashboard (não via CLI/config.toml):
+#   Authentication → Hooks → "Send Email" → URI da função send-auth-email
+#   URI: https://ohqdiznhdxxlwsexkzig.supabase.co/functions/v1/send-auth-email
+# (config.toml exige `secrets` que não queremos commitar — usar Dashboard em produção)
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
