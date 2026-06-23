@@ -3,6 +3,9 @@
 -- Migração: 20260619000000
 -- ═══════════════════════════════════════════════════════════════════════════════
 
+-- pgcrypto: necessária para gen_random_bytes() usado no default do token de invite
+create extension if not exists pgcrypto;
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- FICHAS
 -- Fichas de personagem, vinculadas a uma campanha via local_camp_id.
