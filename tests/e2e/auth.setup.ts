@@ -43,9 +43,12 @@ setup('autenticar usuário de teste', async ({ page }) => {
   })
 
   // Gera um magic link para o email de teste
+  // redirectTo precisa apontar para onde o Vite está rodando (5173 em CI)
+  const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173'
   const { data, error } = await admin.auth.admin.generateLink({
     type: 'magiclink',
     email: testEmail,
+    options: { redirectTo: baseUrl },
   })
 
   if (error || !data?.properties?.action_link) {
