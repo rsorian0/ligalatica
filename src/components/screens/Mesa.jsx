@@ -23,6 +23,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
             {role==="mestre"&&<KebabMenu items={[{label:"Editar",icon:"pen",onClick:()=>setModal("editCamp")}]}/>}
           </div>
           <p style={{fontSize:13,color:`${C.parch}40`}}>{camp?.preset}</p>
+          {camp?.desc&&<p style={{fontSize:14,color:`${C.parch}70`,lineHeight:1.6,marginTop:8,whiteSpace:"pre-wrap"}}>{camp.desc}</p>}
           <div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}>
             {role==="mestre"&&<button style={{...S.btnGold,display:"inline-flex",alignItems:"center",gap:6}} onClick={()=>setEpWizard(true)}><Ico k="pen" sz={2}/> Registrar sessão</button>}
             {role==="mestre"&&<button style={{...S.btnGhost,fontSize:12,display:"inline-flex",alignItems:"center",gap:5}} onClick={()=>setModal("convite")}><Ico k="env" sz={2}/> Convidar jogador</button>}
