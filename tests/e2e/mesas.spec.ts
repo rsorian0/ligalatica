@@ -9,7 +9,7 @@ const MESA_TITLE = `Mesa E2E ${Date.now()}`
 test.describe('Mesas', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('Minhas Mesas')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible()
   })
 
   test('cria uma nova mesa YZE', async ({ page }) => {

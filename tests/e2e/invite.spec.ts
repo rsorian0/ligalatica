@@ -12,7 +12,7 @@ const PLAYER_EMAIL = process.env.TEST_PLAYER_EMAIL || 'jogador@example.com'
 test.describe('Convites', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('Minhas Mesas')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible()
   })
 
   test('mestre envia convite por email', async ({ page }) => {

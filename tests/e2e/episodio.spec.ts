@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test'
 test.describe('Episódios', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('Minhas Mesas')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible()
     // Abre a primeira mesa como mestre
     await page.locator('[data-camp-card]').first().click()
   })

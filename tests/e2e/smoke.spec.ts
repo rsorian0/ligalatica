@@ -13,7 +13,7 @@ test.describe('Smoke — telas principais', () => {
     jsErrors = []
     page.on('pageerror', (err) => jsErrors.push(err.message))
     await page.goto('/')
-    await expect(page.getByText('Minhas Mesas')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible({ timeout: 10_000 })
   })
 
   test.afterEach(async () => {

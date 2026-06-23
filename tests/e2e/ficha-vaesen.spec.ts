@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test'
 test.describe('Ficha Vaesen', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('Minhas Mesas')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible()
   })
 
   test('cria ficha Vaesen', async ({ page }) => {
