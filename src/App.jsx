@@ -95,10 +95,12 @@ export default function App() {
   // Usa owner_id (UUID do banco) em vez de ownerEmail para determinar o papel.
   // Mais seguro: owner_id vem de uma coluna indexada com RLS, não de um campo JSONB adulterável.
   // Fallback: ownerEmail para camps criados localmente antes do primeiro sync (sem owner_id ainda).
-  const role = camp
-    ? (camp.owner_id ? camp.owner_id === user?.id : camp.ownerEmail === user?.email)
-      ? "mestre" : "jogador"
-    : "jogador";
+  // Forma explícita: cada branch mapeia diretamente para "mestre" | "jogador" — evita comparar com undefined.
+  const role = !camp
+    ? "jogador"
+    : camp.owner_id
+      ? (camp.owner_id === user?.id ? "mestre" : "jogador")
+      : (camp.ownerEmail === user?.email ? "mestre" : "jogador");
   const [char,       setChar]       = useState(null);
   const [modal,      setModal]      = useState(null);
   const [resetPw,    setResetPw]    = useState(false);
@@ -211,7 +213,8 @@ export default function App() {
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`id=eq.${camp._supabaseId}`},(payload)=>{
         const row=payload.new;
         if(!row) return;
-        const upd=row.data||{};
+        // Passa por normalizeCamps para garantir defaults (timeline:[], invites:[], etc.)
+        const upd=normalizeCamps([{id:0,...(row.data||{})}])[0];
         // Merge inteligente: preserva dados de ficha do jogador, substitui episódios/journal/timeline do mestre
         setCamps(prev=>prev.map(c=>{
           if(c._supabaseId!==row.id) return c;
