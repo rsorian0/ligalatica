@@ -42,6 +42,7 @@ import Arquivos from './components/screens/Arquivos.jsx';
 import NotasJogador from './components/screens/NotasJogador.jsx';
 import NotasMestre from './components/screens/NotasMestre.jsx';
 import ContaSettings from './components/screens/ContaSettings.jsx';
+import Sobre from './components/screens/Sobre.jsx';
 
 // ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
 (()=>{
@@ -1125,6 +1126,7 @@ export default function App() {
     notas:          <NotasMestre camp={camp} updCamp={updCamp} goTo={goTo}/>,
     notasjogador:   <NotasJogador char={char} updChar={updChar} goTo={goTo} camp={camp}/>,
     settings:       <ContaSettings user={user} setUser={setUser} logout={logout} goTo={goTo} setAvatarModal={setAvatarModal} camps={camps} onClearData={clearLocalData}/>,
+    sobre:          <Sobre camp={camp} role={role} goTo={goTo} updCamp={updCamp}/>,
   };
   const ActiveScreen=screenMap[screen]||screenMap.mesas;
 

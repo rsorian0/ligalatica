@@ -13,6 +13,7 @@ export function normalizeCamps(cs) {
       ownerEmail: c.ownerEmail || null,
       playerNotes: c.playerNotes || {},
       xpDistributedForEp: c.xpDistributedForEp || null,
+      sobre: c.sobre || {},
       players: (c.players || []).map(p => {
         const pIsVaesen = (p.sistema || c.sistema || 'yze') === 'vaesen';
         const normalizedSkills = (c.skills || []).map(sn => {
