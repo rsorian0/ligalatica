@@ -84,7 +84,16 @@ export async function fetchCampanhas(ownerId) {
     .select(CAMP_SELECT)
     .eq('owner_id', ownerId)
     .order('created_at', { ascending: false })
-  if (error) throw error
+  if (error) {
+    // Fallback: migração de camp_players/camp_episodes ainda não aplicada
+    if (error.message?.includes('camp_players') || error.message?.includes('camp_episodes')) {
+      console.warn('[fetchCampanhas] tabelas relacionais ausentes — usando fallback sem nested select')
+      const { data: d2, error: e2 } = await sb.from('campanhas').select('*').eq('owner_id', ownerId).order('created_at', { ascending: false })
+      if (e2) throw e2
+      return (d2 || []).map(rowToCamp)
+    }
+    throw error
+  }
   return (data || []).map(rowToCamp)
 }
 
@@ -99,7 +108,16 @@ export async function fetchAllCampanhas() {
     .from('campanhas')
     .select(CAMP_SELECT)
     .order('created_at', { ascending: false })
-  if (error) throw error
+  if (error) {
+    // Fallback: migração de camp_players/camp_episodes ainda não aplicada
+    if (error.message?.includes('camp_players') || error.message?.includes('camp_episodes')) {
+      console.warn('[fetchAllCampanhas] tabelas relacionais ausentes — usando fallback sem nested select')
+      const { data: d2, error: e2 } = await sb.from('campanhas').select('*').order('created_at', { ascending: false })
+      if (e2) throw e2
+      return (d2 || []).map(rowToCamp)
+    }
+    throw error
+  }
   return (data || []).map(rowToCamp)
 }
 
