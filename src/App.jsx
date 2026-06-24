@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
-import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, patchCampanha, deleteCampanha, mergeCamps, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
+import { fetchAllCampanhas, deleteCampanha, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
-import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
-import { addNotifToDb, fetchNotifs, markNotifRead, markAllNotifsRead, deleteReadNotifs } from './lib/notifications.js';
+import { sendPush, getUserIdByEmail } from './lib/push.js';
+import { fetchNotifs, markNotifRead } from './lib/notifications.js';
 import { normalizeCamps } from './utils/normalizeCamps.js';
+
+import { useNotifications } from './hooks/useNotifications.js';
+import { useAuth } from './hooks/useAuth.js';
+import { useCampSync } from './hooks/useCampSync.js';
 
 import { C, S, BF } from './constants/theme.js';
 import { VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS, WIZ0, CHAR0 } from './constants/vaesen.js';
@@ -112,20 +116,9 @@ export default function App() {
   const [epWizard,   setEpWizard]   = useState(false);
   const [npcEdit,    setNpcEdit]    = useState(null);
   const [avatarModal,setAvatarModal]= useState(false);
-  const [notifications,setNotifications]=useState(()=>{
-    try{
-      const s=localStorage.getItem('ligalatica_notifs');
-      const stored=s?JSON.parse(s):[];
-      return stored.filter(n=>typeof n.id==="number"&&n.id>=1000);
-    }catch{return [];}
-  });
-  const [notifPanel, setNotifPanel] = useState(false);
   const mobile = useMobile();
   const [drawer,     setDrawer]     = useState(false);
-  const syncTimerRef  = useRef(null);
-  const syncStateRef  = useRef({});  // campId → { updatedAt } — token de lock por campanha
   const fichaTimerRef = useRef(null);
-  const pushSubRef    = useRef(null); // guarda o userId já inscrito — evita re-subscribe
 
   useEffect(()=>{
     try{localStorage.setItem('ligalatica_camps',JSON.stringify(camps));}catch{}
@@ -136,72 +129,48 @@ export default function App() {
     if(char){const fc2=fc.players.find(p=>p.char===char.char);if(fc2)setChar(fc2);}
   },[camps]); // eslint-disable-line
 
-  useEffect(()=>{try{localStorage.setItem('ligalatica_notifs',JSON.stringify(notifications));}catch{}},[notifications]);
   useEffect(()=>{try{if(user)localStorage.setItem('ligalatica_user',JSON.stringify(user));else localStorage.removeItem('ligalatica_user');}catch{}},[user]);
 
-  useEffect(()=>{
-    if(!('serviceWorker' in navigator)) return;
-    const handler=(event)=>{
-      if(event.data?.type!=='PUSH_NOTIFICATION') return;
-      const {notifType='push',title,body,url}=event.data;
-      addNotification({
-        for:    user?.email||'',
-        type:   notifType,
-        message: body||title,
-        campTitle: title,
-        read:   false,
-        createdAt: new Date().toLocaleDateString('pt-BR'),
-        url,
-      });
-      showToast(body||title,'info');
-    };
-    navigator.serviceWorker.addEventListener('message',handler);
-    return ()=>navigator.serviceWorker.removeEventListener('message',handler);
-  },[user]); // eslint-disable-line
+  // ── hooks customizados ───────────────────────────────────────────────────
+  // Notificações: estado, RT subscription, SW handler, sync funções
+  const {
+    notifications, setNotifications,
+    notifPanel, setNotifPanel,
+    addNotification, markAllRead, clearReadNotifs,
+    myNotifs, unreadCount,
+    syncNotifs, syncPendingInvites,
+  } = useNotifications(user);
 
+  // Sync de camps: debounce 3s, patch atômico com optimistic lock
+  const { syncStateRef } = useCampSync({
+    camps,
+    userId: user?.id,
+    onNewCamp: (localId, supabaseId) => {
+      setCamps(prev => prev.map(c => c.id === localId ? { ...c, _supabaseId: supabaseId } : c));
+    },
+  });
+
+  // Auth: sessão Supabase, loadProfile, processInviteToken, push sub
+  useAuth({
+    setUser, setResetPw, setScreen, setCamps,
+    syncNotifs, syncPendingInvites,
+    onSignOut: () => { setCamp(null); setChar(null); setUpgrade(null); },
+  });
+
+  // Real-time: mestre recebe updates de campanhas próprias (jogador aceita convite, etc.)
+  // Atualiza syncStateRef para que o próximo patch use o token atualizado.
   useEffect(()=>{
     if(!hasSb||!user?.id) return;
-    const channel=sb.channel(`notifs-${user.id}`)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`user_id=eq.${user.id}`},(payload)=>{
-        const row=payload.new;
-        setNotifications(prev=>{
-          if(prev.some(n=>n._dbId===row.id)) return prev;
-          // Remove notif local pendente (sem _dbId) do mesmo tipo+campId — evita duplicata
-          // com a versão local criada por addNotification antes do realtime confirmar
-          const deduped=prev.filter(n=>n._dbId||n.type!==row.type||n.campId!==row.camp_id);
-          return [{
-            _dbId:    row.id,
-            id:       row.id,
-            for:      user.email,
-            type:     row.type,
-            message:  row.message,
-            campTitle:row.camp_title,
-            campId:   row.camp_id,
-            url:      row.url,
-            charName: row.char_name || null,
-            read:     row.read,
-            createdAt:new Date(row.created_at).toLocaleDateString('pt-BR'),
-          },...prev];
-        });
-        showToast(row.message,'info');
-      })
-      .subscribe();
-
-    // Real-time: atualiza camp quando um jogador aceita convite (mestre vê o novo player)
     const campChannel=sb.channel(`camps-${user.id}`)
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},(payload)=>{
         const row=payload.new;
         if(!row) return;
-        // Atualiza token de lock com o updated_at da atualização remota
-        // (garante que o próximo patch do mestre usa o token correto)
         if(row.updated_at){
-          // Encontra o localId da camp pelo supabaseId
           setCamps(prev=>{
-            const camp=prev.find(c=>c._supabaseId===row.id);
-            if(camp) syncStateRef.current[camp.id]={updatedAt:row.updated_at};
+            const c=prev.find(c=>c._supabaseId===row.id);
+            if(c) syncStateRef.current[c.id]={updatedAt:row.updated_at};
             return prev.map(c=>{
               if(c._supabaseId!==row.id) return c;
-              // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
               return {...c,players:mergePlayers(c.players,row.data?.players),_supabaseUpdatedAt:row.updated_at};
             });
           });
@@ -213,8 +182,7 @@ export default function App() {
         }
       })
       .subscribe();
-
-    return ()=>{sb.removeChannel(channel);sb.removeChannel(campChannel);};
+    return ()=>sb.removeChannel(campChannel);
   },[user?.id]); // eslint-disable-line
 
   // Realtime para JOGADOR: assina atualizações da campanha ativa pelo id (não por owner_id).
@@ -252,192 +220,6 @@ export default function App() {
     return()=>{ sb.removeChannel(ch); };
   },[camp?._supabaseId,camp?.owner_id,camp?.ownerEmail,user?.id]); // eslint-disable-line
 
-  useEffect(()=>{
-    if(!hasSb) return;
-
-    const rowToNotif=(r,email)=>({
-      _dbId:r.id,id:r.id,for:email,
-      type:r.type,message:r.message,
-      campTitle:r.camp_title,campId:r.camp_id,
-      url:r.url,charName:r.char_name||null,
-      read:r.read,
-      createdAt:new Date(r.created_at).toLocaleDateString('pt-BR'),
-    });
-
-    // Supabase é a fonte de verdade para todas as mesas visíveis ao usuário.
-    // fetchAllCampanhas retorna owned + convidado (via RLS: jogador com ficha na campanha).
-    const syncCamps = async (uid, email)=>{
-      if(!uid||!email) return;
-      try{
-        const remote = await fetchAllCampanhas(); // owned + convidado via RLS
-        setCamps(prev=>{
-          const seeds=prev.filter(c=>c.id===1||c.id===2);
-          // Mesas do mestre criadas offline (sem _supabaseId ainda) — preserva para não perder
-          const unsaved=prev.filter(c=>c.ownerEmail===email&&!c._supabaseId&&c.id!==1&&c.id!==2);
-          // Remote é autoritativo — inclui mesas próprias e mesas onde é jogador
-          return normalizeCamps([...seeds,...remote,...unsaved]);
-        });
-      }catch(e){ console.warn('[ligalatica] sync remoto falhou:',e.message); }
-    };
-
-    // Supabase é a fonte de verdade para notificações — substitui o estado local por completo.
-    // syncPendingInvites é chamado DEPOIS para adicionar convites pendentes da tabela invites.
-    const syncNotifs = async (uid, email)=>{
-      if(!uid) return;
-      try{
-        const rows = await fetchNotifs(uid);
-        // Deduplica: para tipo 'convite', mantém apenas o mais recente por campId.
-        // Evita mostrar duplicatas caso o convite tenha sido enviado mais de uma vez
-        // e existam múltiplas rows idênticas no banco.
-        const seen = new Set();
-        const unique = rows.filter(r => {
-          if (r.type !== 'convite') return true;
-          const key = `${r.camp_id}`;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-        setNotifications(unique.map(r=>rowToNotif(r,email)));
-      }catch(e){ console.warn('[ligalatica] sync notifs falhou:',e.message); }
-    };
-
-    const syncPendingInvites=async(email)=>{
-      // Detecta convites pendentes no banco para este email.
-      // Crucial para novos usuários que foram convidados antes de se cadastrar.
-      try{
-        const pending=await fetchPendingInvitesByEmail(email);
-        if(!pending.length) return;
-        setNotifications(prev=>{
-          const existingTokens=new Set(prev.filter(n=>n.type==="convite").map(n=>n.url).filter(Boolean));
-          const novas=pending
-            .filter(inv=>!existingTokens.has(inv.token))
-            .map(inv=>({
-              id:Date.now()+Math.random(),
-              read:false,
-              createdAt:new Date().toLocaleDateString('pt-BR'),
-              for:email,
-              type:"convite",
-              campTitle:inv.camp_title,
-              url:inv.token,
-              message:`Você foi convidado para a mesa "${inv.camp_title}". Clique em Aceitar para entrar.`,
-            }));
-          if(!novas.length) return prev;
-          return [...novas,...prev];
-        });
-      }catch(e){ console.warn('[ligalatica] sync convites pendentes falhou:',e.message); }
-    };
-
-    const processInviteToken=async(uid)=>{
-      const params=new URLSearchParams(window.location.search);
-      const token=params.get("invite");
-      if(!token) return;
-      window.history.replaceState({},"",window.location.pathname);
-      try{
-        const {invite,camp:row}=await acceptInviteByToken(token);
-        if(!row) return;
-        const newCamp={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,_supabaseId:row.id,...(row.data||{})};
-        setCamps(prev=>{
-          if(prev.some(c=>c.id===newCamp.id)) return prev;
-          return normalizeCamps([...prev,newCamp]);
-        });
-        showToast(`Você entrou em "${invite.camp_title}"!`,"success");
-      }catch(e){
-        console.warn('[ligalatica] aceite de convite falhou:',e.message);
-        showToast("Link de convite inválido ou expirado","error");
-      }
-    };
-
-    const loadProfile=async(session)=>{
-      const fallbackName=session.user.user_metadata?.name||session.user.email.split("@")[0];
-      let name=fallbackName,avatarId=null;
-      try{
-        const {data:prof}=await sb.from('profiles').select('name,avatar_id').eq('id',session.user.id).single();
-        if(prof){name=prof.name||fallbackName;avatarId=prof.avatar_id!=null?Number(prof.avatar_id):null;}
-      }catch(_){}
-      return {id:session.user.id,email:session.user.email,name,avatarId};
-    };
-
-    sb.auth.getSession().then(async({data:{session}})=>{
-      if(session){
-        const u=await loadProfile(session);
-        setUser(prev=>prev?.id?prev:u);
-        setScreen(s=>s==="login"?"mesas":s);
-        syncCamps(session.user.id, session.user.email);
-        syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
-        processInviteToken(session.user.id);
-        if(pushSubRef.current!==session.user.id){pushSubRef.current=session.user.id;setTimeout(()=>subscribePush(session.user.id),3000);}
-      }
-    });
-
-    const {data:{subscription}}=sb.auth.onAuthStateChange(async(event,session)=>{
-      if(event==="PASSWORD_RECOVERY"){
-        // Usuário clicou no link de recuperação — mostra modal para definir nova senha
-        setResetPw(true);
-        return;
-      }
-      if(event==="SIGNED_IN"&&session){
-        const u=await loadProfile(session);
-        setUser(prev=>prev?.id?{...prev,name:u.name,avatarId:u.avatarId}:u);
-        setScreen(s=>s==="login"?"mesas":s);
-        syncCamps(session.user.id, session.user.email);
-        syncNotifs(session.user.id, session.user.email).then(()=>syncPendingInvites(session.user.email));
-        processInviteToken(session.user.id);
-        if(pushSubRef.current!==session.user.id){pushSubRef.current=session.user.id;setTimeout(()=>subscribePush(session.user.id),3000);}
-      }
-      if(event==="SIGNED_OUT"){
-        setUser(null);
-        setCamp(null);setChar(null);setUpgrade(null);
-        setScreen("login");
-      }
-    });
-    return ()=>subscription.unsubscribe();
-  },[]); // eslint-disable-line
-
-  useEffect(()=>{
-    if(!hasSb||!user?.id) return;
-    clearTimeout(syncTimerRef.current);
-    syncTimerRef.current=setTimeout(async()=>{
-      // Filtra camps do mestre: usa owner_id (após sync) com fallback para ownerEmail (criados offline)
-      const userCamps=camps.filter(c=>c.id!==1&&c.id!==2&&(c.owner_id===user.id||(c.owner_id==null&&c.ownerEmail===user.email)));
-      for(const camp of userCamps){
-        try{
-          if(!camp._supabaseId){
-            // Camp novo (offline ou ainda não sincronizado) → upsert completo
-            const result=await upsertCampanha(camp,user.id);
-            if(result?.id){
-              // Registra token de lock com o updated_at retornado pelo upsert
-              if(result.updatedAt) syncStateRef.current[camp.id]={updatedAt:result.updatedAt};
-              setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:result.id}:c));
-            }
-          } else {
-            // Camp existente → patch atômico
-            // Exclui: players, episodes, invites (gerenciados por tabelas relacionais / RPCs)
-            // eslint-disable-next-line no-unused-vars
-            const {_supabaseId,_supabaseUpdatedAt,id,title,sistema,status,ownerEmail,owner_id,players,episodes,invites,...patchData}=camp;
-            const token=syncStateRef.current[camp.id]?.updatedAt??null;
-            const newUpdatedAt=await patchCampanha(camp._supabaseId,{...patchData,ownerEmail:ownerEmail||null},token);
-            if(newUpdatedAt) syncStateRef.current[camp.id]={updatedAt:newUpdatedAt};
-          }
-        }
-        catch(e){
-          if(e.isConflict){
-            // Conflito de concorrência: invalida o token para forçar re-fetch no próximo ciclo
-            console.warn('[ligalatica] conflito de concorrência na camp',camp.id,'— invalidando token');
-            delete syncStateRef.current[camp.id];
-          } else {
-            console.warn('[ligalatica] sync falhou para camp',camp.id,e.message);
-          }
-        }
-      }
-    },3000);
-    return()=>clearTimeout(syncTimerRef.current);
-  },[camps,user?.id]); // eslint-disable-line
-
-  useEffect(()=>{
-    if(!camp?.id) return;
-    const updated=camps.find(c=>c.id===camp.id);
-    if(updated&&JSON.stringify(updated)!==JSON.stringify(camp)) setCamp(updated);
-  },[camps]); // eslint-disable-line
 
   useEffect(()=>{
     if(!hasSb||!camp?.id) return;
@@ -496,24 +278,6 @@ export default function App() {
       .subscribe();
     return()=>sb.removeChannel(ch);
   },[camp?.id,char?.email,char?.status]); // eslint-disable-line
-
-  const addNotification=(n)=>{
-    const localNotif={id:Date.now()+Math.random(),read:false,createdAt:new Date().toLocaleDateString('pt-BR'),...n};
-    setNotifications(prev=>[localNotif,...prev]);
-    if(hasSb&&n.for){
-      addNotifToDb({forEmail:n.for,type:n.type,message:n.message,campTitle:n.campTitle,campId:n.campId,url:n.url,charName:n.charName}).catch(()=>{});
-    }
-  };
-  const markAllRead=async(email)=>{
-    setNotifications(prev=>prev.map(n=>n.for===email?{...n,read:true}:n));
-    if(hasSb&&user?.id) await markAllNotifsRead(user.id).catch(()=>{});
-  };
-  const clearReadNotifs=async()=>{
-    setNotifications(prev=>prev.filter(n=>!n.read));
-    if(hasSb&&user?.id) await deleteReadNotifs(user.id).catch(()=>{});
-  };
-  const myNotifs=(email)=>notifications.filter(n=>n.for===email);
-  const unreadCount=(email)=>notifications.filter(n=>n.for===email&&!n.read).length;
 
   const goTo=(s)=>{setScreen(s);setDrawer(false);if(s==="mesas"){setCamp(null);setChar(null);setUpgrade(null);}};
   const logout=async()=>{

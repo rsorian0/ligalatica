@@ -1,0 +1,67 @@
+// ── useCampSync ──────────────────────────────────────────────────────────────
+// Debounce de 3s que persiste campanhas do mestre no Supabase.
+// Estratégia:
+//   • Camp sem _supabaseId → upsert completo (camp novo ou criado offline)
+//   • Camp com _supabaseId → patch atômico com merge JSONB (data = data || patch)
+//     players, episodes e invites são excluídos do patch (gerenciados por RPCs/tabelas)
+// Mantém syncStateRef (optimistic lock por updated_at) — exposto para que
+// os handlers de real-time do App.jsx possam atualizar o token.
+
+import { useEffect, useRef } from 'react'
+import { hasSb } from '../lib/supabase.js'
+import { upsertCampanha, patchCampanha } from '../lib/campanhas.js'
+
+/**
+ * @param {object} params
+ * @param {array}    params.camps        - estado de camps atual
+ * @param {string}   params.userId       - user.id do mestre logado
+ * @param {function} params.onNewCamp    - callback(localId, supabaseId) quando camp novo é sincronizado
+ */
+export function useCampSync({ camps, userId, onNewCamp }) {
+  const syncTimerRef = useRef(null)
+  const syncStateRef = useRef({})  // campId → { updatedAt }
+
+  useEffect(() => {
+    if (!hasSb || !userId) return
+    clearTimeout(syncTimerRef.current)
+    syncTimerRef.current = setTimeout(async () => {
+      // Apenas camps do mestre (owner_id ou ownerEmail antes do primeiro sync)
+      const userCamps = camps.filter(c =>
+        c.id !== 1 && c.id !== 2 &&
+        (c.owner_id === userId || (c.owner_id == null && c.ownerEmail != null))
+      )
+
+      for (const camp of userCamps) {
+        try {
+          if (!camp._supabaseId) {
+            // Camp novo → upsert completo para criar a row
+            const result = await upsertCampanha(camp, userId)
+            if (result?.id) {
+              if (result.updatedAt) syncStateRef.current[camp.id] = { updatedAt: result.updatedAt }
+              onNewCamp?.(camp.id, result.id)
+            }
+          } else {
+            // Camp existente → patch atômico excluindo campos relacionais
+            // eslint-disable-next-line no-unused-vars
+            const { _supabaseId, _supabaseUpdatedAt, id, title, sistema, status, ownerEmail, owner_id, players, episodes, invites, ...patchData } = camp
+            const token = syncStateRef.current[camp.id]?.updatedAt ?? null
+            const newUpdatedAt = await patchCampanha(camp._supabaseId, { ...patchData, ownerEmail: ownerEmail || null }, token)
+            if (newUpdatedAt) syncStateRef.current[camp.id] = { updatedAt: newUpdatedAt }
+          }
+        } catch (e) {
+          if (e.isConflict) {
+            // Conflito: invalida token para que o próximo ciclo não use timestamp desatualizado
+            console.warn('[campSync] conflito de concorrência na camp', camp.id, '— invalidando token')
+            delete syncStateRef.current[camp.id]
+          } else {
+            console.warn('[campSync] sync falhou para camp', camp.id, e.message)
+          }
+        }
+      }
+    }, 3000)
+
+    return () => clearTimeout(syncTimerRef.current)
+  }, [camps, userId]) // eslint-disable-line
+
+  return { syncStateRef }
+}
