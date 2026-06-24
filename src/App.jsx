@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sb, hasSb } from './lib/supabase.js';
-import { fetchAllCampanhas, deleteCampanha, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
+import { fetchAllCampanhas, fetchCampanhaById, deleteCampanha, upsertCampanha, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { sendPush, getUserIdByEmail } from './lib/push.js';
@@ -48,21 +49,14 @@ import NotasMestre from './components/screens/NotasMestre.jsx';
 import ContaSettings from './components/screens/ContaSettings.jsx';
 import Sobre from './components/screens/Sobre.jsx';
 
-// ── Fontes Google + CSS global — injeção síncrona no módulo ─────────────
+// ── CSS global — fontes servidas localmente via /public/fonts/fonts.css ──
 (()=>{
   if(typeof document==='undefined') return;
   const id='ligalatica-fonts';
   if(document.getElementById(id)) return;
-  ['https://fonts.googleapis.com','https://fonts.gstatic.com'].forEach(href=>{
-    const l=document.createElement('link');
-    l.rel='preconnect'; l.href=href;
-    if(href.includes('gstatic')) l.crossOrigin='anonymous';
-    document.head.appendChild(l);
-  });
   const s=document.createElement('style');
   s.id=id;
   s.textContent=`
-    @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Silkscreen:wght@400;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; }
     body, #root { font-family: 'Silkscreen', monospace; background: #0f0a04; color: #F3EAD8; margin: 0; }
     input, textarea, select { font-family: 'Courier Prime', Georgia, serif !important; }
@@ -73,29 +67,43 @@ import Sobre from './components/screens/Sobre.jsx';
   document.head.insertBefore(s,document.head.firstChild);
 })();
 
-// Hierarquia de status — usada em múltiplos handlers realtime
+// Hierarquia de status — usada em mergeFichaIntoPlayers
 const STATUS_RANK={convidado:0,rascunho:1,liberada:2,npc:99};
 const mergeStatus=(cur,next)=>(STATUS_RANK[next]??0)>(STATUS_RANK[cur]??0)?next:cur;
 
-// Merge de players: preserva dados de ficha (atributos/skills) ao receber update bare de campanhas
-// xp é exceção — deve ser propagado quando o mestre atualiza campanhas após registro de episódio
-const mergePlayers=(existing,newPlayers)=>(newPlayers||[]).map(np=>{
-  const ex=(existing||[]).find(p=>p.email===np.email);
-  return ex?{...ex,char:np.char??ex.char,status:mergeStatus(ex.status,np.status),name:np.name??ex.name,xp:np.xp??ex.xp}:np;
-});
-
 export default function App() {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(()=>{try{const u=localStorage.getItem('ligalatica_user');return u?JSON.parse(u):null;}catch{return null;}});
   const [screen,     setScreen]     = useState("login");
-  const [camps,      setCamps]      = useState(()=>{
-    try{
-      const s=localStorage.getItem('ligalatica_camps');
-      const stored=s?JSON.parse(s):[];
-      const userCamps=stored.filter(c=>c.id!==1&&c.id!==2);
-      return normalizeCamps(userCamps);
-    }
-    catch{return [];}
+
+  // Camps: React Query cache (fonte de verdade remota)
+  // placeholderData: exibe dados do localStorage enquanto o fetch ainda não retornou
+  const { data: camps = [] } = useQuery({
+    queryKey: ['camps', user?.id],
+    queryFn: () => fetchAllCampanhas().then(normalizeCamps),
+    enabled: !!user?.id && hasSb,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    placeholderData: () => {
+      if (!user?.id) return []
+      try {
+        const s = localStorage.getItem('ligalatica_camps')
+        const stored = s ? JSON.parse(s) : []
+        return normalizeCamps(stored.filter(c => c.id !== 1 && c.id !== 2))
+      } catch { return [] }
+    },
   });
+
+  // setCamps: wrapper estável sobre queryClient.setQueryData
+  // Aceita updater fn ou valor direto, igual ao setter do useState
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = user?.id;
+  const setCamps = useCallback((updater) => {
+    queryClient.setQueryData(
+      ['camps', userIdRef.current],
+      (prev = []) => typeof updater === 'function' ? updater(prev) : updater
+    );
+  }, [queryClient]);
   const [camp,       setCamp]       = useState(null);
   // Usa owner_id (UUID do banco) em vez de ownerEmail para determinar o papel.
   // Mais seguro: owner_id vem de uma coluna indexada com RLS, não de um campo JSONB adulterável.
@@ -151,70 +159,65 @@ export default function App() {
   });
 
   // Auth: sessão Supabase, loadProfile, processInviteToken, push sub
+  // setCamps removido — useAuth usa queryClient.invalidateQueries diretamente
   useAuth({
-    setUser, setResetPw, setScreen, setCamps,
+    setUser, setResetPw, setScreen, queryClient,
     syncNotifs, syncPendingInvites,
-    onSignOut: () => { setCamp(null); setChar(null); setUpgrade(null); },
+    onSignOut: () => {
+      setCamp(null); setChar(null); setUpgrade(null);
+      queryClient.removeQueries({ queryKey: ['camps'] });
+    },
   });
 
   // Real-time: mestre recebe updates de campanhas próprias (jogador aceita convite, etc.)
-  // Atualiza syncStateRef para que o próximo patch use o token atualizado.
+  // Busca campanha completa com nested selects para garantir dados autoritativos (Fix #2).
   useEffect(()=>{
     if(!hasSb||!user?.id) return;
     const campChannel=sb.channel(`camps-${user.id}`)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},(payload)=>{
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},async(payload)=>{
         const row=payload.new;
-        if(!row) return;
-        if(row.updated_at){
-          setCamps(prev=>{
-            const c=prev.find(c=>c._supabaseId===row.id);
-            if(c) syncStateRef.current[c.id]={updatedAt:row.updated_at};
-            return prev.map(c=>{
-              if(c._supabaseId!==row.id) return c;
-              return {...c,players:mergePlayers(c.players,row.data?.players),_supabaseUpdatedAt:row.updated_at};
-            });
-          });
-        } else {
-          setCamps(prev=>prev.map(c=>{
-            if(c._supabaseId!==row.id) return c;
-            return {...c,players:mergePlayers(c.players,row.data?.players)};
-          }));
-        }
+        if(!row?.id) return;
+        // Atualiza token de optimistic lock a partir do payload (sem esperar fetch completo)
+        const cached=(queryClient.getQueryData(['camps',user?.id])||[]).find(c=>c._supabaseId===row.id);
+        if(cached&&row.updated_at) syncStateRef.current[cached.id]={updatedAt:row.updated_at};
+        // Fetch completo: camp_players + camp_episodes via rowToCamp (fonte de verdade)
+        const updated=await fetchCampanhaById(row.id);
+        if(!updated) return;
+        queryClient.setQueryData(['camps',user?.id],(prev=[])=>{
+          const idx=prev.findIndex(c=>c._supabaseId===row.id);
+          if(idx===-1) return normalizeCamps([...prev,updated]);
+          const next=[...prev];
+          next[idx]=normalizeCamps([updated])[0];
+          return next;
+        });
       })
       .subscribe();
     return ()=>sb.removeChannel(campChannel);
   },[user?.id]); // eslint-disable-line
 
   // Realtime para JOGADOR: assina atualizações da campanha ativa pelo id (não por owner_id).
-  // Permite que o jogador veja em tempo real: episódios registrados, aprovação de ficha,
-  // distribuição de XP — sem precisar recarregar a página.
+  // Busca completa com nested selects → rowToCamp garante dados autoritativos (Fix #2).
   useEffect(()=>{
     if(!hasSb||!camp?._supabaseId||!user?.id) return;
     // Mestre já tem canal próprio (filtro owner_id) — não duplicar
     const isMestre=camp.owner_id?camp.owner_id===user.id:camp.ownerEmail===user.email;
     if(isMestre) return;
     const ch=sb.channel(`camp-jogador-${camp._supabaseId}`)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`id=eq.${camp._supabaseId}`},(payload)=>{
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`id=eq.${camp._supabaseId}`},async(payload)=>{
         const row=payload.new;
-        if(!row) return;
-        // Passa por normalizeCamps para garantir defaults (timeline:[], invites:[], etc.)
-        const upd=normalizeCamps([{id:0,...(row.data||{})}])[0];
-        // Merge inteligente: preserva dados de ficha do jogador, substitui episódios/journal/timeline do mestre
-        setCamps(prev=>prev.map(c=>{
-          if(c._supabaseId!==row.id) return c;
-          return{...c,
-            players:mergePlayers(c.players,upd.players),
-            episodes:upd.episodes??c.episodes,
-            journal:upd.journal??c.journal,
-            timeline:upd.timeline??c.timeline,
-          };
-        }));
-        setCamp(prev=>prev?._supabaseId===row.id?{...prev,
-          players:mergePlayers(prev.players,upd.players),
-          episodes:upd.episodes??prev.episodes,
-          journal:upd.journal??prev.journal,
-          timeline:upd.timeline??prev.timeline,
-        }:prev);
+        if(!row?.id) return;
+        // Fetch completo: camp_players + camp_episodes via rowToCamp
+        const updated=await fetchCampanhaById(row.id);
+        if(!updated) return;
+        const normalized=normalizeCamps([updated])[0];
+        queryClient.setQueryData(['camps',user?.id],(prev=[])=>{
+          const idx=prev.findIndex(c=>c._supabaseId===row.id);
+          if(idx===-1) return [...prev,normalized];
+          const next=[...prev];
+          next[idx]=normalized;
+          return next;
+        });
+        setCamp(prev=>prev?._supabaseId===row.id?normalized:prev);
       })
       .subscribe();
     return()=>{ sb.removeChannel(ch); };
@@ -258,18 +261,21 @@ export default function App() {
     if(!hasSb||!camp?.id) return;
     const ch=sb.channel(`campanhas:${camp.id}`)
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`local_id=eq.${camp.id}`},
-        (payload)=>{
+        async(payload)=>{
           const row=payload.new;
-          if(!row) return;
-          const updated={id:parseInt(row.local_id,10)||row.id,title:row.title,sistema:row.sistema,status:row.status,...(row.data||{})};
-          setCamps(prev=>prev.map(c=>{
-            if(c.id!==updated.id) return c;
-            // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
-            return {...c,...updated,players:mergePlayers(c.players,updated.players)};
-          }));
+          if(!row?.id) return;
+          // Fetch completo: camp_players + camp_episodes via rowToCamp (Fix #2)
+          const updated=await fetchCampanhaById(row.id);
+          if(!updated) return;
+          const normalized=normalizeCamps([updated])[0];
+          queryClient.setQueryData(['camps',user?.id],(prev=[])=>{
+            const idx=prev.findIndex(c=>c.id===normalized.id);
+            if(idx===-1) return prev;
+            const next=[...prev]; next[idx]=normalized; return next;
+          });
           // Sync char state para jogadores: se o mestre atualizou o status, reflete no char
-          if(updated.players&&char?.email){
-            const myPlayer=updated.players.find(p=>p.email===char.email);
+          if(normalized.players&&char?.email){
+            const myPlayer=normalized.players.find(p=>p.email===char.email);
             if(myPlayer&&myPlayer.status!==char.status){
               setChar(prev=>prev?{...prev,status:myPlayer.status}:prev);
             }
@@ -281,9 +287,12 @@ export default function App() {
 
   const goTo=(s)=>{setScreen(s);setDrawer(false);if(s==="mesas"){setCamp(null);setChar(null);setUpgrade(null);}};
   const logout=async()=>{
+    const uid=user?.id;
     if(hasSb)await sb.auth.signOut();
     setUser(null);setCamp(null);setChar(null);setUpgrade(null);
-    setCamps([]);setNotifications([]);
+    queryClient.setQueryData(['camps',uid],[]);
+    queryClient.removeQueries({queryKey:['camps']});
+    setNotifications([]);
     try{localStorage.removeItem('ligalatica_camps');localStorage.removeItem('ligalatica_notifs');}catch{}
     goTo("login");
   };

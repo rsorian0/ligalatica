@@ -122,6 +122,25 @@ export async function fetchAllCampanhas() {
 }
 
 /**
+ * Busca uma campanha pelo ID Supabase com nested selects (camp_players + camp_episodes).
+ * Usado pelos handlers de Realtime para garantir dados autoritativos via rowToCamp.
+ * Retorna null em caso de erro (handler de RT não deve lançar exceção).
+ */
+export async function fetchCampanhaById(supabaseId) {
+  if (!sb || !supabaseId) return null
+  const { data, error } = await sb
+    .from('campanhas')
+    .select(CAMP_SELECT)
+    .eq('id', supabaseId)
+    .single()
+  if (error) {
+    console.warn('[fetchCampanhaById] falhou:', error.message)
+    return null
+  }
+  return data ? rowToCamp(data) : null
+}
+
+/**
  * Cria ou atualiza uma campanha no Supabase (upsert por local_id + owner_id).
  * Ignora camps SEED (id 1 e 2).
  * players e episodes são excluídos do JSONB — gerenciados por tabelas relacionais.

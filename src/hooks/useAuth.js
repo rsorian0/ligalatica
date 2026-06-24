@@ -2,32 +2,32 @@
 // Orquestra o ciclo de vida da sessão Supabase: carrega perfil, dispara sync
 // de camps/notificações, processa invite token da URL e inicia push sub.
 //
-// Não owna estado — setUser/setResetPw/setScreen vêm de App.jsx.
-// Agnóstico a camps e notificações — recebe funções de sync como callbacks.
+// Usa queryClient.invalidateQueries para sincronizar camps — em vez de receber
+// setCamps como callback. Isso evita problemas de closure stale quando o userId
+// ainda não está no estado React no momento em que handleLogin roda.
 
 import { useEffect, useRef } from 'react'
 import { sb, hasSb } from '../lib/supabase.js'
-import { fetchAllCampanhas } from '../lib/campanhas.js'
-import { subscribePush } from '../lib/push.js'
 import { acceptInviteByToken } from '../lib/fichas.js'
 import { normalizeCamps } from '../utils/normalizeCamps.js'
+import { subscribePush } from '../lib/push.js'
 import { showToast } from '../components/ui/Toast.jsx'
 
 /**
  * @param {object} params
- * @param {function} params.setUser              - setter de user (de App.jsx)
- * @param {function} params.setResetPw           - setter de resetPw (de App.jsx)
- * @param {function} params.setScreen            - setter de screen (de App.jsx)
- * @param {function} params.setCamps             - setter de camps (de App.jsx)
- * @param {function} params.syncNotifs           - fn(uid, email) do useNotifications
- * @param {function} params.syncPendingInvites   - fn(email) do useNotifications
- * @param {function} params.onSignOut            - callback para limpar estado no logout
+ * @param {function}     params.setUser              - setter de user (de App.jsx)
+ * @param {function}     params.setResetPw           - setter de resetPw (de App.jsx)
+ * @param {function}     params.setScreen            - setter de screen (de App.jsx)
+ * @param {QueryClient}  params.queryClient          - instância do React Query client
+ * @param {function}     params.syncNotifs           - fn(uid, email) do useNotifications
+ * @param {function}     params.syncPendingInvites   - fn(email) do useNotifications
+ * @param {function}     params.onSignOut            - callback para limpar estado no logout
  */
 export function useAuth({
   setUser,
   setResetPw,
   setScreen,
-  setCamps,
+  queryClient,
   syncNotifs,
   syncPendingInvites,
   onSignOut,
@@ -51,24 +51,20 @@ export function useAuth({
   }
 
   /**
-   * Busca campanhas remotas e mescla com o estado local.
-   * Remote é autoritativo: inclui mesas próprias + mesas onde o user é jogador (via RLS).
-   * Preserva: seeds (id 1,2) + camps offline sem _supabaseId ainda.
+   * Invalida o cache de camps para o usuário logado.
+   * useQuery em App.jsx refetch automaticamente quando o cache é invalidado.
    */
-  const syncCamps = async (uid, email) => {
-    if (!uid || !email) return
-    try {
-      const remote = await fetchAllCampanhas()
-      setCamps(prev => {
-        const seeds   = prev.filter(c => c.id === 1 || c.id === 2)
-        const unsaved = prev.filter(c => c.ownerEmail === email && !c._supabaseId && c.id !== 1 && c.id !== 2)
-        return normalizeCamps([...seeds, ...remote, ...unsaved])
-      })
-    } catch (e) { console.warn('[auth] sync camps falhou:', e.message) }
+  const syncCamps = (uid) => {
+    if (!uid) return
+    queryClient.invalidateQueries({ queryKey: ['camps', uid] })
   }
 
-  /** Processa ?invite=TOKEN na URL — entra na campanha automaticamente */
-  const processInviteToken = async () => {
+  /**
+   * Processa ?invite=TOKEN na URL — aceita o convite e adiciona o camp ao cache.
+   * Injeta o camp no cache via setQueryData para refletir imediatamente na UI,
+   * sem depender do RLS estar já propagado para o fetchAllCampanhas.
+   */
+  const processInviteToken = async (uid) => {
     const params = new URLSearchParams(window.location.search)
     const token  = params.get('invite')
     if (!token) return
@@ -84,7 +80,7 @@ export function useAuth({
         _supabaseId: row.id,
         ...(row.data || {}),
       }
-      setCamps(prev => {
+      queryClient.setQueryData(['camps', uid], (prev = []) => {
         if (prev.some(c => c.id === newCamp.id)) return prev
         return normalizeCamps([...prev, newCamp])
       })
@@ -111,9 +107,9 @@ export function useAuth({
       return u
     })
     setScreen(s => s === 'login' ? 'mesas' : s)
-    syncCamps(session.user.id, session.user.email)
+    syncCamps(session.user.id)
     syncNotifs(session.user.id, session.user.email).then(() => syncPendingInvites(session.user.email))
-    processInviteToken()
+    processInviteToken(session.user.id)
     initPush(session.user.id)
   }
 

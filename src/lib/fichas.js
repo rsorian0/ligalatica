@@ -165,11 +165,13 @@ export async function fetchMyInvites() {
  */
 export async function acceptInviteByToken(token) {
   if (!sb) return null
-  // Atualiza status
+  // Aceita apenas se pendente e não expirado (expires_at > now())
   const { data: invite, error: invErr } = await sb
     .from('invites')
     .update({ status: 'aceito' })
     .eq('token', token)
+    .eq('status', 'pendente')
+    .gt('expires_at', new Date().toISOString())
     .select('campanha_id, local_camp_id, camp_title, inviter_id, inviter_email')
     .single()
   if (invErr) throw invErr
