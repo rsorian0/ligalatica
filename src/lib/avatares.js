@@ -35,3 +35,18 @@ export async function deleteCharAvatar(storagePath) {
   if (!sb || !storagePath) return
   await sb.storage.from(BUCKET).remove([storagePath]).catch(() => {})
 }
+
+/**
+ * Migra um avatar base64 existente para o Supabase Storage.
+ * Detecta se o valor é uma data URL (data:image/...) e faz o upload.
+ * Retorna { publicUrl, storagePath } ou lança erro.
+ *
+ * Uso: ao carregar uma ficha, chamar se char.avatar?.startsWith('data:image').
+ */
+export async function migrateBase64Avatar(base64, userId, campId) {
+  if (!base64?.startsWith('data:image')) throw new Error('Não é uma data URL')
+  // Converte data URL para Blob usando fetch (funciona no browser)
+  const res  = await fetch(base64)
+  const blob = await res.blob()
+  return uploadCharAvatar(blob, userId, campId)
+}

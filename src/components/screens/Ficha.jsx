@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { C, S, BF, toNum, VC } from "../../constants/theme.js";
 import { VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS } from "../../constants/vaesen.js";
 import { Ico } from "../ui/Ico.jsx";
@@ -7,7 +7,7 @@ import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { InlineField } from "../ui/InlineField.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { VAESEN_ARCHETYPES } from "../wizards/FichaWizardVaesen.jsx";
-import { uploadCharAvatar } from "../../lib/avatares.js";
+import { uploadCharAvatar, migrateBase64Avatar } from "../../lib/avatares.js";
 
 export const RECURSOS_LABEL = ["","Miserável","Pobre","Humilde","Estável","Próspero","Abastado","Rico","Opulento"];
 
@@ -262,6 +262,26 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
   const isVaesen = char?.sistema==="vaesen" || camp?.sistema==="vaesen";
   const [exportingPDF, setExportingPDF] = useState(false);
   const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
+
+  // ── Migração progressiva: base64 → Supabase Storage ──────────────────────
+  // Se a ficha tem um avatar base64 legado (data:image/...), faz upload silencioso
+  // e atualiza o char. updChar persiste via upsertFicha automaticamente.
+  const migrationDoneRef = useRef(false);
+  useEffect(() => {
+    if (!char?.avatar?.startsWith('data:image')) return;
+    if (!user?.id || !camp?._supabaseId) return;
+    if (migrationDoneRef.current) return;
+    migrationDoneRef.current = true;
+    migrateBase64Avatar(char.avatar, user.id, camp._supabaseId)
+      .then(({ publicUrl, storagePath }) => {
+        updChar(p => ({ ...p, avatar: publicUrl, avatarPath: storagePath }));
+        console.log('[avatar] migração base64→Storage concluída:', storagePath);
+      })
+      .catch(err => {
+        console.warn('[avatar] migração base64→Storage falhou (mantendo base64):', err.message);
+        migrationDoneRef.current = false; // permite retry na próxima montagem
+      });
+  }, [char?.avatar, user?.id, camp?._supabaseId]); // eslint-disable-line
   const handleExportPDF = async () => {
     setExportingPDF(true);
     try {
@@ -400,9 +420,8 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                             updChar(p=>({...p,avatar:publicUrl,avatarPath:storagePath}));
                             showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
                           }catch(err){
-                            console.warn('[avatar] storage falhou, usando base64:',err.message);
-                            updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
-                            showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+                            console.error('[avatar] upload falhou:',err.message);
+                            showToast('Erro ao fazer upload da foto. Tente novamente.','error');
                           }
                         },"image/jpeg",.92);
                       }else{
