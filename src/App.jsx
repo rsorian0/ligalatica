@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
-import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
+import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, patchCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
@@ -123,6 +123,7 @@ export default function App() {
   const mobile = useMobile();
   const [drawer,     setDrawer]     = useState(false);
   const syncTimerRef  = useRef(null);
+  const syncStateRef  = useRef({});  // campId → { updatedAt } — token de lock por campanha
   const fichaTimerRef = useRef(null);
   const pushSubRef    = useRef(null); // guarda o userId já inscrito — evita re-subscribe
 
@@ -191,11 +192,25 @@ export default function App() {
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'campanhas',filter:`owner_id=eq.${user.id}`},(payload)=>{
         const row=payload.new;
         if(!row) return;
-        setCamps(prev=>prev.map(c=>{
-          if(c._supabaseId!==row.id) return c;
-          // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
-          return {...c,players:mergePlayers(c.players,row.data?.players)};
-        }));
+        // Atualiza token de lock com o updated_at da atualização remota
+        // (garante que o próximo patch do mestre usa o token correto)
+        if(row.updated_at){
+          // Encontra o localId da camp pelo supabaseId
+          setCamps(prev=>{
+            const camp=prev.find(c=>c._supabaseId===row.id);
+            if(camp) syncStateRef.current[camp.id]={updatedAt:row.updated_at};
+            return prev.map(c=>{
+              if(c._supabaseId!==row.id) return c;
+              // Preserva dados de ficha (atributos/skills) — mescla em vez de substituir
+              return {...c,players:mergePlayers(c.players,row.data?.players),_supabaseUpdatedAt:row.updated_at};
+            });
+          });
+        } else {
+          setCamps(prev=>prev.map(c=>{
+            if(c._supabaseId!==row.id) return c;
+            return {...c,players:mergePlayers(c.players,row.data?.players)};
+          }));
+        }
       })
       .subscribe();
 
@@ -386,12 +401,32 @@ export default function App() {
       const userCamps=camps.filter(c=>c.id!==1&&c.id!==2&&(c.owner_id===user.id||(c.owner_id==null&&c.ownerEmail===user.email)));
       for(const camp of userCamps){
         try{
-          const sbId=await upsertCampanha(camp,user.id);
-          if(sbId&&!camp._supabaseId){
-            setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:sbId}:c));
+          if(!camp._supabaseId){
+            // Camp novo (offline ou ainda não sincronizado) → upsert completo
+            const result=await upsertCampanha(camp,user.id);
+            if(result?.id){
+              // Registra token de lock com o updated_at retornado pelo upsert
+              if(result.updatedAt) syncStateRef.current[camp.id]={updatedAt:result.updatedAt};
+              setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:result.id}:c));
+            }
+          } else {
+            // Camp existente → patch atômico, excluindo "players" (gerenciado por RPCs)
+            // eslint-disable-next-line no-unused-vars
+            const {_supabaseId,_supabaseUpdatedAt,id,title,sistema,status,ownerEmail,owner_id,players,...patchData}=camp;
+            const token=syncStateRef.current[camp.id]?.updatedAt??null;
+            const newUpdatedAt=await patchCampanha(camp._supabaseId,{...patchData,ownerEmail:ownerEmail||null},token);
+            if(newUpdatedAt) syncStateRef.current[camp.id]={updatedAt:newUpdatedAt};
           }
         }
-        catch(e){ console.warn('[ligalatica] upsert falhou para camp',camp.id,e.message); }
+        catch(e){
+          if(e.isConflict){
+            // Conflito de concorrência: invalida o token para forçar re-fetch no próximo ciclo
+            console.warn('[ligalatica] conflito de concorrência na camp',camp.id,'— invalidando token');
+            delete syncStateRef.current[camp.id];
+          } else {
+            console.warn('[ligalatica] sync falhou para camp',camp.id,e.message);
+          }
+        }
       }
     },3000);
     return()=>clearTimeout(syncTimerRef.current);
@@ -917,8 +952,8 @@ export default function App() {
     if(hasSb&&user?.id&&Object.keys(updatedMap).length>0){
       let supabaseId=camp._supabaseId;
       if(!supabaseId){
-        try{supabaseId=await upsertCampanha(camp,user.id);
-        if(supabaseId) setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:supabaseId}:c));}
+        try{const r=await upsertCampanha(camp,user.id);
+        if(r?.id){supabaseId=r.id;if(r.updatedAt)syncStateRef.current[camp.id]={updatedAt:r.updatedAt};setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:r.id}:c));}}
         catch(e){console.warn('[distribuirXpGrupo] upsertCampanha falhou:',e.message);}
       }
       if(supabaseId){
@@ -1071,8 +1106,8 @@ export default function App() {
         let supabaseId=camp._supabaseId;
         if(!supabaseId){
           try{
-            supabaseId=await upsertCampanha(camp,user.id);
-            if(supabaseId) setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:supabaseId}:c));
+            const r=await upsertCampanha(camp,user.id);
+            if(r?.id){supabaseId=r.id;if(r.updatedAt)syncStateRef.current[camp.id]={updatedAt:r.updatedAt};setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:r.id}:c));}
           }catch(e){console.warn('[onDone] upsertCampanha falhou:',e.message);}
         }
         if(supabaseId){

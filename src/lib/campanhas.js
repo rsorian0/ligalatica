@@ -25,8 +25,9 @@ function rowToCamp(row) {
     title: row.title,
     sistema: row.sistema,
     status: row.status,
-    _supabaseId: row.id,          // mantém o id remoto para referência
-    owner_id: row.owner_id,       // usado para determinar role (mestre vs jogador) sem depender de ownerEmail
+    _supabaseId: row.id,              // mantém o id remoto para referência
+    _supabaseUpdatedAt: row.updated_at, // token para optimistic lock em patchCampanha
+    owner_id: row.owner_id,           // usado para determinar role (mestre vs jogador) sem depender de ownerEmail
     ...(row.data || {}),
   }
 }
@@ -72,10 +73,36 @@ export async function upsertCampanha(camp, ownerId) {
   const { data, error } = await sb
     .from('campanhas')
     .upsert(row, { onConflict: 'local_id,owner_id' })
-    .select('id')
+    .select('id, updated_at')
     .single()
   if (error) throw error
-  return data?.id ?? null  // retorna o Supabase ID para popular _supabaseId
+  // Retorna { id, updatedAt } para o chamador popular _supabaseId e o token de lock
+  return data ? { id: data.id, updatedAt: data.updated_at } : null
+}
+
+/**
+ * Aplica um patch atômico nos campos data de uma campanha existente.
+ * Usa merge JSONB (data = data || p_patch), preservando chaves ausentes no patch.
+ * Chaves gerenciadas por RPCs (players, invites) NÃO devem ser incluídas no patch.
+ *
+ * @param {number} supabaseId  - ID remoto da campanha (_supabaseId)
+ * @param {object} patch       - campos data a atualizar (ex: { episodios, journal })
+ * @param {string|null} expectedUpdatedAt - token de lock otimista; null = sem lock
+ * @returns {string|null} novo updated_at, ou null em caso de erro
+ */
+export async function patchCampanha(supabaseId, patch, expectedUpdatedAt = null) {
+  if (!sb || !supabaseId) return null
+  const { data, error } = await sb.rpc('patch_campanha', {
+    p_campanha_id:          supabaseId,
+    p_patch:                patch,
+    p_expected_updated_at:  expectedUpdatedAt ?? null,
+  })
+  if (error) {
+    // Código T0001 = conflito de concorrência (outro cliente modificou antes)
+    if (error.code === 'T0001') throw Object.assign(error, { isConflict: true })
+    throw error
+  }
+  return data  // novo updated_at (timestamptz)
 }
 
 /**
