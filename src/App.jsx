@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { sb, hasSb } from './lib/supabase.js';
-import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, patchCampanha, deleteCampanha, mergeCamps } from './lib/campanhas.js';
+import { fetchCampanhas, fetchAllCampanhas, upsertCampanha, patchCampanha, deleteCampanha, mergeCamps, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
 import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, acceptInviteByToken, fetchPendingInvitesByEmail, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { subscribePush, sendPush, getUserIdByEmail } from './lib/push.js';
@@ -410,9 +410,10 @@ export default function App() {
               setCamps(prev=>prev.map(c=>c.id===camp.id?{...c,_supabaseId:result.id}:c));
             }
           } else {
-            // Camp existente → patch atômico, excluindo "players" (gerenciado por RPCs)
+            // Camp existente → patch atômico
+            // Exclui: players, episodes, invites (gerenciados por tabelas relacionais / RPCs)
             // eslint-disable-next-line no-unused-vars
-            const {_supabaseId,_supabaseUpdatedAt,id,title,sistema,status,ownerEmail,owner_id,players,...patchData}=camp;
+            const {_supabaseId,_supabaseUpdatedAt,id,title,sistema,status,ownerEmail,owner_id,players,episodes,invites,...patchData}=camp;
             const token=syncStateRef.current[camp.id]?.updatedAt??null;
             const newUpdatedAt=await patchCampanha(camp._supabaseId,{...patchData,ownerEmail:ownerEmail||null},token);
             if(newUpdatedAt) syncStateRef.current[camp.id]={updatedAt:newUpdatedAt};
@@ -958,8 +959,12 @@ export default function App() {
       }
       if(supabaseId){
         Object.values(updatedMap).forEach(p=>{
+          // Persiste XP na ficha (fonte de verdade para dados de personagem)
           updateFichaAsMaster(supabaseId,p.char,p)
             .catch(e=>console.warn('[distribuirXpGrupo] updateFichaAsMaster falhou para',p.char,':',e.message));
+          // Persiste XP em camp_players (lightweight summary para o mestre)
+          if(p.email) updatePlayerXp(supabaseId,p.email,p.xp)
+            .catch(e=>console.warn('[distribuirXpGrupo] updatePlayerXp falhou para',p.email,':',e.message));
         });
       }
     }
@@ -1111,10 +1116,16 @@ export default function App() {
           }catch(e){console.warn('[onDone] upsertCampanha falhou:',e.message);}
         }
         if(supabaseId){
+          // Persiste episódio em camp_episodes
+          upsertEpisode(supabaseId,{...ep,xpGranted:data.xp||{}})
+            .catch(e=>console.warn('[episodio] upsertEpisode falhou:',e.message));
+          // Persiste XP nas fichas e em camp_players
           updatedPlayers.forEach(p=>{
             if(p.status==="liberada"&&!p.isNpc&&p.char){
               updateFichaAsMaster(supabaseId,p.char,p)
                 .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
+              if(p.email) updatePlayerXp(supabaseId,p.email,p.xp)
+                .catch(e=>console.warn('[episodio] updatePlayerXp falhou para',p.email,':',e.message));
             }
           });
         }
@@ -1133,20 +1144,34 @@ export default function App() {
     }}/> }
     {quickEdit&&<QuickEditModal fields={quickEdit.fields} setModal={()=>setQuickEdit(null)} onSave={d=>{quickEdit.onSave(d);setQuickEdit(null);}}/> }
     {resetPw&&<ResetPasswordModal onClose={()=>setResetPw(false)}/>}
-    {editEp&&<EditEpisodeModal episode={editEp} setModal={()=>setEditEp(null)} onSave={d=>{updCamp(c=>{
-  const eps=c.episodes.map(e=>e.n===editEp.n?{...e,...d}:e);
-  const hasEntry=c.journal.some(j=>j.episodeN===editEp.n);
-  const jrnl=hasEntry
-    ?c.journal.map(j=>j.episodeN===editEp.n?{...j,title:d.title||j.title,content:d.summary||j.content}:j)
-    :d.summary?[...c.journal,{id:Date.now(),title:d.title||editEp.title,date:editEp.when||"—",content:d.summary,episodeN:editEp.n}]:c.journal;
-  const epDateTag=`EP. ${editEp.n}`;
-  const newCenaTitles=(d.cenas||[]).map(cs=>cs.title);
-  const tl=(c.timeline||[]).filter(t=>{
-    if(t.date!==epDateTag) return true;
-    return newCenaTitles.includes(t.title);
+    {editEp&&<EditEpisodeModal episode={editEp} setModal={()=>setEditEp(null)} onSave={d=>{
+  updCamp(c=>{
+    const eps=c.episodes.map(e=>e.n===editEp.n?{...e,...d}:e);
+    const hasEntry=c.journal.some(j=>j.episodeN===editEp.n);
+    const jrnl=hasEntry
+      ?c.journal.map(j=>j.episodeN===editEp.n?{...j,title:d.title||j.title,content:d.summary||j.content}:j)
+      :d.summary?[...c.journal,{id:Date.now(),title:d.title||editEp.title,date:editEp.when||"—",content:d.summary,episodeN:editEp.n}]:c.journal;
+    const epDateTag=`EP. ${editEp.n}`;
+    const newCenaTitles=(d.cenas||[]).map(cs=>cs.title);
+    const tl=(c.timeline||[]).filter(t=>{
+      if(t.date!==epDateTag) return true;
+      return newCenaTitles.includes(t.title);
+    });
+    return{...c,episodes:eps,journal:jrnl,timeline:tl};
   });
-  return{...c,episodes:eps,journal:jrnl,timeline:tl};
-});setEditEp(null);}} onDelete={()=>{updCamp(c=>({...c,episodes:c.episodes.filter(e=>e.n!==editEp.n),journal:c.journal.filter(j=>j.episodeN!==editEp.n)}));setEditEp(null);}}/>}
+  // Persiste edição em camp_episodes
+  if(hasSb&&camp?._supabaseId){
+    upsertEpisode(camp._supabaseId,{...editEp,...d}).catch(e=>console.warn('[editEp] upsertEpisode falhou:',e.message));
+  }
+  setEditEp(null);
+}} onDelete={()=>{
+  updCamp(c=>({...c,episodes:c.episodes.filter(e=>e.n!==editEp.n),journal:c.journal.filter(j=>j.episodeN!==editEp.n)}));
+  // Deleta de camp_episodes
+  if(hasSb&&camp?._supabaseId){
+    deleteEpisode(camp._supabaseId,editEp.n).catch(e=>console.warn('[editEp] deleteEpisode falhou:',e.message));
+  }
+  setEditEp(null);
+}}/>}
   </>);
 
   const screenMap={

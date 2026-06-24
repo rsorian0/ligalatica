@@ -7,7 +7,8 @@ const SEED_IDS = new Set([1, 2])
 
 // Camp local → row Supabase
 function campToRow(camp, ownerId) {
-  const { id, title, sistema, status, ownerEmail, ...rest } = camp
+  // Exclui campos gerenciados por tabelas relacionais do JSONB
+  const { id, title, sistema, status, ownerEmail, players, episodes, ...rest } = camp
   return {
     local_id: String(id),
     owner_id: ownerId,
@@ -18,21 +19,60 @@ function campToRow(camp, ownerId) {
   }
 }
 
-// Row Supabase → camp local
-function rowToCamp(row) {
+// camp_players row → player local
+function rowToPlayer(p) {
   return {
+    email:      p.email,
+    name:       p.player_name,
+    char:       p.char_name,
+    role:       p.role,
+    status:     p.status,
+    xp:         p.xp,
+  }
+}
+
+// camp_episodes row → episode local
+function rowToEpisode(e) {
+  return {
+    n:        e.n,
+    title:    e.title,
+    when:     e.session_date,
+    status:   e.status,
+    summary:  e.summary,
+    mood:     e.mood     || [],
+    cenas:    e.cenas    || [],
+    arquivos: e.arquivos || [],
+  }
+}
+
+// Row Supabase → camp local
+// camp_players e camp_episodes chegam como arrays aninhados via PostgREST nested select
+function rowToCamp(row) {
+  const base = {
     id: parseInt(row.local_id, 10) || row.id,
     title: row.title,
     sistema: row.sistema,
     status: row.status,
     _supabaseId: row.id,              // mantém o id remoto para referência
     _supabaseUpdatedAt: row.updated_at, // token para optimistic lock em patchCampanha
-    owner_id: row.owner_id,           // usado para determinar role (mestre vs jogador) sem depender de ownerEmail
+    owner_id: row.owner_id,           // usado para determinar role (mestre vs jogador)
     ...(row.data || {}),
   }
+
+  // Dados das tabelas relacionais têm precedência sobre o JSONB
+  if (row.camp_players) {
+    base.players = row.camp_players.map(rowToPlayer)
+  }
+  if (row.camp_episodes) {
+    base.episodes = [...row.camp_episodes].sort((a, b) => a.n - b.n).map(rowToEpisode)
+  }
+
+  return base
 }
 
 // ── CRUD ──────────────────────────────────────────────────────────────────────
+
+const CAMP_SELECT = '*, camp_players(*), camp_episodes(*)'
 
 /**
  * Busca campanhas onde o usuário é dono.
@@ -41,7 +81,7 @@ export async function fetchCampanhas(ownerId) {
   if (!sb) return []
   const { data, error } = await sb
     .from('campanhas')
-    .select('*')
+    .select(CAMP_SELECT)
     .eq('owner_id', ownerId)
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -57,7 +97,7 @@ export async function fetchAllCampanhas() {
   if (!sb) return []
   const { data, error } = await sb
     .from('campanhas')
-    .select('*')
+    .select(CAMP_SELECT)
     .order('created_at', { ascending: false })
   if (error) throw error
   return (data || []).map(rowToCamp)
@@ -66,6 +106,7 @@ export async function fetchAllCampanhas() {
 /**
  * Cria ou atualiza uma campanha no Supabase (upsert por local_id + owner_id).
  * Ignora camps SEED (id 1 e 2).
+ * players e episodes são excluídos do JSONB — gerenciados por tabelas relacionais.
  */
 export async function upsertCampanha(camp, ownerId) {
   if (!sb || SEED_IDS.has(camp.id)) return null
@@ -83,10 +124,10 @@ export async function upsertCampanha(camp, ownerId) {
 /**
  * Aplica um patch atômico nos campos data de uma campanha existente.
  * Usa merge JSONB (data = data || p_patch), preservando chaves ausentes no patch.
- * Chaves gerenciadas por RPCs (players, invites) NÃO devem ser incluídas no patch.
+ * Chaves gerenciadas por tabelas relacionais (players, episodes, invites) são excluídas.
  *
  * @param {number} supabaseId  - ID remoto da campanha (_supabaseId)
- * @param {object} patch       - campos data a atualizar (ex: { episodios, journal })
+ * @param {object} patch       - campos data a atualizar (ex: { journal, sobre })
  * @param {string|null} expectedUpdatedAt - token de lock otimista; null = sem lock
  * @returns {string|null} novo updated_at, ou null em caso de erro
  */
@@ -103,6 +144,51 @@ export async function patchCampanha(supabaseId, patch, expectedUpdatedAt = null)
     throw error
   }
   return data  // novo updated_at (timestamptz)
+}
+
+/**
+ * Cria ou atualiza um episódio na tabela camp_episodes.
+ */
+export async function upsertEpisode(supabaseId, ep) {
+  if (!sb || !supabaseId) return
+  const { error } = await sb.rpc('upsert_camp_episode', {
+    p_campanha_id:  supabaseId,
+    p_n:            ep.n,
+    p_title:        ep.title        || '',
+    p_session_date: ep.when         || '',
+    p_status:       ep.status       || 'encerrado',
+    p_summary:      ep.summary      || '',
+    p_mood:         ep.mood         || [],
+    p_cenas:        ep.cenas        || [],
+    p_arquivos:     ep.arquivos     || [],
+    p_xp_granted:   ep.xpGranted    || {},
+  })
+  if (error) console.warn('[episodio] upsert_camp_episode falhou:', error.message)
+}
+
+/**
+ * Deleta um episódio da tabela camp_episodes.
+ */
+export async function deleteEpisode(supabaseId, n) {
+  if (!sb || !supabaseId) return
+  const { error } = await sb.rpc('delete_camp_episode', {
+    p_campanha_id: supabaseId,
+    p_n:           n,
+  })
+  if (error) console.warn('[episodio] delete_camp_episode falhou:', error.message)
+}
+
+/**
+ * Atualiza o XP de um jogador em camp_players.
+ */
+export async function updatePlayerXp(supabaseId, email, xp) {
+  if (!sb || !supabaseId) return
+  const { error } = await sb.rpc('update_camp_player_xp', {
+    p_campanha_id: supabaseId,
+    p_email:       email,
+    p_xp:          xp,
+  })
+  if (error) console.warn('[xp] update_camp_player_xp falhou:', error.message)
 }
 
 /**
