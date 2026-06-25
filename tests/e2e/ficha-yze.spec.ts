@@ -17,7 +17,8 @@ test.describe('Ficha YZE', () => {
 
     // Botão presente apenas para o mestre
     await page.getByRole('button', { name: /adicionar npc/i }).click()
-    await expect(page.getByText(/personagem/i)).toBeVisible()
+    // getByText(/personagem/i) bate em 2 elementos (h2 + label) — usar role heading
+    await expect(page.getByRole('heading', { name: /personagem/i })).toBeVisible()
 
     // Step 1 — Nome e papel
     // Placeholders reais: "Ex: Vesna" e "Ex: Batedora, Mecânico…"

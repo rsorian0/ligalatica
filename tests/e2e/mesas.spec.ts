@@ -55,9 +55,9 @@ test.describe('Mesas', () => {
     const title = await last.locator('[data-camp-title]').textContent()
 
     await last.locator('[data-kebab]').click()
-    const deleteBtn = page.getByRole('button', { name: /excluir/i })
-    await deleteBtn.waitFor({ state: 'visible' })
-    await deleteBtn.click()
+    // click() já aguarda o elemento estar visível e acionável — não precisa de waitFor separado
+    // (waitFor + click em sequência cria janela para o menu fechar entre os dois)
+    await page.getByRole('button', { name: /excluir/i }).click()
 
     // Confirmação inline no KebabMenu
     await page.getByRole('button', { name: /sim/i }).click()

@@ -25,11 +25,18 @@ test.describe('Ficha Vaesen', () => {
     await page.getByText('Andarilho', { exact: true }).click()
     await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Steps 2–6 — campos opcionais, avança em cada um
-    for (let i = 0; i < 5; i++) {
-      const btn = page.getByRole('button', { name: /continuar/i })
-      if (await btn.count() > 0) await btn.click()
-    }
+    // Step 2 — traços de personalidade (opcional)
+    await page.getByRole('button', { name: /continuar/i }).click()
+    // Step 3 — distribuição de atributos (opcional)
+    await page.getByRole('button', { name: /continuar/i }).click()
+    // Step 4 — distribuição de perícias (opcional)
+    await page.getByRole('button', { name: /continuar/i }).click()
+    // Step 5 — talento (OBRIGATÓRIO: canNext() bloqueia sem _talento)
+    // Clica no primeiro talento do arquétipo "Andarilho"
+    await page.getByText('Caminho dos Segredos', { exact: true }).click()
+    await page.getByRole('button', { name: /continuar/i }).click()
+    // Step 6 — vínculos (opcional)
+    await page.getByRole('button', { name: /continuar/i }).click()
 
     // Step 7 — Revisão: cria NPC (navega automaticamente para a ficha)
     await page.getByRole('button', { name: /criar npc/i }).click()
