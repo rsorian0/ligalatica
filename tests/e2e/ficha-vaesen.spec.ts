@@ -42,7 +42,8 @@ test.describe('Ficha Vaesen', () => {
     await page.getByRole('button', { name: /criar npc/i }).click()
 
     // App navega para a tela Ficha após criar o NPC
-    await expect(page.getByText('Ingrid E2E')).toBeVisible({ timeout: 8_000 })
+    // .first() — o nome aparece em múltiplos elementos (<span>, <h2>) na tela Ficha
+    await expect(page.getByText('Ingrid E2E').first()).toBeVisible({ timeout: 8_000 })
   })
 
   test('ficha Vaesen exibe condições físicas e mentais', async ({ page }) => {

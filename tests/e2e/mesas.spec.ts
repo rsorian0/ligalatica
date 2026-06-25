@@ -55,9 +55,10 @@ test.describe('Mesas', () => {
     const title = await last.locator('[data-camp-title]').textContent()
 
     await last.locator('[data-kebab]').click()
-    // click() já aguarda o elemento estar visível e acionável — não precisa de waitFor separado
-    // (waitFor + click em sequência cria janela para o menu fechar entre os dois)
-    await page.getByRole('button', { name: /excluir/i }).click()
+    // force:true: o KebabMenu re-renderiza ao clicar em "Excluir" (substitui botão por div de confirmação),
+    // causando detachment do DOM antes do Playwright completar a checagem de estabilidade.
+    // force:true dispara o click sem esperar estabilidade, antes da re-renderização.
+    await page.getByRole('button', { name: /excluir/i }).click({ force: true })
 
     // Confirmação inline no KebabMenu
     await page.getByRole('button', { name: /sim/i }).click()

@@ -39,7 +39,8 @@ test.describe('Ficha YZE', () => {
     await page.getByRole('button', { name: /criar npc/i }).click()
 
     // App navega para a tela Ficha após criar o NPC
-    await expect(page.getByText('Gareth E2E')).toBeVisible({ timeout: 8_000 })
+    // .first() — o nome aparece em múltiplos elementos (<span>, <h2>, <p>) na tela Ficha
+    await expect(page.getByText('Gareth E2E').first()).toBeVisible({ timeout: 8_000 })
   })
 
   test('ficha YZE exibe atributos e skill rows', async ({ page }) => {
