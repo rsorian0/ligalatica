@@ -127,3 +127,157 @@ describe('normalizeCamps', () => {
     expect(result.players).toEqual([])
   })
 })
+
+// ── Edge cases VAESEN ─────────────────────────────────────────────────────────
+
+describe('normalizeCamps — VAESEN edge cases', () => {
+  const vaesenCamp = {
+    id: 2,
+    title: 'Círculo VAESEN',
+    sistema: 'vaesen',
+    skills: ['Agilidade', 'Combate Corpo a Corpo', 'Erudição', 'Furtividade'],
+    players: [],
+  }
+
+  it('preserva condicoesFisicas existentes sem sobrescrever', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Astrid', skills: [], condicoesFisicas: [true, false, true, false] }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].condicoesFisicas).toEqual([true, false, true, false])
+  })
+
+  it('preserva condicoesMentais existentes sem sobrescrever', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Lars', skills: [], condicoesMentais: [false, false, true, true] }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].condicoesMentais).toEqual([false, false, true, true])
+  })
+
+  it('preserva souvenir existente sem sobrescrever', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Sigrid', skills: [], souvenir: { desc: 'Medalha', usadoNestaSessao: true } }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].souvenir).toEqual({ desc: 'Medalha', usadoNestaSessao: true })
+  })
+
+  it('preserva capital=0 (não confunde com falsy)', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Björk', skills: [], capital: 0 }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].capital).toBe(0)
+  })
+
+  it('preserva recursos=0 (não confunde com falsy)', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Björk', skills: [], recursos: 0 }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].recursos).toBe(0)
+  })
+
+  it('preserva carryMax existente sem sobrescrever', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Erik', skills: [], carryMax: 6 }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].carryMax).toBe(6)
+  })
+
+  it('preserva defeitos existentes', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Ulf', skills: [], defeitos: ['Fobia de escuridão', 'Pesadelos'] }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].defeitos).toEqual(['Fobia de escuridão', 'Pesadelos'])
+  })
+
+  it('preserva revelacoes existentes', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Karin', skills: [], revelacoes: ['Viu algo que não devia'] }],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].revelacoes).toEqual(['Viu algo que não devia'])
+  })
+
+  it('normaliza skills VAESEN com lvl existente', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Maja', skills: [{ n: 'Agilidade', lvl: 2 }] }],
+    }
+    const [result] = normalizeCamps([camp])
+    const agi = result.players[0].skills.find(s => s.n === 'Agilidade')
+    expect(agi).toEqual({ n: 'Agilidade', lvl: 2 })
+  })
+
+  it('skill VAESEN ausente no jogador recebe lvl 0', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [{ char: 'Maja', skills: [] }],
+    }
+    const [result] = normalizeCamps([camp])
+    const erud = result.players[0].skills.find(s => s.n === 'Erudição')
+    expect(erud).toEqual({ n: 'Erudição', lvl: 0 })
+  })
+
+  it('skill YZE ausente não tem propriedades VAESEN (sem lvl como único campo)', () => {
+    const camp = {
+      id: 3,
+      sistema: 'yze',
+      skills: ['Força'],
+      players: [{ char: 'Hélio', skills: [] }],
+    }
+    const [result] = normalizeCamps([camp])
+    const skill = result.players[0].skills[0]
+    // YZE deve ter marcada e arch, não apenas lvl
+    expect(skill).toEqual({ n: 'Força', lvl: 0, marcada: false, arch: false })
+  })
+
+  it('mix: campanha YZE e VAESEN no mesmo array preserva sistemas independentes', () => {
+    const campYZE = {
+      id: 10, sistema: 'yze', skills: ['Força'],
+      players: [{ char: 'Herói', skills: [] }],
+    }
+    const campVaesen = {
+      id: 20, sistema: 'vaesen', skills: ['Agilidade'],
+      players: [{ char: 'Investigador', skills: [] }],
+    }
+    const result = normalizeCamps([campYZE, campVaesen])
+    const yzePlayer    = result[0].players[0]
+    const vaesenPlayer = result[1].players[0]
+
+    // YZE: sem campos VAESEN
+    expect(yzePlayer.condicoesFisicas).toBeUndefined()
+    expect(yzePlayer.skills[0]).toMatchObject({ marcada: false, arch: false })
+
+    // VAESEN: sem marcada/arch, com condicoes
+    expect(vaesenPlayer.condicoesFisicas).toEqual([false, false, false, false])
+    expect(vaesenPlayer.skills[0]).not.toHaveProperty('marcada')
+  })
+
+  it('múltiplos jogadores na mesma campanha VAESEN são normalizados independentemente', () => {
+    const camp = {
+      ...vaesenCamp,
+      players: [
+        { char: 'Astrid', skills: [{ n: 'Agilidade', lvl: 3 }], recursos: 5 },
+        { char: 'Lars',   skills: [],                             recursos: 0 },
+      ],
+    }
+    const [result] = normalizeCamps([camp])
+    expect(result.players[0].recursos).toBe(5)
+    expect(result.players[0].skills.find(s => s.n === 'Agilidade')?.lvl).toBe(3)
+    expect(result.players[1].recursos).toBe(0)
+    expect(result.players[1].skills.find(s => s.n === 'Agilidade')?.lvl).toBe(0)
+  })
+})
