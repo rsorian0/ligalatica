@@ -159,7 +159,18 @@ setup('autenticar usuário de teste', async ({ page }) => {
   // Aguarda localStorage ter as DUAS campanhas antes de capturar o storageState.
   // length > 0 seria satisfeito pela YZE sozinha — length >= 2 garante que ambas estão sincronizadas.
   await page.waitForFunction(
-    () => { try { return JSON.parse(localStorage.getItem('ligalatica_camps') || '[]').length >= 2 } catch { return false } },
+    () => {
+      try {
+        // A chave agora é ligalatica_camps_<userId> — procura qualquer chave com esse prefixo
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (key && key.startsWith('ligalatica_camps_')) {
+            return JSON.parse(localStorage.getItem(key) || '[]').length >= 2
+          }
+        }
+        return false
+      } catch { return false }
+    },
     { timeout: 8_000 }
   )
   console.log('✓ localStorage com camps')
