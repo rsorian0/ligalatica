@@ -289,6 +289,14 @@ export default function App() {
   },[camp?.id,char?.email,char?.status]); // eslint-disable-line
 
   const goTo=(s)=>{setScreen(s);setDrawer(false);if(s==="mesas"){setCamp(null);setChar(null);setUpgrade(null);}};
+
+  // Auto-abre wizard de ficha ao entrar na mesa como jogador sem ficha criada
+  useEffect(()=>{
+    if(screen!=="mesa"||role!=="jogador"||!camp||modal) return;
+    const semFicha=!char||!char.char||char.status==="convidado";
+    if(semFicha) setModal("ficha");
+  },[screen,camp?.id,role]); // eslint-disable-line
+
   const logout=async()=>{
     const uid=user?.id;
     if(hasSb)await sb.auth.signOut();
