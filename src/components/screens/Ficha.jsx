@@ -459,8 +459,8 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
           {/* info */}
           <div style={{flex:1,minWidth:200}}>
             <h2 style={{fontSize:20,fontWeight:700,color:C.parch,margin:"0 0 1px"}}>{char.char}</h2>
-            <p style={{fontSize:12,fontWeight:600,color:`${C.gold}90`,margin:"0 0 4px"}}>{char.role}</p>
-            {char.concept&&<p style={{fontSize:11,color:`${C.parch}45`,fontStyle:"italic",margin:"0 0 10px",lineHeight:1.5}}>{char.concept}</p>}
+            <p style={{fontSize:12,fontWeight:600,color:`${C.gold}90`,margin:"0 0 4px"}}>{isVaesen?char.arquétipo:char.role}</p>
+            {!isVaesen&&char.concept&&<p style={{fontSize:11,color:`${C.parch}45`,fontStyle:"italic",margin:"0 0 10px",lineHeight:1.5}}>{char.concept}</p>}
             <div style={{display:"flex",gap:20,flexWrap:"wrap"}}>
               <div>
                 <p style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.6,color:`${C.parch}25`,margin:"0 0 1px"}}>Jogador</p>
