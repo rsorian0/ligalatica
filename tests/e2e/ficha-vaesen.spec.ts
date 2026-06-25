@@ -21,8 +21,8 @@ test.describe('Ficha Vaesen', () => {
 
     // Step 1 — Nome + seleciona arquétipo (primeiro da lista: "Andarilho")
     await page.getByPlaceholder(/nome/i).fill('Ingrid E2E')
-    // Clica no card do primeiro arquétipo disponível
-    await page.getByText('Andarilho').click()
+    // exact:true evita strict mode violation com elementos pai que também contêm "Andarilho"
+    await page.getByText('Andarilho', { exact: true }).click()
     await page.getByRole('button', { name: /continuar/i }).click()
 
     // Steps 2–6 — campos opcionais, avança em cada um

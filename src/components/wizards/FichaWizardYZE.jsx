@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { C, S } from "../../constants/theme.js";
-import { CHAR0 } from "../../constants/vaesen.js";
+import { CHAR0, WIZ0 } from "../../constants/vaesen.js";
 import { Ico } from "../ui/Ico.jsx";
 import { Overlay, ModalBar } from "../ui/Overlay.jsx";
 
@@ -9,11 +9,12 @@ export function FichaModal({ mode, initialData, setModal, onDone, camp, isNpc=fa
   const initData = mode==='edit' ? {...initialData} : {...CHAR0};
   // Pre-populate attributes/skills for distribution step
   if(mode!=='edit' && camp) {
-    // Fallback para camps criados sem attrs/skills (ex: seed de CI ou campanha antiga)
-    const campAttrs = camp.attrs?.length ? camp.attrs : CHAR0.attrs;
-    const campSkills = camp.skills?.length ? camp.skills : CHAR0.skills;
-    const campAttrBudget = camp.attrBudget ?? CHAR0.attrBudget;
-    const campSkillBudget = camp.skillBudget ?? CHAR0.skillBudget;
+    // Fallback para camps criados sem attrs/skills (ex: seed de CI ou campanha antiga).
+    // WIZ0 tem os defaults canônicos do sistema YZE: attrs, skills, attrBudget, skillBudget.
+    const campAttrs = camp.attrs?.length ? camp.attrs : WIZ0.attrs;
+    const campSkills = camp.skills?.length ? camp.skills : WIZ0.skills;
+    const campAttrBudget = camp.attrBudget ?? WIZ0.attrBudget;
+    const campSkillBudget = camp.skillBudget ?? WIZ0.skillBudget;
     // NPC: sem limite de pontos — mestre define livremente
     initData._attrs = campAttrs.map((k,i)=>({k,cur:2,max:isNpc?20:(i===0?5:4),key:i===0}));
     initData._skills = campSkills.map(n=>({n,lvl:0,arch:false,marcada:false}));

@@ -20,8 +20,9 @@ test.describe('Ficha YZE', () => {
     await expect(page.getByText(/personagem/i)).toBeVisible()
 
     // Step 1 — Nome e papel
-    await page.getByPlaceholder(/nome do personagem/i).fill('Gareth E2E')
-    await page.getByPlaceholder(/arquétipo.*papel|papel.*função/i).fill('Guerreiro')
+    // Placeholders reais: "Ex: Vesna" e "Ex: Batedora, Mecânico…"
+    await page.getByPlaceholder(/vesna/i).fill('Gareth E2E')
+    await page.getByPlaceholder(/batedora/i).fill('Guerreiro')
     await page.getByRole('button', { name: /continuar/i }).click()
 
     // Step 2 — Motivações (campos opcionais — só avança)
