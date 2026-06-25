@@ -217,6 +217,26 @@ export async function updatePlayerInCamp(campanhaId, charName, status = 'rascunh
 }
 
 /**
+ * Marca um convite como recusado na tabela invites (por token ou por email+campId).
+ * Impede que syncPendingInvites re-injete o convite após refresh.
+ */
+export async function declineInviteInDb(token, email, campId) {
+  if (!sb) return
+  // Tenta primeiro por token (mais preciso)
+  if (token) {
+    await sb.from('invites').update({ status: 'recusado' }).eq('token', token).catch(() => {})
+    return
+  }
+  // Fallback: por email + campanha
+  if (email && campId) {
+    await sb.from('invites').update({ status: 'recusado' })
+      .eq('invitee_email', email)
+      .eq('campanha_id', campId)
+      .catch(() => {})
+  }
+}
+
+/**
  * Busca convites pendentes pelo email do jogador.
  * Usado no login para detectar convites de mesas onde o jogador ainda não tinha conta.
  */

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchAllCampanhas, fetchCampanhaById, deleteCampanha, upsertCampanha, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite, acceptInviteByToken, declineInviteInDb } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { sendPush, getUserIdByEmail } from './lib/push.js';
 import { fetchNotifs, markNotifRead } from './lib/notifications.js';
@@ -649,6 +649,8 @@ export default function App() {
     const target=camps.find(c=>c.id===notif.campId);
     setNotifications(prev=>prev.map(n=>n.id===notif.id?{...n,read:true}:n));
     if(notif._dbId) markNotifRead(notif._dbId).catch(()=>{});
+    // Marca o convite como recusado no banco — impede que syncPendingInvites o reinjete no refresh
+    declineInviteInDb(notif.url, user?.email, notif.campId).catch(()=>{});
     // Notifica mestre — usa campTitle da notif como fallback se a mesa não estiver no estado local
     const ownerEmail=target?.ownerEmail||notif.ownerEmail;
     const campTitle=target?.title||notif.campTitle||"sua mesa";
