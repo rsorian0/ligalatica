@@ -264,6 +264,42 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
   const isVaesen = char?.sistema==="vaesen" || camp?.sistema==="vaesen";
   const [exportingPDF, setExportingPDF] = useState(false);
   const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
+  const avatarInputRef = useRef(null);
+
+  const uploadAvatar = (file) => {
+    if(!file||!file.type.startsWith("image/"))return;
+    const reader=new FileReader();
+    reader.onload=(e)=>{
+      const img=new Image();
+      img.onload=()=>{
+        const canvas=document.createElement("canvas");
+        canvas.width=800;canvas.height=800;
+        const ctx=canvas.getContext("2d");
+        const min=Math.min(img.width,img.height);
+        const sx=(img.width-min)/2,sy=(img.height-min)/2;
+        ctx.drawImage(img,sx,sy,min,min,0,0,800,800);
+        const campId=camp?._supabaseId||camp?.id||'local';
+        const userId=user?.id;
+        if(userId&&campId!=='local'){
+          canvas.toBlob(async(blob)=>{
+            try{
+              const {publicUrl,storagePath}=await uploadCharAvatar(blob,userId,campId);
+              updChar(p=>({...p,avatar:publicUrl,avatarPath:storagePath}));
+              showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+            }catch(err){
+              console.error('[avatar] upload falhou:',err.message);
+              showToast('Erro ao fazer upload da foto. Tente novamente.','error');
+            }
+          },"image/jpeg",.92);
+        }else{
+          updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
+          showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
+        }
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   // ── Migração progressiva: base64 → Supabase Storage ──────────────────────
   // Se a ficha tem um avatar base64 legado (data:image/...), faz upload silencioso
@@ -392,87 +428,61 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
           </div>
         </div>
       ))}
+      {/* ── Hero: identidade do personagem ─────────────────────────────── */}
+      {!upgrade&&(
+        <div style={{background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",borderRadius:14,padding:"18px 20px",marginBottom:16,display:"flex",gap:18,alignItems:"center",flexWrap:"wrap"}}>
+          {/* avatar */}
+          <div style={{position:"relative",flexShrink:0}}>
+            <div style={{cursor:"pointer"}}
+              onClick={()=>{if(char.avatar){setShowAvatarLightbox(true);return;}if(canEdit)avatarInputRef.current?.click();}}
+              title={char.avatar?"Ver foto em tamanho maior":(canEdit?"Clique para adicionar foto":undefined)}>
+              {char.avatar
+                ?<img src={char.avatar} style={{width:80,height:80,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block"}} alt={char.char}/>
+                :<div style={{width:80,height:80,borderRadius:"50%",background:"rgba(255,255,255,.06)",border:`2px solid ${C.gold}30`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
+              }
+              {canEdit&&!char.avatar&&(
+                <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
+                  onMouseEnter={e=>e.currentTarget.style.opacity=1}
+                  onMouseLeave={e=>e.currentTarget.style.opacity=0}>
+                  <Ico k="camera" sz={3}/><span style={{fontSize:9,color:"#fff",fontWeight:700,letterSpacing:.5}}>FOTO</span>
+                </div>
+              )}
+            </div>
+            {canEdit&&char.avatar&&(
+              <span onClick={e=>{e.stopPropagation();avatarInputRef.current?.click();}} title="Alterar foto"
+                style={{position:"absolute",bottom:0,right:0,width:22,height:22,borderRadius:"50%",background:C.gold,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 4px rgba(0,0,0,.5)",cursor:"pointer"}}>
+                <Ico k="camera" sz={2}/>
+              </span>
+            )}
+            <input ref={avatarInputRef} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{if(e.target.files[0])uploadAvatar(e.target.files[0]);e.target.value="";}}/>
+          </div>
+          {/* info */}
+          <div style={{flex:1,minWidth:200}}>
+            <h2 style={{fontSize:20,fontWeight:700,color:C.parch,margin:"0 0 1px"}}>{char.char}</h2>
+            <p style={{fontSize:12,fontWeight:600,color:`${C.gold}90`,margin:"0 0 4px"}}>{char.role}</p>
+            {char.concept&&<p style={{fontSize:11,color:`${C.parch}45`,fontStyle:"italic",margin:"0 0 10px",lineHeight:1.5}}>{char.concept}</p>}
+            <div style={{display:"flex",gap:20,flexWrap:"wrap"}}>
+              <div>
+                <p style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.6,color:`${C.parch}25`,margin:"0 0 1px"}}>Jogador</p>
+                <p style={{fontSize:12,color:`${C.parch}60`,margin:0}}>{char.name}</p>
+              </div>
+              {camp?.title&&<div>
+                <p style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.6,color:`${C.parch}25`,margin:"0 0 1px"}}>Campanha</p>
+                <p style={{fontSize:12,color:`${C.parch}60`,margin:0}}>{camp.title}</p>
+              </div>}
+              {!char.isNpc&&<div>
+                <p style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.6,color:`${C.parch}25`,margin:"0 0 1px"}}>XP</p>
+                <p style={{fontSize:18,fontWeight:900,color:C.gold,margin:0,lineHeight:1}}>{char.xp||0}</p>
+              </div>}
+            </div>
+          </div>
+        </div>
+      )}
       {/* ficha completa */}
       {!upgrade&&(
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:16,alignItems:"start"}}>
           {/* coluna mecânica */}
           <div style={{display:"flex",flexDirection:"column",gap:16}}>
-            <div style={{display:"flex",alignItems:"center",gap:14,paddingBottom:16,borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-              {(()=>{
-                const avatarInputRef2 = {current:null};
-                const uploadAvatar = (file) => {
-                  if(!file||!file.type.startsWith("image/"))return;
-                  const reader=new FileReader();
-                  reader.onload=(e)=>{
-                    const img=new Image();
-                    img.onload=()=>{
-                      const canvas=document.createElement("canvas");
-                      canvas.width=800;canvas.height=800;
-                      const ctx=canvas.getContext("2d");
-                      const min=Math.min(img.width,img.height);
-                      const sx=(img.width-min)/2,sy=(img.height-min)/2;
-                      ctx.drawImage(img,sx,sy,min,min,0,0,800,800);
-                      // Tenta upload para Supabase Storage; fallback para base64 se offline/sem sessão
-                      const campId=camp?._supabaseId||camp?.id||'local';
-                      const userId=user?.id;
-                      if(userId&&campId!=='local'){
-                        canvas.toBlob(async(blob)=>{
-                          try{
-                            const {publicUrl,storagePath}=await uploadCharAvatar(blob,userId,campId);
-                            updChar(p=>({...p,avatar:publicUrl,avatarPath:storagePath}));
-                            showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
-                          }catch(err){
-                            console.error('[avatar] upload falhou:',err.message);
-                            showToast('Erro ao fazer upload da foto. Tente novamente.','error');
-                          }
-                        },"image/jpeg",.92);
-                      }else{
-                        // Sem sessão Supabase — salva base64 localmente
-                        updChar(p=>({...p,avatar:canvas.toDataURL("image/jpeg",.92)}));
-                        showToast(char.avatar?"Foto atualizada":"Foto adicionada","success");
-                      }
-                    };
-                    img.src=e.target.result;
-                  };
-                  reader.readAsDataURL(file);
-                };
-                return (
-                  <div style={{position:"relative",flexShrink:0}}>
-                    {/* Avatar — clicável para lightbox (com foto) ou upload (canEdit sem foto) */}
-                    <div style={{cursor:"pointer"}}
-                      onClick={()=>{
-                        if(char.avatar) { setShowAvatarLightbox(true); return; }
-                        if(canEdit) avatarInputRef2.current?.click();
-                      }}
-                      title={char.avatar?"Ver foto em tamanho maior":(canEdit?"Clique para adicionar foto":undefined)}>
-                      {char.avatar
-                        ?<img src={char.avatar} style={{width:96,height:96,borderRadius:"50%",objectFit:"cover",border:`2px solid ${C.gold}50`,display:"block",imageRendering:"high-quality"}} alt={char.char}/>
-                        :<div style={{width:96,height:96,borderRadius:"50%",background:C.nightLight,border:`2px solid ${C.gold}40`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:34,fontWeight:900,color:C.gold}}>{char.char.charAt(0)}</div>
-                      }
-                      {canEdit&&!char.avatar&&(
-                        <div style={{position:"absolute",inset:0,borderRadius:"50%",background:"rgba(0,0,0,.45)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,opacity:0,transition:"opacity .15s"}}
-                          onMouseEnter={e=>e.currentTarget.style.opacity=1}
-                          onMouseLeave={e=>e.currentTarget.style.opacity=0}>
-                          <Ico k="camera" sz={3}/>
-                          <span style={{fontSize:9,color:"#fff",fontWeight:700,letterSpacing:.5}}>FOTO</span>
-                        </div>
-                      )}
-                    </div>
-                    {/* Botão de câmera — só aparece quando canEdit e já tem foto */}
-                    {canEdit&&char.avatar&&(
-                      <span
-                        onClick={e=>{e.stopPropagation();avatarInputRef2.current?.click();}}
-                        title="Alterar foto"
-                        style={{position:"absolute",bottom:0,right:0,width:22,height:22,borderRadius:"50%",background:C.gold,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 1px 4px rgba(0,0,0,.5)",cursor:"pointer"}}>
-                        <Ico k="camera" sz={2}/>
-                      </span>
-                    )}
-                    <input ref={el=>avatarInputRef2.current=el} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{if(e.target.files[0])uploadAvatar(e.target.files[0]);e.target.value="";}}/>
-                  </div>
-                );
-              })()}
-              <div><h2 style={{fontSize:20,fontWeight:700,color:C.parch,margin:0}}>{char.char}</h2><p style={{fontSize:12,color:`${C.parch}50`}}>{char.role} · {char.name}</p>{char.concept&&<p style={{fontSize:11,color:`${C.parch}30`,fontStyle:"italic",marginTop:2}}>{char.concept}</p>}</div>
-            </div>
             {/* atributos */}
             <div><p style={{...S.label,display:"flex",alignItems:"center",gap:4}}><Ico k="bolt" sz={2}/> Atributos</p>
               {/* M3: broken banner */}
@@ -691,7 +701,6 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                 })()}
               </div>
             </div>
-            {!char.isNpc&&<div style={{...S.card,padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:13,color:`${C.parch}50`}}>Experiência</span><span style={{fontSize:26,fontWeight:900,color:C.gold}}>{char.xp||0} XP</span></div>}
           </div>
           {/* coluna narrativa */}
           <div style={{display:"flex",flexDirection:"column",gap:16}}>
