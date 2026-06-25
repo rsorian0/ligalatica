@@ -167,7 +167,7 @@ export function EpisodioWizard({camp,setModal,onDone}) {
           ["Atmosfera",d.mood.join(", ")||"—"],
           ["Registro",d.summary?`${d.summary.slice(0,60)}…`:"(vazio)"],
           ["Cenas / marcos",`${d.cenas.filter(c=>c.title).length} registradas`],
-          ["Arquivos",d.arquivos.length?`${d.arquivos.length} arquivo${d.arquivos.length>1?"s":""}`:"nenhum"],
+          ["Arquivos",(d.arquivos||[]).length?`${(d.arquivos||[]).length} arquivo${(d.arquivos||[]).length>1?"s":""}`:"nenhum"],
           ["XP",(()=>liberados.map(p=>`${p.char}: ${d.xp[p.char]||0}`).join(" · ")||"nenhuma ficha")()],
         ].map(([k,v])=>(
           <div key={k} style={rowStyle}>

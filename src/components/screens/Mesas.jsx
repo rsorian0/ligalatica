@@ -56,7 +56,7 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
               <h3 data-camp-title style={{fontSize:16,fontWeight:700,color:C.parch,margin:"0 0 6px",lineHeight:1.3}}>{c.title}</h3>
               {myChar&&<p style={{fontSize:11,color:`${C.parch}50`,marginBottom:8}}>Como {myChar.char}</p>}
               <div style={{display:"flex",gap:14,fontSize:12,color:`${C.parch}40`}}>
-                <span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="people" sz={2}/> {c.players.length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="book" sz={2}/> {c.journal.length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="fire" sz={2}/> {c.episodes.length}</span>
+                <span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="people" sz={2}/> {(c.players||[]).length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="book" sz={2}/> {(c.journal||[]).length}</span><span style={{display:"flex",alignItems:"center",gap:3}}><Ico k="fire" sz={2}/> {(c.episodes||[]).length}</span>
               </div>
             </div>
           </div>

@@ -247,7 +247,7 @@ export default function Arquivos({camp, role, updCamp, goTo, user}) {
                 <div style={{padding:"10px 16px",borderBottom:"1px solid rgba(255,255,255,.06)",display:"flex",alignItems:"center",gap:8}}>
                   <span style={S.eyebrow}>EP. {ep.n}</span>
                   <span style={{fontSize:13,fontWeight:600,color:C.parch,flex:1,marginLeft:6}}>{ep.title}</span>
-                  <span style={{fontSize:11,color:`${C.parch}30`}}>{ep.arquivos.length} arquivo{ep.arquivos.length>1?"s":""}</span>
+                  <span style={{fontSize:11,color:`${C.parch}30`}}>{(ep.arquivos||[]).length} arquivo{(ep.arquivos||[]).length>1?"s":""}</span>
                   <button onClick={()=>goTo("diario")} style={{background:"none",border:"none",cursor:"pointer",fontSize:11,color:`${C.gold}60`,padding:"0 0 0 12px",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:4}}><Ico k="book" sz={2}/> ver episódio</button>
                 </div>
                 <div style={{padding:12,display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:10}}>

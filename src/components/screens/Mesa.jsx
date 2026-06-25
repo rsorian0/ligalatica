@@ -86,7 +86,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
           <p style={{...S.label,marginBottom:12}}>Episódios</p>
           <div style={{...S.card,overflow:"hidden"}}>
             {(camp?.episodes||[]).map((episode,i)=>(
-              <div key={episode.n} style={{padding:"12px 14px",borderBottom:i<(camp.episodes.length-1)?"1px solid rgba(255,255,255,.06)":"none"}}>
+              <div key={episode.n} style={{padding:"12px 14px",borderBottom:i<((camp.episodes||[]).length-1)?"1px solid rgba(255,255,255,.06)":"none"}}>
                 <div style={{display:"flex",justifyContent:"space-between",marginBottom:2,alignItems:"center"}}>
                   <span onClick={()=>goTo("diario")} style={{fontSize:10,color:`${C.parch}30`,fontWeight:700,cursor:"pointer"}}>EP. {episode.n}</span>
                   <div style={{display:"flex",gap:4,alignItems:"center"}}>

@@ -53,7 +53,7 @@ export default function Diario({camp,goTo,role,updCamp}) {
           )}
           {/* arquivos */}
           {(ep.arquivos||[]).length>0&&(
-            <button onClick={()=>goTo("arquivos")} style={{background:"none",border:"none",cursor:"pointer",padding:0,fontSize:11,color:`${C.gold}60`,marginTop:12,display:"flex",alignItems:"center",gap:4}}><Ico k="folder_" sz={2}/> {ep.arquivos.length} arquivo{ep.arquivos.length>1?"s":""} anexado{ep.arquivos.length>1?"s":""} · ver todos →</button>
+            <button onClick={()=>goTo("arquivos")} style={{background:"none",border:"none",cursor:"pointer",padding:0,fontSize:11,color:`${C.gold}60`,marginTop:12,display:"flex",alignItems:"center",gap:4}}><Ico k="folder_" sz={2}/> {(ep.arquivos||[]).length} arquivo{(ep.arquivos||[]).length>1?"s":""} anexado{(ep.arquivos||[]).length>1?"s":""} · ver todos →</button>
           )}
         </div>
       ))}
