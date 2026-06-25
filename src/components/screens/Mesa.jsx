@@ -109,7 +109,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                 </div>}
               </div>
             ))}
-            {!camp?.episodes.length&&<p style={{padding:24,textAlign:"center",color:`${C.parch}30`,fontSize:12,fontStyle:"italic"}}>Nenhum episódio ainda.</p>}
+            {!(camp?.episodes||[]).length&&<p style={{padding:24,textAlign:"center",color:`${C.parch}30`,fontSize:12,fontStyle:"italic"}}>Nenhum episódio ainda.</p>}
           </div>
         </div>
       </div>

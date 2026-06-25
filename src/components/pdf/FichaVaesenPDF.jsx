@@ -139,14 +139,12 @@ function ValBox({ value }) {
   )
 }
 
-function FieldText({ label, value, lines = 1 }) {
+function FieldText({ label, value }) {
+  if (!value) return null
   return (
     <View style={{ marginBottom: 6 }}>
       {label && <Text style={s.fLabel}>{label}</Text>}
-      {value
-        ? <Text style={s.fValue}>{value}</Text>
-        : Array.from({ length: lines }).map((_, i) => <View key={i} style={s.fLine} />)
-      }
+      <Text style={s.fValue}>{value}</Text>
     </View>
   )
 }
@@ -252,152 +250,89 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
           {/* ════ COLUNA ESQUERDA ════ */}
           <View style={s.colL}>
 
-            {/* Bloco de informações */}
-            <View style={s.infoBlock}>
-              <FieldText label="Nome" value={char.char} />
-              <View style={s.infoRow}>
-                <View style={s.infoHalf}>
-                  <FieldText label="Idade / Faixa Etária" value={char.faixaEtaria} />
-                </View>
-                <View style={s.infoHalf}>
-                  <FieldText label="Arquétipo" value={arch?.label || char.arquétipo} />
-                </View>
-              </View>
-            </View>
+            {/* Narrativo — só campos preenchidos */}
+            <FieldText label="Motivação"      value={char.motivacao} />
+            <FieldText label="Trauma / Visão" value={char.trauma} />
+            <FieldText label="Segredo Sombrio" value={char.segredoSombrio} />
+            <FieldText label="Aparência"      value={char.aparencia} />
+            <FieldText label="Biografia"      value={char.bio} />
 
-            {/* Narrativo pessoal */}
-            <FieldText label="Motivação"      value={char.motivacao}      lines={2} />
-            <FieldText label="Trauma / Visão" value={char.trauma}         lines={2} />
-            <FieldText label="Segredo Sombrio" value={char.segredoSombrio} lines={2} />
-            {char.aparencia && <FieldText label="Aparência" value={char.aparencia} lines={2} />}
-
-            {/* Relacionamentos */}
-            <SecBar label="Relacionamentos" />
-            <View style={{ marginBottom: 6 }}>
-              {[1,2,3,4].map(i => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
-                  <Text style={{ fontSize: 6.5, color: C.muted, width: 22 }}>PJ {i}:</Text>
-                  <View style={{ flex: 1, borderBottom: `0.75px solid ${C.border}`, height: 13 }} />
-                </View>
-              ))}
-            </View>
-
-            {/* Talentos | Revelações & Defeitos */}
-            <View style={[s.miniRow, { marginBottom: 6 }]}>
-              <View style={s.miniCol}>
+            {/* Talentos */}
+            {talents.length > 0 && (
+              <>
                 <SecBar label="Talentos" />
-                <View style={s.miniCard}>
-                  {talents.length > 0
-                    ? talents.map((t, i) => (
-                      <View key={i} style={{ marginBottom: 4 }}>
-                        <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: C.teal }}>{t.n}</Text>
-                        {t.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{t.desc}</Text>}
-                        {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.borderLt}`, marginTop: 3 }} />}
-                      </View>
-                    ))
-                    : <>
-                      <View style={s.fLine} /><View style={s.fLine} /><View style={s.fLine} />
-                    </>
-                  }
+                <View style={[s.miniCard, { marginBottom: 6 }]}>
+                  {talents.map((t, i) => (
+                    <View key={i} style={{ marginBottom: 4 }}>
+                      <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: C.teal }}>{t.n}</Text>
+                      {t.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{t.desc}</Text>}
+                      {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.borderLt}`, marginTop: 3 }} />}
+                    </View>
+                  ))}
                 </View>
-              </View>
-              <View style={s.miniCol}>
-                <SecBar label="Revelações & Defeitos" />
-                <View style={s.miniCard}>
-                  {[...revelacoes.map(r => ({...r, tipo:'rev'})), ...defeitos.map(d => ({...d, tipo:'def'}))].length > 0
-                    ? [...revelacoes.map(r => ({...r, tipo:'rev'})), ...defeitos.map(d => ({...d, tipo:'def'}))].map((item, i) => (
-                      <View key={i} style={{ marginBottom: 4 }}>
-                        <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: item.tipo === 'rev' ? C.green : C.red }}>{item.n}</Text>
-                        {item.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{item.desc}</Text>}
-                      </View>
-                    ))
-                    : <>
-                      <View style={s.fLine} /><View style={s.fLine} /><View style={s.fLine} />
-                    </>
-                  }
-                </View>
-              </View>
-            </View>
+              </>
+            )}
 
-            {/* Vantagens | Equipamento */}
-            <View style={[s.miniRow, { marginBottom: 6 }]}>
-              <View style={s.miniCol}>
-                <SecBar label="Vantagens" />
-                <View style={s.miniCard}>
-                  <View style={s.fLine} /><View style={s.fLine} /><View style={s.fLine} />
+            {/* Revelações & Defeitos */}
+            {(revelacoes.length > 0 || defeitos.length > 0) && (
+              <>
+                <SecBar label="Revelações & Defeitos" />
+                <View style={[s.miniCard, { marginBottom: 6 }]}>
+                  {[...revelacoes.map(r => ({...r, tipo:'rev'})), ...defeitos.map(d => ({...d, tipo:'def'}))].map((item, i) => (
+                    <View key={i} style={{ marginBottom: 4 }}>
+                      <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: item.tipo === 'rev' ? C.green : C.red }}>{item.n}</Text>
+                      {item.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{item.desc}</Text>}
+                      {i < (revelacoes.length + defeitos.length) - 1 && <View style={{ borderBottom: `0.5px solid ${C.borderLt}`, marginTop: 3 }} />}
+                    </View>
+                  ))}
                 </View>
-              </View>
-              <View style={s.miniCol}>
+              </>
+            )}
+
+            {/* Equipamento */}
+            {gear.length > 0 && (
+              <>
                 <SecBar label="Equipamento" />
-                <View style={s.miniCard}>
-                  {gear.length > 0
-                    ? gear.slice(0, 6).map((g, i) => (
-                      <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.borderLt}` }}>
-                        <Text style={s.miniItem}>{g.n}</Text>
-                        {g.w && <Text style={{ fontSize: 7, color: C.muted }}>{g.w}</Text>}
-                      </View>
-                    ))
-                    : <>
-                      <View style={s.fLine} /><View style={s.fLine} /><View style={s.fLine} />
-                    </>
-                  }
+                <View style={[s.miniCard, { marginBottom: 6 }]}>
+                  {gear.map((g, i) => (
+                    <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.borderLt}` }}>
+                      <Text style={s.miniItem}>{g.n}</Text>
+                      {g.w && <Text style={{ fontSize: 7, color: C.muted }}>Peso {g.w}</Text>}
+                    </View>
+                  ))}
                 </View>
-              </View>
-            </View>
+              </>
+            )}
 
             {/* Armadura */}
-            <SecBar label="Armadura" />
-            <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.armHead}>Nome</Text>
-                <View style={{ borderBottom: `0.75px solid ${C.border}`, height: 16 }}>
-                  {char.armor?.name && <Text style={{ fontSize: 8, color: C.text }}>{char.armor.name}</Text>}
+            {char.armor?.name && (
+              <>
+                <SecBar label="Armadura" />
+                <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.armHead}>Nome</Text>
+                    <Text style={{ fontSize: 8, color: C.text, marginTop: 2 }}>{char.armor.name}</Text>
+                  </View>
+                  {char.armor.rating > 0 && (
+                    <View style={{ width: 44 }}>
+                      <Text style={s.armHead}>Proteção</Text>
+                      <Text style={{ fontSize: 11, fontFamily: 'Helvetica-Bold', color: C.text }}>{char.armor.rating}</Text>
+                    </View>
+                  )}
                 </View>
-              </View>
-              <View style={{ width: 44 }}>
-                <Text style={s.armHead}>Proteção</Text>
-                <View style={[s.valBox, { width: 36, height: 16 }]}>
-                  {char.armor?.rating > 0 && <Text style={s.valNum}>{char.armor.rating}</Text>}
-                </View>
-              </View>
-              <View style={{ width: 44 }}>
-                <Text style={s.armHead}>Agilidade</Text>
-                <View style={[s.valBox, { width: 36, height: 16 }]} />
-              </View>
-            </View>
-
-            {/* Armas */}
-            <SecBar label="Armas" />
-            <View style={s.miniCard}>
-              <View style={[s.armRow, { borderBottom: `0.75px solid ${C.border}` }]}>
-                <Text style={[s.armHead, { flex: 1 }]}>Nome</Text>
-                <Text style={[s.armHead, { width: 28 }]}>Dano</Text>
-                <Text style={[s.armHead, { width: 40 }]}>Distância</Text>
-                <Text style={[s.armHead, { width: 28 }]}>Bônus</Text>
-              </View>
-              {[0,1,2].map(i => (
-                <View key={i} style={s.armRow}>
-                  <View style={{ flex: 1, borderBottom: `0.5px solid ${C.borderLt}`, height: 14, marginRight: 4 }} />
-                  <View style={{ width: 24, height: 14, border: `0.75px solid ${C.borderLt}`, marginRight: 4 }} />
-                  <View style={{ width: 36, height: 14, border: `0.75px solid ${C.borderLt}`, marginRight: 4 }} />
-                  <View style={{ width: 24, height: 14, border: `0.75px solid ${C.borderLt}` }} />
-                </View>
-              ))}
-            </View>
+              </>
+            )}
 
             {/* Souvenir */}
-            <SecBar label="Souvenir" />
-            <View style={s.miniCard}>
-              {souvenir.desc
-                ? <>
+            {souvenir.desc && (
+              <>
+                <SecBar label="Souvenir" />
+                <View style={s.miniCard}>
                   <Text style={{ fontSize: 8, color: C.text, lineHeight: 1.4 }}>{souvenir.desc}</Text>
                   {souvenir.usadoNestaSessao && <Text style={{ fontSize: 6.5, color: C.red, marginTop: 2 }}>✓ Usado nesta sessão</Text>}
-                </>
-                : <>
-                  <View style={s.fLine} /><View style={s.fLine} /><View style={s.fLine} />
-                </>
-              }
-            </View>
+                </View>
+              </>
+            )}
 
           </View>
 

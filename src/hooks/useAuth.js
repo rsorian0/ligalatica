@@ -41,7 +41,7 @@ export function useAuth({
     const fallbackName = session.user.user_metadata?.name || session.user.email.split('@')[0]
     let name = fallbackName, avatarId = null
     try {
-      const { data: prof } = await sb.from('profiles').select('name,avatar_id').eq('id', session.user.id).single()
+      const { data: prof } = await sb.from('profiles').select('name,avatar_id').eq('id', session.user.id).maybeSingle()
       if (prof) {
         name     = prof.name     || fallbackName
         avatarId = prof.avatar_id != null ? Number(prof.avatar_id) : null
