@@ -1,32 +1,28 @@
 /**
  * Testes unitários — src/lib/fichas.js
- *
- * Cobre: upsertFicha, fetchMyInvites, acceptInviteByToken, fetchFichas, createInvite
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// ── Mock do Supabase (mesmo padrão de campanhas.test.js) ─────────────────────
+// ── Mock hoisted do Supabase ──────────────────────────────────────────────────
+const { sbMock, chain } = vi.hoisted(() => {
+  const chain = {
+    select: vi.fn().mockReturnThis(),
+    eq:     vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    upsert: vi.fn().mockReturnThis(),
+    delete: vi.fn(),
+    gt:     vi.fn(),
+    single: vi.fn(),
+    limit:  vi.fn(),
+  }
+  const sbMock = {
+    from: vi.fn().mockReturnValue(chain),
+    rpc:  vi.fn(),
+  }
+  return { sbMock, chain }
+})
 
-let resolveWith = { data: null, error: null }
-
-const chain = {
-  select:  vi.fn().mockReturnThis(),
-  eq:      vi.fn().mockReturnThis(),
-  update:  vi.fn().mockReturnThis(),
-  upsert:  vi.fn().mockReturnThis(),
-  delete:  vi.fn().mockReturnThis(),
-  gt:      vi.fn().mockReturnThis(),
-  single:  vi.fn().mockImplementation(() => Promise.resolve(resolveWith)),
-  limit:   vi.fn().mockImplementation(() => Promise.resolve(resolveWith)),
-}
-
-const sbMock = {
-  from: vi.fn().mockReturnValue(chain),
-  rpc:  vi.fn().mockImplementation(() => Promise.resolve(resolveWith)),
-}
-
-vi.mock('../../lib/supabase.js', () => ({ sb: sbMock, hasSb: true }))
-vi.mock('../supabase.js',        () => ({ sb: sbMock, hasSb: true }))
+vi.mock('../supabase.js', () => ({ sb: sbMock, hasSb: true }))
 
 import {
   upsertFicha,
@@ -36,19 +32,19 @@ import {
   createInvite,
 } from '../fichas.js'
 
+// ── Setup ─────────────────────────────────────────────────────────────────────
 beforeEach(() => {
   vi.clearAllMocks()
-  resolveWith = { data: null, error: null }
+  sbMock.from.mockReturnValue(chain)
   chain.select.mockReturnThis()
   chain.eq.mockReturnThis()
   chain.update.mockReturnThis()
   chain.upsert.mockReturnThis()
-  chain.delete.mockReturnThis()
-  chain.gt.mockReturnThis()
-  chain.single.mockImplementation(() => Promise.resolve(resolveWith))
-  chain.limit.mockImplementation(() => Promise.resolve(resolveWith))
-  sbMock.from.mockReturnValue(chain)
-  sbMock.rpc.mockImplementation(() => Promise.resolve(resolveWith))
+  chain.delete.mockResolvedValue({ data: null, error: null })
+  chain.gt.mockResolvedValue({ data: [], error: null })
+  chain.single.mockResolvedValue({ data: null, error: null })
+  chain.limit.mockResolvedValue({ data: [], error: null })
+  sbMock.rpc.mockResolvedValue({ data: null, error: null })
 })
 
 // ── upsertFicha ───────────────────────────────────────────────────────────────
@@ -67,9 +63,7 @@ describe('upsertFicha', () => {
   })
 
   it('chama RPC upsert_ficha com parâmetros corretos', async () => {
-    resolveWith = { data: null, error: null }
-    sbMock.rpc.mockImplementation(() => Promise.resolve(resolveWith))
-
+    sbMock.rpc.mockResolvedValue({ data: null, error: null })
     const player = { char: 'Rogar', email: 'p@test.com', xp: 3, skills: [] }
     await upsertFicha(player, 100, 'uid-123')
 
@@ -83,22 +77,17 @@ describe('upsertFicha', () => {
   })
 
   it('não inclui _fichaId e _fichaOwnerId no payload data', async () => {
-    resolveWith = { data: null, error: null }
-    sbMock.rpc.mockImplementation(() => Promise.resolve(resolveWith))
-
+    sbMock.rpc.mockResolvedValue({ data: null, error: null })
     const player = { char: 'Erik', _fichaId: 99, _fichaOwnerId: 'mestre-uid', xp: 0 }
     await upsertFicha(player, 5, 'uid')
 
-    const call = sbMock.rpc.mock.calls[0]
-    const [, params] = call
+    const [, params] = sbMock.rpc.mock.calls[0]
     expect(params.p_data).not.toHaveProperty('_fichaId')
     expect(params.p_data).not.toHaveProperty('_fichaOwnerId')
   })
 
   it('lança erro quando RPC retorna error', async () => {
-    resolveWith = { data: null, error: { message: 'T0003: Ficha inválida' } }
-    sbMock.rpc.mockImplementation(() => Promise.resolve(resolveWith))
-
+    sbMock.rpc.mockResolvedValue({ data: null, error: { message: 'T0003: Ficha inválida' } })
     await expect(upsertFicha({ char: 'X' }, 1, 'uid')).rejects.toThrow()
   })
 })
@@ -107,34 +96,27 @@ describe('upsertFicha', () => {
 
 describe('fetchMyInvites', () => {
   it('filtra por status pendente E expires_at > now()', async () => {
-    resolveWith = { data: [], error: null }
-    // Simula chain: .from().select().eq().gt() → resolve
-    // O último elo antes do await é gt (após o fix D14)
-    chain.gt.mockResolvedValue(resolveWith)
-
+    chain.gt.mockResolvedValue({ data: [], error: null })
     await fetchMyInvites()
 
     expect(chain.eq).toHaveBeenCalledWith('status', 'pendente')
     expect(chain.gt).toHaveBeenCalledWith('expires_at', expect.any(String))
-    // Verifica que expires_at é uma ISO string válida
+    // expires_at deve ser uma ISO string válida e futura
     const isoStr = chain.gt.mock.calls.find(c => c[0] === 'expires_at')?.[1]
     expect(new Date(isoStr).getTime()).toBeGreaterThan(0)
   })
 
   it('retorna array de convites quando há dados', async () => {
-    const fakeInvite = { id: 1, token: 'abc', status: 'pendente', camp_title: 'Mesa X', expires_at: new Date(Date.now() + 3600000).toISOString() }
-    resolveWith = { data: [fakeInvite], error: null }
-    chain.gt.mockResolvedValue(resolveWith)
+    const fakeInvite = { id: 1, token: 'abc', status: 'pendente', camp_title: 'Mesa X' }
+    chain.gt.mockResolvedValue({ data: [fakeInvite], error: null })
 
     const result = await fetchMyInvites()
     expect(result).toHaveLength(1)
     expect(result[0].token).toBe('abc')
   })
 
-  it('retorna array vazio sem lançar erro', async () => {
-    resolveWith = { data: [], error: null }
-    chain.gt.mockResolvedValue(resolveWith)
-
+  it('retorna array vazio sem lançar erro quando não há convites', async () => {
+    chain.gt.mockResolvedValue({ data: [], error: null })
     const result = await fetchMyInvites()
     expect(result).toEqual([])
   })
@@ -147,11 +129,9 @@ describe('acceptInviteByToken', () => {
     const fakeInvite = { campanha_id: 7, local_camp_id: '100', camp_title: 'Mesa', inviter_id: 'uid', inviter_email: 'm@test.com' }
     const fakeCamp   = { id: 7, local_id: '100', title: 'Mesa', sistema: 'yze', status: 'ativa', data: {} }
 
-    // Primeira chamada (update invite) retorna invite
-    // Segunda chamada (select camp) retorna camp
     chain.single
       .mockResolvedValueOnce({ data: fakeInvite, error: null })
-      .mockResolvedValueOnce({ data: fakeCamp, error: null })
+      .mockResolvedValueOnce({ data: fakeCamp,   error: null })
 
     const result = await acceptInviteByToken('token-xyz')
 
@@ -162,9 +142,8 @@ describe('acceptInviteByToken', () => {
     expect(result.camp).toEqual(fakeCamp)
   })
 
-  it('lança erro quando token inválido ou expirado (invite não encontrado)', async () => {
+  it('lança erro quando token inválido ou expirado', async () => {
     chain.single.mockResolvedValue({ data: null, error: { message: 'no rows returned' } })
-
     await expect(acceptInviteByToken('token-invalido')).rejects.toThrow()
   })
 })
@@ -173,13 +152,7 @@ describe('acceptInviteByToken', () => {
 
 describe('fetchFichas', () => {
   it('busca fichas por local_camp_id e mapeia via rowToPlayer', async () => {
-    const fakeRow = {
-      id: 1,
-      owner_id: 'uid',
-      data: { char: 'Rogar', xp: 5, skills: [] },
-    }
-    // fetchFichas usa .select('*').eq() e o resultado final é via from().select().eq()
-    // A chain termina em eq neste caso — precisamos que o último eq resolva
+    const fakeRow = { id: 1, owner_id: 'uid', data: { char: 'Rogar', xp: 5, skills: [] } }
     chain.eq.mockResolvedValueOnce({ data: [fakeRow], error: null })
 
     const result = await fetchFichas('camp-100')
@@ -194,17 +167,13 @@ describe('fetchFichas', () => {
 
 describe('createInvite', () => {
   it('retorna token quando upsert ok', async () => {
-    resolveWith = { data: { token: 'abc-123' }, error: null }
-    chain.single.mockImplementation(() => Promise.resolve(resolveWith))
-
+    chain.single.mockResolvedValue({ data: { token: 'abc-123' }, error: null })
     const token = await createInvite(42, 100, 'Mesa', 'uid-mestre', 'j@test.com', 'm@test.com')
     expect(token).toBe('abc-123')
   })
 
   it('lança erro quando upsert falha', async () => {
-    resolveWith = { data: null, error: { message: 'unique violation' } }
-    chain.single.mockImplementation(() => Promise.resolve(resolveWith))
-
+    chain.single.mockResolvedValue({ data: null, error: { message: 'unique violation' } })
     await expect(
       createInvite(42, 100, 'Mesa', 'uid', 'j@test.com', 'm@test.com')
     ).rejects.toThrow()
