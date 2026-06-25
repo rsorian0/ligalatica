@@ -150,15 +150,17 @@ setup('autenticar usuário de teste', async ({ page }) => {
   // já contém a campanha — sem depender do syncCamps assíncrono.
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible({ timeout: 10_000 })
-  // Aguarda a campanha de seed aparecer como MESTRE (com data-kebab) antes de salvar o storageState.
-  // Confirma que ownerEmail foi sincronizado do Supabase e está no estado do app.
-  await page.locator('[data-camp-card]').first().waitFor({ state: 'visible', timeout: 15_000 })
+  // Aguarda AMBAS as campanhas de seed aparecerem antes de salvar o storageState.
+  // Confirma que ownerEmail foi sincronizado do Supabase e que o mestre é reconhecido.
+  await page.locator('[data-camp-card][data-sistema="yze"]').first().waitFor({ state: 'visible', timeout: 15_000 })
+  await page.locator('[data-camp-card][data-sistema="vaesen"]').first().waitFor({ state: 'visible', timeout: 15_000 })
   await page.locator('[data-kebab]').first().waitFor({ state: 'visible', timeout: 10_000 })
   console.log('✓ Campanha visível como mestre (data-kebab presente)')
-  // Aguarda localStorage ter os camps antes de capturar o storageState
+  // Aguarda localStorage ter as DUAS campanhas antes de capturar o storageState.
+  // length > 0 seria satisfeito pela YZE sozinha — length >= 2 garante que ambas estão sincronizadas.
   await page.waitForFunction(
-    () => { try { return JSON.parse(localStorage.getItem('ligalatica_camps') || '[]').length > 0 } catch { return false } },
-    { timeout: 5_000 }
+    () => { try { return JSON.parse(localStorage.getItem('ligalatica_camps') || '[]').length >= 2 } catch { return false } },
+    { timeout: 8_000 }
   )
   console.log('✓ localStorage com camps')
 

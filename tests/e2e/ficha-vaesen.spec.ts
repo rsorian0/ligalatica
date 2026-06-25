@@ -16,7 +16,8 @@ test.describe('Ficha Vaesen', () => {
     await vaesenCard.click()
 
     await page.getByRole('button', { name: /adicionar npc/i }).click()
-    await expect(page.getByText(/vaesen|arquétipo/i)).toBeVisible()
+    // .first() evita strict mode violation quando múltiplos elementos contêm "vaesen"/"arquétipo"
+    await expect(page.getByText(/vaesen|arquétipo/i).first()).toBeVisible()
 
     // Step 1 — Nome + seleciona arquétipo (primeiro da lista: "Andarilho")
     await page.getByPlaceholder(/nome/i).fill('Ingrid E2E')

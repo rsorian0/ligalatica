@@ -9,11 +9,16 @@ export function FichaModal({ mode, initialData, setModal, onDone, camp, isNpc=fa
   const initData = mode==='edit' ? {...initialData} : {...CHAR0};
   // Pre-populate attributes/skills for distribution step
   if(mode!=='edit' && camp) {
+    // Fallback para camps criados sem attrs/skills (ex: seed de CI ou campanha antiga)
+    const campAttrs = camp.attrs?.length ? camp.attrs : CHAR0.attrs;
+    const campSkills = camp.skills?.length ? camp.skills : CHAR0.skills;
+    const campAttrBudget = camp.attrBudget ?? CHAR0.attrBudget;
+    const campSkillBudget = camp.skillBudget ?? CHAR0.skillBudget;
     // NPC: sem limite de pontos — mestre define livremente
-    initData._attrs = camp.attrs.map((k,i)=>({k,cur:2,max:isNpc?20:(i===0?5:4),key:i===0}));
-    initData._skills = camp.skills.map(n=>({n,lvl:0,arch:false,marcada:false}));
-    initData._attrLeft = isNpc ? Infinity : Math.max(0, camp.attrBudget - (camp.attrs.length * 2));
-    initData._skillLeft = isNpc ? Infinity : camp.skillBudget;
+    initData._attrs = campAttrs.map((k,i)=>({k,cur:2,max:isNpc?20:(i===0?5:4),key:i===0}));
+    initData._skills = campSkills.map(n=>({n,lvl:0,arch:false,marcada:false}));
+    initData._attrLeft = isNpc ? Infinity : Math.max(0, campAttrBudget - (campAttrs.length * 2));
+    initData._skillLeft = isNpc ? Infinity : campSkillBudget;
     initData._specialty = {n:"",desc:""}; // S3
   }
   const [d, setD] = useState(()=>({...initData,step:1}));
