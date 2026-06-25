@@ -31,6 +31,7 @@ import { EditCampModal } from './components/modals/EditCampModal.jsx';
 import { EditEpisodeModal } from './components/modals/EditEpisodeModal.jsx';
 import { AVATARS, AvatarPickerModal } from './components/modals/AvatarPickerModal.jsx';
 import { ResetPasswordModal } from './components/modals/ResetPasswordModal.jsx';
+import { VaesenEditFichaModal } from './components/modals/VaesenEditFichaModal.jsx';
 import { WizardModal } from './components/wizards/WizardModal.jsx';
 import { FichaModalVaesen } from './components/wizards/FichaWizardVaesen.jsx';
 import { FichaModal } from './components/wizards/FichaWizardYZE.jsx';
@@ -744,64 +745,6 @@ export default function App() {
   };
 
   const sharedFicha={camp,char,role,upgrade,goTo,setChar,setUpgrade,setModal,liberarFicha,startUpgrade,cancelUpgrade,incSkill,decSkill,incAttr,decAttr,confirmUpgrade,updChar,CHAR0,setQuickEdit,user,isKeyAttr};
-
-  function VaesenEditFichaModal({char, setModal, onSave}) {
-    const [d, setD] = useState({
-      char:char?.char||"",aparencia:char?.aparencia||"",motivação:char?.motivação||"",
-      trauma:char?.trauma||"",segredoSombrio:char?.segredoSombrio||"",
-      attributes:(char?.attributes||[]).map(a=>({...a})),
-      skills:(char?.skills||[]).map(s=>({...s})),
-    });
-    const setAttr=(i,fn)=>setD(x=>{const a=x.attributes.map(a=>({...a}));a[i]=fn(a[i]);return{...x,attributes:a};});
-    const setSkill=(i,fn)=>setD(x=>{const s=x.skills.map(s=>({...s}));s[i]=fn(s[i]);return{...x,skills:s};});
-    return (
-      <Overlay onClose={()=>setModal(null)}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"12px 16px",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-          <span style={{fontWeight:700,color:C.parch,fontSize:15}}>Editar ficha VAESEN</span>
-          <button onClick={()=>setModal(null)} style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",fontSize:20}}>×</button>
-        </div>
-        <div style={{flex:1,overflowY:"auto",padding:16,display:"flex",flexDirection:"column",gap:12}}>
-          {[["char","Nome do personagem"],["aparencia","Aparência"],["motivação","Motivação"],["trauma","Trauma / Visão"],["segredoSombrio","Segredo Sombrio"]].map(([k,l])=>(
-            <div key={k}>
-              <label style={S.label}>{l}</label>
-              {k==="char"
-                ?<input value={d[k]} onChange={e=>setD(x=>({...x,[k]:e.target.value}))} style={S.input}/>
-                :<textarea value={d[k]} onChange={e=>setD(x=>({...x,[k]:e.target.value}))} style={{...S.textarea,minHeight:56}}/>
-              }
-            </div>
-          ))}
-          {d.attributes.length>0&&<>
-            <p style={S.label}>Atributos</p>
-            {d.attributes.map((a,i)=>(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                <span style={{flex:1,fontSize:13,color:C.parch}}>{a.k}</span>
-                <button onClick={()=>setAttr(i,a=>({...a,cur:Math.max(1,a.cur-1)}))} style={{...S.btnGhost,padding:"2px 8px"}}>−</button>
-                <span style={{minWidth:20,textAlign:"center",fontSize:14,fontWeight:700,color:C.parch}}>{a.cur}/{a.max}</span>
-                <button onClick={()=>setAttr(i,a=>({...a,cur:Math.min(a.max,a.cur+1)}))} style={{...S.btnGhost,padding:"2px 8px"}}>+</button>
-                <button onClick={()=>setAttr(i,a=>({...a,max:Math.max(a.cur,a.max-1)}))} style={{...S.btnGhost,padding:"2px 8px",fontSize:10,color:C.amber}}>max−</button>
-                <button onClick={()=>setAttr(i,a=>({...a,max:Math.min(5,a.max+1)}))} style={{...S.btnGhost,padding:"2px 8px",fontSize:10,color:C.amber}}>max+</button>
-              </div>
-            ))}
-          </>}
-          {d.skills.length>0&&<>
-            <p style={S.label}>Perícias</p>
-            {d.skills.map((s,i)=>(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
-                <span style={{flex:1,fontSize:12,color:`${C.parch}80`}}>{s.n}</span>
-                <button onClick={()=>setSkill(i,s=>({...s,lvl:Math.max(0,s.lvl-1)}))} style={{...S.btnGhost,padding:"2px 8px"}}>−</button>
-                <span style={{minWidth:16,textAlign:"center",fontSize:13,fontWeight:700,color:C.parch}}>{s.lvl}</span>
-                <button onClick={()=>setSkill(i,s=>({...s,lvl:Math.min(3,s.lvl+1)}))} style={{...S.btnGhost,padding:"2px 8px"}}>+</button>
-              </div>
-            ))}
-          </>}
-        </div>
-        <div style={{display:"flex",justifyContent:"flex-end",gap:10,padding:"12px 16px",borderTop:"1px solid rgba(255,255,255,.08)"}}>
-          <button style={S.btnGhost} onClick={()=>setModal(null)}>Cancelar</button>
-          <button style={S.btnGold} onClick={()=>onSave(d)}>✓ Salvar</button>
-        </div>
-      </Overlay>
-    );
-  }
 
   const modalsJSX = (<>
     {avatarModal&&user&&<AvatarPickerModal current={user.avatarId} onSelect={id=>{setUser(u=>({...u,avatarId:id}));if(hasSb&&sb&&user?.id)sb.from('profiles').update({avatar_id:String(id)}).eq('id',user.id).then(()=>{}).catch(()=>{});}} onClose={()=>setAvatarModal(false)}/>}

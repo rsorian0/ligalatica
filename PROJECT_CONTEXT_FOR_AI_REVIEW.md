@@ -1,119 +1,99 @@
 # PROJECT_CONTEXT_FOR_AI_REVIEW.md
-> Versão: 2.0 · Junho 2026 · Propósito: input primário para análise arquitetural por IA revisora.
-> Não é documentação de onboarding humano. Foca em fatos, contratos de dados e pontos de atenção.
+**Versão:** 3.0 — gerado em 2026-06-24  
+**Escopo:** Codebase completo após commit `05fabc3` (fixes arquiteturais da revisão AI)  
+**Audiência:** IA analista — não desenvolvedores humanos iniciantes
 
 ---
 
 # 1. VISÃO GERAL EXECUTIVA
 
-**Ligalatica** é uma SPA web para gestão de campanhas de RPG de mesa, resolvendo coordenação assíncrona entre dois perfis: **Mestre** (cria e administra a campanha, controla XP, episódios, NPCs e aprovações) e **Jogador** (preenche ficha de personagem, recebe notificações, acessa histórico de sessões). O produto está em **produção ativa** (`ligalatica.com.br`, Vercel + Supabase), com usuários reais, suportando dois sistemas de regras: YZE SRD (configurável pelo mestre) e VAESEN RPG (atributos e skills fixos). A arquitetura foi migrada de um monolito single-file para módulos em múltiplas iterações incrementais; os vestígios dessa migração — especialmente em `App.jsx` — são o principal ponto de dívida técnica.
+Ligalatica é uma plataforma web de gerenciamento de mesas de RPG de mesa (tabletop), que resolve a fragmentação de fichas, sessões e comunicação entre Mestres (game masters) e Jogadores. O sistema suporta dois sistemas de jogo distintos — Year Zero Engine (YZE) e VAESEN — com fichas de personagem, registro de episódios, distribuição de XP, sistema de convites e notas. Os usuários finais são Mestres (proprietários de campanhas) e Jogadores (convidados); acesso exclusivamente via browser (PWA). Estágio: **produção ativa, MVP avançado**, com 6 semanas de desenvolvimento incremental — funcional, mas ainda com débitos técnicos de escala e tipagem.
 
 ---
 
 # 2. PILHA TECNOLÓGICA COMPLETA
 
 ## Frontend
-| Camada | Tecnologia | Versão |
-|---|---|---|
-| UI Framework | React | 18.3.1 |
-| Build | Vite + @vitejs/plugin-react | 5.4.2 |
-| Linguagem | JavaScript ESM (sem TypeScript) | ES2022+ |
-| Estilo | CSS-in-JS inline (sem arquivo .css externo; sem Tailwind) | — |
-| PDF | @react-pdf/renderer | 4.3.0 |
-| Ícones | LIG_ART (pixel art SVG JSX, 161 entradas) + lucide-react fallback | 1.18.0 |
-| Routing | SPA manual via `useState("screen")` — sem react-router | — |
-| Cache / Query | @tanstack/react-query | 5.101.0 |
-| Persister | @tanstack/query-sync-storage-persister (localStorage) | 5.101.0 |
-| Offline | Service Worker manual (`public/sw.js`) — sem Workbox | CACHE_VERSION=6 |
-| Fontes | Courier Prime + Silkscreen WOFF2 auto-hospedados em `/public/fonts/` | — |
-| Package manager | npm | — |
+| Item | Versão | Papel |
+|------|--------|-------|
+| React | 18.3.1 | Renderização UI, estado local |
+| @tanstack/react-query | 5.101.0 | Cache de servidor, sincronização assíncrona |
+| @tanstack/react-query-persist-client | 5.101.0 | Persistência do cache RQ em localStorage |
+| @tanstack/query-sync-storage-persister | 5.101.0 | Adapter síncrono para localStorage |
+| @react-pdf/renderer | 4.3.0 | Exportação de fichas em PDF no browser |
+| lucide-react | 1.18.0 | Ícones SVG |
+| Vite | 5.4.2 | Bundler + dev server |
 
-## Backend (BaaS — sem servidor de aplicação próprio)
-| Camada | Tecnologia | Notas |
-|---|---|---|
-| Auth | Supabase Auth | Magic Link + Email/Senha. Auth Hook → `send-auth-email` intercepta todos os emails |
-| Database | PostgreSQL 15 (Supabase, sa-east-1) | Acesso via PostgREST REST API |
-| Realtime | Supabase Realtime (WebSocket, postgres_changes) | Subscriptions em `campanhas` e `notifications` |
-| Storage | Supabase Storage | 2 buckets: `arquivos-mesa` (privado, RLS) e `avatares` (público) |
-| Edge Functions | Deno (Supabase) | 6 funções ativas + `_shared/emailTemplate.ts` |
-| Email | Resend | SMTP Auth + API direta nas Edge Functions |
-| Web Push | VAPID (W3C) | Tabela `push_subscriptions` + Edge Function `push-notify` |
+## Backend / BaaS
+| Item | Versão | Papel |
+|------|--------|-------|
+| Supabase (PostgreSQL 15) | — | DB, Auth, RLS, Realtime, Storage, Edge Functions |
+| @supabase/supabase-js | 2.108.2 | Client SDK (browser) |
+| Supabase Edge Functions | Deno 1.x | Emails transacionais, push notifications |
+| Resend | API REST | Envio de emails (convites, welcome, auth) |
+| Web Push (VAPID) | — | Push notifications nativas |
 
-## Infra / CI
-| Item | Detalhe |
-|---|---|
-| Hospedagem | Vercel (deploy automático em push para `main`) |
-| CI | GitHub Actions (`.github/workflows/ci.yml`): Vitest + Playwright E2E contra Supabase staging |
-| Ambientes | local (Supabase Docker) / staging (`nwivjyvbejovvvfdlyil`) / prod (`ohqdiznhdxxlwsexkzig`) |
-| Migrations | Supabase CLI — 28 arquivos SQL em `supabase/migrations/` |
-| Testes unit | Vitest 4.1.9 |
-| Testes E2E | Playwright 1.61.0 — apenas Chromium em CI |
+## Infra / Tooling
+| Item | Versão | Papel |
+|------|--------|-------|
+| GitHub Actions | — | CI/CD: Vitest unit + Playwright E2E contra staging |
+| Vitest | 4.1.9 | Testes unitários |
+| Playwright | 1.61.0 | Testes E2E |
+| Service Worker (vanilla) | — | Precaching + stale-while-revalidate offline |
+| npm | — | Gerenciador de pacotes |
+
+**Linguagens:** JavaScript (ES2022, ESM), SQL (PostgreSQL), Deno/TypeScript (Edge Functions)  
+**Sem TypeScript no frontend** — JSDoc parcial, sem inferência de tipos estáticos.
 
 ---
 
 # 3. ARQUITETURA DE ALTO NÍVEL
 
-## Padrão arquitetural
-**SPA React com BFF-less BaaS.** Não existe servidor de aplicação próprio. Toda lógica de negócio reside em: (a) RPCs PostgreSQL `security definer`, (b) Edge Functions Deno, ou (c) componentes React. O padrão de estado é **prop drilling centralizado**: `App.jsx` é o único componente com estado global; todos os filhos recebem dados e callbacks via props.
-
-## Diagrama de fluxo
-
 ```
-Browser
+Browser (PWA)
 │
-├── Service Worker (public/sw.js — CACHE_VERSION 6)
-│     ├── Precache (install): /fonts/*, /logo*.svg
-│     ├── Cache-First: /assets/* (hash Vite — imutáveis por definição)
-│     ├── Network-First: /index.html + SPA navigation
-│     ├── Stale-While-Revalidate (60s TTL): *.supabase.co/rest/v1/*  ← offline read
-│     └── Network-Only: /auth/v1/, /storage/v1/, /functions/v1/
+├── Service Worker (sw.js)
+│   ├── Precache: JS/CSS/fontes WOFF2 locais via Vite build manifest
+│   └── Runtime: stale-while-revalidate para assets dinâmicos
 │
-└── React SPA (Vite bundle)
-      │
-      ├── main.jsx
-      │     └── PersistQueryClientProvider (queryClient + localStorage persister)
-      │           └── App.jsx  ── estado global (useState × ~12 variáveis)
-      │
-      ├── src/hooks/
-      │     ├── useAuth.js           → sb.auth.getSession + onAuthStateChange + processInviteToken
-      │     ├── useNotifications.js  → estado notifs + RT channel + SW message handler
-      │     └── useCampSync.js       → debounce 3s → patchCampanha (patch) ou upsertCampanha (upsert)
-      │
-      └── src/lib/ (abstração Supabase SDK)
-            ├── supabase.js          → createClient ou null (modo demo)
-            ├── campanhas.js         → CRUD + serialização + mergeCamps
-            ├── fichas.js            → CRUD fichas + convites + RPCs jogador/mestre
-            ├── avatares.js          → uploadCharAvatar + migrateBase64Avatar (lazy migration)
-            ├── arquivos.js          → Storage bucket arquivos-mesa
-            ├── push.js              → subscribePush + sendPush (Edge Function)
-            └── notifications.js     → fetchNotifs + addNotifToDb + markAllNotifsRead
-
-Supabase (sa-east-1)
+├── React App (SPA, Client-Side Only)
+│   ├── main.jsx
+│   │   └── PersistQueryClientProvider (queryClient + localStorage persister)
+│   │       └── App.jsx (orquestrador central)
+│   │           ├── useQuery(['camps', userId]) → Supabase REST API
+│   │           ├── useAuth → sb.auth + queryClient.invalidateQueries
+│   │           ├── useCampSync → debounce 3s → upsertCampanha / patchCampanha
+│   │           ├── useNotifications → notifs state + Supabase Realtime
+│   │           └── Supabase Realtime (3 canais)
+│   │               ├── camps-{userId}     → UPDATE por owner_id (mestre)
+│   │               ├── camp-jogador-{id}  → UPDATE por campanha id (jogador)
+│   │               └── fichas:{campId}    → INSERT/UPDATE fichas
 │
-├── Auth → JWT RS256 + Magic Link + Email/Password
-│         Auth Hook → send-auth-email (Edge Function → Resend)
-├── PostgREST → campanhas (+ nested camp_players, camp_episodes)
-│               fichas, invites, notifications, push_subscriptions, arquivos, profiles
-├── Realtime → postgres_changes em campanhas + notifications (por user_id)
-├── Storage
-│     ├── arquivos-mesa (privado): RLS por campanha_id no path
-│     └── avatares (público): RLS por user_id no path; sem listing
-├── Edge Functions (Deno)
-│     ├── send-auth-email      → Auth Hook: recovery/signup/magiclink → Resend
-│     ├── send-invite          → email de convite com link ?invite=TOKEN
-│     ├── send-invite-accepted → email para mestre quando jogador aceita
-│     ├── send-welcome         → email pós-cadastro (disparo: Database Webhook auth.users INSERT)
-│     ├── push-notify          → Web Push VAPID para subscriptions ativas
-│     └── perf-alert           → monitor pg_stat_statements → Discord
-└── Database Webhooks
-      └── auth.users INSERT → send-welcome
-
-Vercel CDN → serve build Vite; SPA catch-all /* → index.html
-GitHub Actions CI → Vitest (unit) + Playwright E2E (Chromium, staging)
+└── Supabase (BaaS)
+    ├── Auth (Magic Link / Email + Password)
+    ├── PostgreSQL
+    │   ├── campanhas (tabela central)
+    │   ├── camp_players (relacional, extrato de campanhas)
+    │   ├── camp_episodes (relacional, extrato de campanhas)
+    │   ├── fichas (fichas de personagem por campanha)
+    │   ├── invites (convites com token UUID + expires_at 72h)
+    │   ├── notifications (notificações persistentes por user_id)
+    │   ├── profiles (nome + avatar_id por user)
+    │   ├── push_subscriptions (VAPID subscriptions)
+    │   └── arquivos (metadados de uploads)
+    ├── RLS (Row Level Security em todas as tabelas)
+    ├── RPCs Security Definer (operações cross-user sem expor ownership)
+    ├── Storage (bucket 'avatares' — público por URL)
+    └── Edge Functions (Deno)
+        ├── send-invite          → email de convite via Resend
+        ├── send-invite-accepted → email ao mestre quando convite aceito
+        ├── send-welcome         → email pós-cadastro (trigger webhook)
+        ├── send-auth-email      → recuperação de senha customizada
+        ├── push-notify          → Web Push via VAPID
+        └── perf-alert           → monitoramento de queries lentas
 ```
 
-## Modo demo
-Se `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY` estiverem ausentes, `sb = null` e `hasSb = false`. Toda função em `src/lib/` verifica `if (!sb) return []` antes de qualquer chamada. O app opera 100% em localStorage com seeds (IDs 1 e 2 — nunca sincronizados).
+**Padrão arquitetural:** Single-Page Application com BaaS. Sem servidor próprio. Lógica de negócio distribuída entre: (a) client React, (b) RPCs PostgreSQL security-definer, (c) RLS policies, (d) Edge Functions Deno. Não é Clean Architecture formal — é um modelo pragmático com acoplamento direto entre UI e Supabase SDK.
 
 ---
 
@@ -121,481 +101,423 @@ Se `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY` estiverem ausentes, `sb = nul
 
 ```
 Ligalatica/
-│
-├── public/
-│   ├── sw.js                  # SW manual v6: precache + stale-while-revalidate + push handler
-│   ├── fonts/                 # WOFF2 auto-hospedados: Courier Prime (4 variações) + Silkscreen (2)
-│   │   └── fonts.css          # @font-face gerado por scripts/download-fonts.js
-│   └── logo*.svg / favicon.svg
-│
 ├── src/
-│   ├── main.jsx               # Entry point: PersistQueryClientProvider + SW register + <App/>
-│   ├── App.jsx                # Orquestrador: estado global, routing SPA, handlers de negócio (~1128 linhas)
+│   ├── App.jsx                    # Orquestrador central: roteamento, estado global, handlers
+│   ├── main.jsx                   # Entrypoint: PersistQueryClientProvider + ErrorBoundary
 │   │
-│   ├── hooks/                 # Hooks que encapsulam efeitos colaterais; não ownam estado crítico
-│   │   ├── useAuth.js         # Ciclo de vida Supabase Auth; recebe setters de App.jsx como params
-│   │   ├── useNotifications.js # Estado de notifs + RT channel + SW message handler + localStorage sync
-│   │   ├── useCampSync.js     # Debounce 3s; upsert vs patch por _supabaseId; optimistic lock via syncStateRef
-│   │   └── useMobile.js       # matchMedia(max-width:768px) — detecta viewport mobile
+│   ├── hooks/
+│   │   ├── useAuth.js             # Ciclo de vida da sessão Supabase; popula queryClient
+│   │   ├── useCampSync.js         # Debounce 3s para persistir campanhas do mestre
+│   │   ├── useNotifications.js    # Estado local + RT subscription + SW handler
+│   │   └── useMobile.js           # Breakpoint detector (≤768px)
 │   │
-│   ├── lib/                   # Camada de acesso a dados (Supabase SDK); nunca importa componentes React
-│   │   ├── supabase.js        # createClient com graceful-null; exporta sb + hasSb
-│   │   ├── queryClient.js     # QueryClient (staleTime:2min, gcTime:10min) + createSyncStoragePersister
-│   │   ├── campanhas.js       # fetchCampanhas, fetchAllCampanhas, upsertCampanha, patchCampanha,
-│   │   │                      # upsertEpisode, deleteEpisode, updatePlayerXp, deleteCampanha, mergeCamps
-│   │   ├── fichas.js          # upsertFicha, fetchFichas, deleteFicha, liberarFichaAsMaster,
-│   │   │                      # updateFichaAsMaster, cancelInvite, removePlayerFromCamp,
-│   │   │                      # createInvite, fetchMyInvites, acceptInviteByToken,
-│   │   │                      # joinCampAsPlayer, updatePlayerInCamp, fetchPendingInvitesByEmail
-│   │   ├── avatares.js        # uploadCharAvatar(blob, userId, campId) → Storage avatares/{uid}/{cid}.jpg
-│   │   │                      # migrateBase64Avatar(base64, userId, campId) → lazy migration on ficha open
-│   │   ├── arquivos.js        # uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo (bucket arquivos-mesa)
-│   │   ├── push.js            # subscribePush(userId), sendPush(userId, {title,body,url,type})
-│   │   └── notifications.js   # fetchNotifs(uid), addNotifToDb, markAllNotifsRead, deleteReadNotifs
-│   │
-│   ├── constants/
-│   │   ├── theme.js           # C (cores), S (estilos), BF (font Silkscreen), VC (font Courier Prime), px
-│   │   ├── vaesen.js          # VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS, VAESEN_ARCHS, WIZ0, CHAR0
-│   │   ├── scenes.js          # SCENES (tipos de cena), MOOD_ICON, CAT_ICON, PRESETS (cenários)
-│   │   └── sistemas.js        # SISTEMA_META, MESA_CATS, SISTEMAS — metadados dos dois sistemas de RPG
+│   ├── lib/
+│   │   ├── supabase.js            # Singleton do client Supabase; sb=null em modo demo
+│   │   ├── queryClient.js         # QueryClient + sync localStorage persister
+│   │   ├── campanhas.js           # CRUD campanhas: fetch, upsert, patch, delete, episódios
+│   │   ├── fichas.js              # CRUD fichas, convites, joinCamp, acceptInvite
+│   │   ├── arquivos.js            # Upload/download/delete em Supabase Storage
+│   │   ├── notifications.js       # Fetch/insert/delete notificações no banco
+│   │   ├── push.js                # VAPID subscription + sendPush via Edge Function
+│   │   └── avatares.js            # Upload de avatar para Storage bucket 'avatares'
 │   │
 │   ├── utils/
-│   │   ├── normalizeCamps.js  # Aplica defaults após fetch; normaliza skills por sistema; O(n×m) em cada render
-│   │   ├── charCalc.js        # calcCarryMax, buildAttrs, calcAttrXpUsed, calcSkillXpUsed
-│   │   ├── vaesen.js          # calcVaesenConditions, getDefaultArch, normalizeVaesenPlayer
-│   │   └── __tests__/         # Vitest: charCalc.test.js + normalizeCamps.test.js + charCalc.vaesen.test.js
+│   │   ├── normalizeCamps.js      # Garante defaults em camps e players (pós-fetch/pós-RT)
+│   │   ├── charCalc.js            # Cálculos de fichas (carry, XP cost, etc.)
+│   │   └── __tests__/
+│   │       ├── charCalc.test.js
+│   │       └── normalizeCamps.test.js
+│   │
+│   ├── constants/
+│   │   ├── theme.js               # Paleta de cores (C), estilos inline (S), botões (BF)
+│   │   ├── vaesen.js              # Atributos, perícias, SKILL_ATTRS e CHAR0 do VAESEN
+│   │   ├── scenes.js              # Enum de cenas/atos para EpisodioWizard
+│   │   └── sistemas.js            # Metadados de sistemas de RPG suportados
 │   │
 │   └── components/
-│       ├── ui/                # Átomos sem estado de negócio
-│       │   ├── PixelArt.jsx   # LIG_ART (161 pixel art SVGs) + ICON_MAP (69 Lucide) + Ico dispatcher
-│       │   ├── Ico.jsx        # <Ico k="key" sz={N}/> — busca LIG_ART, fallback ICON_MAP
-│       │   ├── Buttons.jsx    # EditBtn, DelBtn, KebabMenu
-│       │   ├── Toast.jsx      # showToast(msg, type) imperativo + <ToastContainer/>
-│       │   ├── NavBtn.jsx     # Botão de navegação lateral com estado ativo
-│       │   ├── Pips.jsx       # StatusBadge (convidado/rascunho/liberada)
-│       │   ├── Overlay.jsx    # Fundo escuro de modais
-│       │   ├── InlineField.jsx # Campo de texto inline editável com debounce
-│       │   ├── Logo.jsx       # Componente de logo SVG
-│       │   └── ErrorBoundary.jsx # React Error Boundary global
-│       │
-│       ├── screens/           # Telas completas; recebem props de App.jsx
-│       │   ├── Login.jsx          # Magic Link + senha + link de recuperação
-│       │   ├── Mesas.jsx          # Grid de campanhas (Mestre / Jogador / Outras)
-│       │   ├── Mesa.jsx           # Header da mesa + lista de personagens + episódios + NPCs
-│       │   ├── Ficha.jsx          # Ficha do personagem (YZE e VAESEN); view/edit/upgrade
-│       │   │                      # Lazy migration de avatar base64 → Storage no mount
-│       │   ├── Diario.jsx         # Episódios com cenas e anotações; salva no unmount
-│       │   ├── Vinculos.jsx       # Relações entre personagens + conquistas de campanha
-│       │   ├── Arquivos.jsx       # Upload e download de arquivos de sessão
-│       │   ├── NotasMestre.jsx    # Notas privadas do mestre por personagem
-│       │   ├── NotasJogador.jsx   # Notas privadas do jogador
-│       │   ├── Sobre.jsx          # Mundo, regras da casa, avisos, links da campanha
-│       │   ├── Celebracao.jsx     # Tela pós-sessão: XP distribuído + opção de evolução
-│       │   └── ContaSettings.jsx  # Avatar, nome, dados locais, logout
-│       │
-│       ├── modals/            # Formulários em sobreposição
-│       │   ├── ConviteModal.jsx      # Convidar jogador por email
-│       │   ├── EditCampModal.jsx     # Editar configurações da campanha
-│       │   ├── EditEpisodeModal.jsx  # Editar episódio registrado
-│       │   ├── NpcModal.jsx          # Criar/editar NPC simples
-│       │   ├── QuickEditModal.jsx    # Edição rápida de campo inline
-│       │   ├── AvatarPickerModal.jsx # Seletor de avatar pré-definido ou upload de imagem
-│       │   └── ResetPasswordModal.jsx # Intercepta evento PASSWORD_RECOVERY antes de exibir o app
-│       │
-│       ├── wizards/           # Fluxos multi-step de criação
-│       │   ├── WizardModal.jsx       # Nova campanha (sistema, preset, atributos, skills)
-│       │   ├── FichaWizardYZE.jsx    # Ficha YZE (atributos, skills, gear, vínculos, história)
-│       │   ├── FichaWizardVaesen.jsx # Ficha VAESEN (arquétipo, atributos fixos, souvenir, vínculos)
-│       │   └── EpisodioWizard.jsx    # Registro de sessão (mood, cenas, XP, arquivos)
-│       │
-│       ├── notifications/
-│       │   └── NotificationsPanel.jsx # Painel lateral de notifs com ações (aceitar/recusar convite, navegar)
-│       │
-│       └── pdf/
-│           ├── FichaPDF.jsx           # Template PDF ficha YZE (@react-pdf/renderer)
-│           └── FichaVaesenPDF.jsx     # Template PDF ficha VAESEN
+│       ├── screens/               # 11 telas-página (Login, Mesas, Mesa, Ficha, Diario…)
+│       ├── modals/                # 8 modais (Convite, NPC, EditCamp, EditEp, Avatar…)
+│       ├── wizards/               # 4 wizards multi-step (WizardModal, FichaYZE, FichaVaesen, EpisodioWizard)
+│       ├── notifications/         # NotificationsPanel (painel lateral)
+│       ├── pdf/                   # FichaPDF.jsx + FichaVaesenPDF.jsx (react-pdf/renderer)
+│       └── ui/                    # Átomos: Ico, Logo, NavBtn, Toast, Overlay, Buttons, Pips…
+│
+├── public/
+│   ├── fonts/                     # Courier Prime + Silkscreen WOFF2 self-hosted
+│   │   └── fonts.css              # @font-face declarations
+│   ├── sw.js                      # Service Worker (precaching + stale-while-revalidate)
+│   └── manifest.json              # PWA manifest
 │
 ├── supabase/
-│   ├── migrations/            # 28 arquivos SQL (nome: YYYYMMDDNNNNNN_descricao.sql)
-│   ├── functions/             # 6 Edge Functions Deno + _shared/
-│   └── email-templates/       # HTML de referência para templates configurados no Dashboard
+│   ├── migrations/                # 29 migrations SQL ordenadas cronologicamente
+│   └── functions/                 # 6 Edge Functions Deno
 │
 ├── tests/
-│   └── e2e/                   # auth.setup.ts + specs: smoke, mesas, invite, ficha-yze, ficha-vaesen, episodio
+│   └── e2e/                       # Specs Playwright (auth, mesas, invite, ficha, episódio)
 │
-├── scripts/
-│   └── download-fonts.js      # Baixa WOFF2 do Google CDN + gera public/fonts/fonts.css
-│
-└── .github/
-    └── workflows/ci.yml       # Job 1: Vitest; Job 2: Playwright E2E (Chromium, staging Supabase)
+└── .github/workflows/ci.yml       # CI: unit (Vitest) + E2E (Playwright vs staging)
 ```
 
 ---
 
 # 5. MODELO DE DADOS & ESTADO
 
-## 5.1 Estado Global (App.jsx — useState)
+## Tabelas PostgreSQL
 
-Não há Redux, Zustand ou Context API. O React Query está configurado com persister ativo (`PersistQueryClientProvider` em `main.jsx`), mas nenhum componente usa `useQuery` ou `useMutation` — o cache do React Query está vazio. O estado real são os `useState` abaixo.
+### `campanhas` (tabela central)
+```
+id            bigserial PK
+local_id      text NOT NULL          -- ID gerado no cliente (Date.now() como string)
+owner_id      uuid FK→auth.users
+title         text
+sistema       text                   -- 'yze' | 'vaesen'
+status        text                   -- 'ativa' | 'encerrada' | 'pausada'
+data          jsonb                  -- campos arbitrários: journal, timeline, sobre, npcs,
+                                     -- hooks, invites, skillAttrs, playerNotes, xpDistributedForEp
+updated_at    timestamptz            -- token de optimistic lock (usado por patch_campanha RPC)
+UNIQUE (local_id, owner_id)
+```
 
-| Variável | Tipo | Fonte de verdade | Persistência |
-|---|---|---|---|
-| `user` | `{id, email, name, avatarId}` | Supabase Auth session | `localStorage.ligalatica_user` (cold start) |
-| `screen` | `string` | Navegação interna | Não persiste entre sessões |
-| `camps` | `Camp[]` | Supabase campanhas + camp_players + camp_episodes | `localStorage.ligalatica_camps` |
-| `camp` | `Camp \| null` | Subconjunto de `camps` (selecionado) | Não persiste |
-| `char` | `Player \| null` | Subconjunto de `camp.players` (selecionado) | Não persiste |
-| `modal` | `string \| null` | Controle de modal ativo | Não persiste |
-| `notifications` | `Notif[]` | Supabase notifications + RT channel | `localStorage.ligalatica_notifs` |
-| `resetPw` | `boolean` | Evento `PASSWORD_RECOVERY` do Supabase | Não persiste |
+**ATENÇÃO — dual-write legado:** `campanhas.data` pode conter `players` e `episodes` como chaves JSONB de versões anteriores. A função `campToRow` em `campanhas.js` **exclui** essas chaves ao fazer upsert (`const { id, title, sistema, status, ownerEmail, players, episodes, ...rest } = camp`), portanto novos writes não persistem players/episodes no JSONB. Mas rows criadas antes da migration `20260624000003` podem ter valores residuais nessas chaves. `rowToCamp` ignora `data.players` e `data.episodes` quando `camp_players` e `camp_episodes` estão presentes — tabelas relacionais têm precedência.
 
-**[NECESSITA ESCLARECIMENTO]** — `camp` é uma cópia ou referência ao objeto dentro de `camps`? Handlers como `updCamp` fazem `setCamps(prev => prev.map(...))` e `setCamp(prev => ({...prev, ...changes}))` separadamente. Entre os dois sets, pode haver frame onde `camp` e `camps[i]` divergem.
+### `camp_players` (extrato relacional de campanhas)
+```
+id            bigserial PK
+campanha_id   bigint FK→campanhas.id CASCADE
+email         text
+player_name   text
+char_name     text
+role          text
+status        text  -- 'convidado' | 'rascunho' | 'liberada' | 'npc'
+xp            int DEFAULT 0
+```
 
-## 5.2 Contrato de Camp (objeto local — não é a row do banco diretamente)
+### `camp_episodes` (extrato relacional de campanhas)
+```
+id            bigserial PK
+campanha_id   bigint FK→campanhas.id CASCADE
+n             int                    -- número sequencial do episódio
+title         text
+session_date  text
+status        text
+summary       text
+mood          jsonb                  -- array de strings
+cenas         jsonb                  -- array de {title, desc}
+arquivos      jsonb                  -- array de {id, name, size, ftype, storage_path}
+xp_granted    jsonb                  -- {char_name: xp_amount}
+UNIQUE (campanha_id, n)
+```
+
+### `fichas`
+```
+id            bigserial PK
+local_camp_id text NOT NULL          -- referência ao camp.id local (sem FK para campanhas)
+owner_id      uuid FK→auth.users    -- dono da ficha (jogador, ou mestre para NPCs)
+char_name     text NOT NULL
+player_email  text
+is_npc        boolean DEFAULT false
+data          jsonb                  -- ficha completa: char, attributes[], skills[], gear[], etc.
+updated_at    timestamptz
+UNIQUE (local_camp_id, owner_id, char_name)
+```
+
+### `invites`
+```
+id            bigserial PK
+campanha_id   bigint FK→campanhas.id
+local_camp_id text
+token         uuid DEFAULT gen_random_uuid() UNIQUE
+inviter_id    uuid FK→auth.users
+invitee_email text
+status        text  -- 'pendente' | 'aceito' | 'recusado' | 'cancelado'
+expires_at    timestamptz DEFAULT now()+INTERVAL '72 hours'
+UNIQUE (campanha_id, invitee_email)
+```
+
+### `notifications`
+```
+id            bigserial PK
+user_id       uuid FK→auth.users    -- destinatário
+type          text                   -- 'convite' | 'ficha_criada' | 'ficha_aprovada' | 'ep_registrado' | …
+message       text
+camp_title    text
+camp_id       bigint
+url           text                   -- token de convite ou path de navegação
+char_name     text
+read          boolean DEFAULT false
+created_at    timestamptz
+```
+
+### Outras tabelas
+- `profiles`: `id (FK→auth.users) | name | avatar_id`
+- `arquivos`: `id | local_camp_id | owner_id | name | size | ftype | storage_path | created_at`
+- `push_subscriptions`: `user_id | endpoint | p256dh | auth_key`
+
+## Estado Global (React Query + useState)
+
+### Cache React Query
+```
+queryKey: ['camps', userId]
+queryFn:  fetchAllCampanhas() → normalizeCamps(rows)
+staleTime: 2min | gcTime: 10min | refetchOnWindowFocus: false
+placeholderData: localStorage['ligalatica_camps'] (bridge cold-start)
+persisted: localStorage key 'ligalatica-query-cache' (throttle 1s)
+```
+
+### useState relevante em App.jsx
+```
+user:         { id, email, name, avatarId }     — carregado de profiles + auth.users
+screen:       string                             — roteamento client-side ('login'|'mesas'|'mesa'|…)
+camp:         Camp | null                        — campanha ativa
+char:         Player | null                      — personagem ativo
+modal:        string | null                      — modal aberto ('wizard'|'convite'|'ficha'|…)
+notifications: Notification[]                   — persistido em localStorage separado
+```
+
+## Interfaces Inferidas (TypeScript-style)
 
 ```typescript
-// Não há definição de tipo formal no código — este contrato é inferido
 interface Camp {
-  id: number                   // local_id: número sequencial gerado no cliente
+  id: number                          // local_id parseado como int
+  _supabaseId: number | null          // campanhas.id
+  _supabaseUpdatedAt: string | null   // token optimistic lock
+  owner_id: string | null             // auth.users.id
+  ownerEmail: string | null
   title: string
   sistema: 'yze' | 'vaesen'
-  status: 'ativa' | 'encerrada'
-  owner_id?: string            // UUID do mestre (Supabase auth.users.id)
-  ownerEmail?: string          // fallback para camps pré-sync (legado)
-  _supabaseId?: number         // PK da row em campanhas (preenchido após primeiro upsert)
-  _supabaseUpdatedAt?: string  // token para optimistic lock (patch_campanha)
-  players: Player[]            // espelhado de camp_players via rowToPlayer
-  episodes: Episode[]          // espelhado de camp_episodes via rowToEpisode; ordenado por n
-  invites: Invite[]            // [NECESSITA ESCLARECIMENTO] não tem tabela relacional — vem do JSONB
-  skills: string[]             // nomes de skills da campanha (configuradas pelo mestre, YZE)
-  attrs: string[]              // nomes de atributos (YZE)
-  attrBudget: number
-  skillBudget: number
-  skillAttrs: Record<skillName, attrKey>  // mapeamento skill → atributo (Vaesen)
-  sobre: { mundo: string, regras: string, avisos: string, links: {label,url}[] }
-  journal: Record<episodioN, string>
-  playerNotes: Record<charName, string>
-  xpDistributedForEp?: string  // título do último ep com XP distribuído (anti-double-award)
-  config?: object
-  // após rowToCamp: campos adicionais do JSONB são spread direto no objeto
+  status: string
+  players: Player[]                   // fonte: camp_players via rowToCamp
+  episodes: Episode[]                 // fonte: camp_episodes via rowToCamp
+  invites: Invite[]                   // vive em campanhas.data.invites JSONB (sem tabela relacional)
+  journal: JournalEntry[]
+  timeline: TimelineEntry[]
+  npcs: NPC[]
+  sobre: Record<string, unknown>
+  attrs: string[]
+  skills: string[]
+  skillAttrs: Record<string, string>
+  playerNotes: Record<string, string>
+  xpDistributedForEp: number | null
 }
-```
 
-## 5.3 Contrato de Player (JSONB em fichas.data)
-
-```typescript
 interface Player {
-  char: string               // nome do personagem
-  email: string              // email do jogador
-  name: string               // nome real do jogador
-  role: string               // arquétipo/classe
+  email: string | null
+  name: string
+  char: string                        // nome do personagem
   status: 'convidado' | 'rascunho' | 'liberada' | 'npc'
   xp: number
-  avatar?: string            // URL pública (Supabase Storage) — base64 legado migrado lazily
-  avatarPath?: string        // storage path para delete futuro
-  attributes: {k: string, cur: number, max: number, key: boolean}[]
-  skills: {n: string, lvl: number, marcada?: boolean, arch?: boolean}[]
-  gear: {n: string, b?: string, q?: number}[]
-  vinculos: {who: string, tipo: string, desc: string}[]
-  talents: {n: string, desc: string}[]
-  bio?: string; orgulho?: string; fraqueza?: string; sonho?: string; segredo?: string
-  broken: boolean; prideUsed: boolean; willpower: number
-  armor?: object; carryUsed: number; carryMax: number
-  _fichaId?: number          // PK fichas.id (metadata para RPCs do mestre)
-  _fichaOwnerId?: string     // owner_id da ficha (para update_ficha_as_master)
-
-  // Campos exclusivos VAESEN:
-  condicoesFisicas: boolean[]  // [false,false,false,false]
-  condicoesMentais: boolean[]
-  souvenir: {desc: string, usadoNestaSessao: boolean}
-  recursos: number; capital: number
-  defeitos: string[]; revelacoes: string[]
+  attributes: Array<{ k: string; cur: number; max: number; key?: boolean }>
+  skills: Array<{ n: string; lvl: number; marcada?: boolean; arch?: boolean }>
+  // VAESEN-only:
+  condicoesFisicas?: [boolean, boolean, boolean, boolean]
+  condicoesMentais?: [boolean, boolean, boolean, boolean]
+  souvenir?: { desc: string; usadoNestaSessao: boolean }
+  recursos?: number
+  capital?: number
+  defeitos?: string[]
+  revelacoes?: string[]
+  carryMax?: number
+  // Injected por fichas.js ao fazer rowToPlayer:
+  _fichaId?: number
+  _fichaOwnerId?: string
 }
 ```
-
-## 5.4 Tabelas PostgreSQL
-
-| Tabela | PK | FKs | Índices | Observações |
-|---|---|---|---|---|
-| `campanhas` | `id bigserial` | `owner_id → auth.users` | `(local_id, owner_id) UNIQUE` | `data JSONB`: campos livres; camp_players/episodes têm precedência na leitura |
-| `camp_players` | `id bigserial` | `campanha_id → campanhas` | `(campanha_id, email) UNIQUE` | Extraída do JSONB em `20260624000003`; lida via nested select `*, camp_players(*)` |
-| `camp_episodes` | `id bigserial` | `campanha_id → campanhas` | `(campanha_id, n) UNIQUE` | Extraída do JSONB na mesma migration; ordenada por `n` no `rowToCamp` |
-| `fichas` | `id bigserial` | `owner_id → auth.users` | `(local_camp_id, char_name, owner_id)` | `local_camp_id TEXT` — sem FK para campanhas (fichas órfãs possíveis) |
-| `invites` | `id bigserial` | `campanha_id → campanhas`, `inviter_id → auth.users` | `(campanha_id, invitee_email) UNIQUE` | `token UUID` sem TTL; `status: pendente\|aceito\|cancelado` |
-| `notifications` | `id bigserial` | `user_id → auth.users` | `user_id` | RT subscription por `user_id=eq.{id}`; INSERT via RPC |
-| `push_subscriptions` | `id bigserial` | `user_id → auth.users` | `(user_id, endpoint) UNIQUE` | `endpoint, p256dh, auth` do browser Web Push |
-| `arquivos` | `id bigserial` | (nenhuma FK formal) | `campanha_id` | `local_camp_id TEXT` — sem FK para campanhas |
-| `profiles` | `id uuid` (= auth.users.id) | `id → auth.users` | — | `name TEXT, avatar_id TEXT, email TEXT` |
-
-## 5.5 RPCs Security Definer
-
-Existem porque o modelo de permissões (mestre = owner de campanhas; jogador = owner de fichas) gera cross-ownership em operações legítimas bloqueadas pelo RLS padrão. Todas têm `set search_path = public`.
-
-| RPC | Propósito | Rejeita se |
-|---|---|---|
-| `patch_campanha(id, patch, expected_updated_at)` | Merge JSONB atômico | `updated_at ≠ expected` → errcode `T0001` |
-| `upsert_camp_episode(campanha_id, n, ...)` | Cria/atualiza episódio em `camp_episodes` | Caller não é owner da campanha |
-| `delete_camp_episode(campanha_id, n)` | Remove episódio | Caller não é owner |
-| `update_camp_player_xp(campanha_id, email, xp)` | Atualiza XP em `camp_players` | Caller não é owner |
-| `upsert_ficha(local_camp_id, owner_id, char_name, ...)` | UPDATE→INSERT resiliente para fichas | Sem autenticação |
-| `liberar_ficha_as_master(campanha_id, char_name)` | Mestre aprova ficha | Caller não é owner da campanha |
-| `update_ficha_as_master(campanha_id, char_name, data)` | Mestre edita ficha de jogador | Caller não é owner da campanha |
-| `join_camp_as_player(campanha_id, player_name)` | Entra na campanha como jogador | Sem convite pendente/aceito |
-| `update_player_in_camp(campanha_id, char_name, status)` | Jogador atualiza próprio status | Caller sem ficha na campanha |
-| `remove_player_from_camp(campanha_id, email)` | Remove jogador + cancela invite + deleta notif | Caller não é owner |
-| `add_notification_for_user(email, type, ...)` | INSERT cross-user com verificação de ownership | Caller não é mestre nem jogador da campanha |
-| `cancel_invite(campanha_id, invitee_email)` | Cancela convite | Caller não é owner |
 
 ---
 
-# 6. FLUXOS DE PONTA A PONTA (End-to-End)
+# 6. FLUXOS DE PONTA A PONTA
 
-## Fluxo 1 — Mestre convida jogador para a mesa
+## Fluxo 1 — Login via Magic Link
 
-```
-[Mesa.jsx] Mestre clica "Convidar" → ConviteModal
-[App.jsx / handleConvite()]
-  1. createInvite(campanhaId, localCampId, campTitle, inviterUserId, inviteeEmail, inviterEmail)
-     → INSERT invites (status='pendente') → retorna token UUID
-  2. fetch → Edge Function send-invite → Resend → email com link ?invite=TOKEN
-  3. Se jogador já tem conta (getUserIdByEmail):
-       addNotifToDb via RPC add_notification_for_user
-       → INSERT notifications (for user_id do jogador, type='convite')
-       → RT entrega via postgres_changes:INSERT:notifications
-  4. updCamp: adiciona {email, status:'convidado'} em camp.players (optimistic)
+1. `Login.jsx` → `sb.auth.signInWithOtp({ email })` → Supabase envia email  
+2. Usuário clica no link → redirect com `#access_token=...` na URL  
+3. Supabase SDK detecta o hash → dispara `onAuthStateChange(SIGNED_IN, session)`  
+4. `useAuth.handleLogin(session)` → `sb.from('profiles').select().eq('id', userId)` → preenche `name` e `avatarId`  
+5. `setUser(u)` → React re-render → `useQuery(['camps', userId])` ativa (`enabled: !!user?.id && hasSb`)  
+6. `queryClient.invalidateQueries(['camps', userId])` → dispara `fetchAllCampanhas()` → PostgREST `SELECT *, camp_players(*), camp_episodes(*) FROM campanhas` (RLS filtra por owner_id OU convite aceito)  
+7. Resultado → `normalizeCamps(rows)` → cache RQ → App.jsx recebe `camps` via `useQuery`  
+8. `syncNotifs(uid, email)` → `fetchNotifs(uid)` → tabela `notifications`  
+9. `subscribePush(uid)` (setTimeout 3s) → VAPID subscribe → upsert em `push_subscriptions`
 
-[Jogador] Clica no link → browser abre ligalatica.com.br?invite=TOKEN
-[useAuth.processInviteToken()]
-  5. acceptInviteByToken(token) → UPDATE invites SET status='aceito' → retorna invite + camp row
-  6. joinCampAsPlayer(campanhaId, playerName)
-     → RPC: INSERT camp_players + atualiza campanhas.updated_at
-  7. setCamps: adiciona newCamp ao estado local
-  8. sb.functions.invoke('send-invite-accepted') → Resend → email para o mestre
-  9. addNotifToDb → INSERT notifications para o mestre (type='convite_aceito')
-
-Tabelas alteradas: invites, camp_players, campanhas.updated_at, notifications (×2)
-```
+**Tabelas lidas:** `profiles`, `campanhas`, `camp_players`, `camp_episodes`, `notifications`
 
 ## Fluxo 2 — Mestre registra episódio e distribui XP
 
-```
-[Mesa.jsx] "Registrar sessão" → EpisodioWizard
-[EpisodioWizard.jsx] Passos: mood → cenas → arquivos (upload) → XP por jogador
+1. `EpisodioWizard` → usuário preenche título, cenas, mood, XP por personagem  
+2. Uploads opcionais: `uploadArquivo(file, campId, userId)` → `sb.storage.from('arquivos').upload(path)` → row em `arquivos`  
+3. `updCamp(c => ({...c, episodes: [..., ep], players: updatedPlayers}))` → `setCamps` wrapper → `queryClient.setQueryData(['camps', userId], ...)`  
+4. `upsertEpisode(camp._supabaseId, ep)` → RPC `upsert_camp_episode` → upsert em `camp_episodes`  
+5. Para cada jogador com status='liberada': `updateFichaAsMaster(supabaseId, charName, player)` → RPC `update_ficha_as_master` → UPSERT em `fichas`  
+6. `updatePlayerXp(supabaseId, email, newXp)` → RPC `update_camp_player_xp` → UPDATE `camp_players.xp`  
+7. `useCampSync` detecta mudança no camp → debounce 3s → `patchCampanha` (fields: journal, timeline, npcs, etc. — sem players/episodes)  
+8. Realtime event `UPDATE campanhas` chega ao handler do mestre → `fetchCampanhaById(row.id)` (com nested selects) → `queryClient.setQueryData` atualiza cache  
+9. `addNotification(...)` para cada jogador → RPC `add_notification_for_user` (security definer)  
+10. `sendPush(uid, ...)` → fetch para Edge Function `push-notify` → Web Push
 
-[App.jsx / handleSaveEpisode()]
-  1. updCamp: adiciona ep em camp.episodes (optimistic)
-  2. Para cada arquivo: uploadArquivo → Storage arquivos-mesa/{campId}/{uuid}-{name}
-  3. useCampSync (debounce 3s) → upsertEpisode(camp._supabaseId, ep)
-     → RPC upsert_camp_episode → INSERT/UPDATE camp_episodes
-  4. Para XP: updatePlayerXp(camp._supabaseId, email, newXp)
-     → RPC update_camp_player_xp → UPDATE camp_players.xp
-  5. Para cada jogador: sendPush + addNotifToDb (type='ep_registrado')
+**Tabelas escritas:** `camp_episodes`, `fichas`, `camp_players`, `notifications`, `campanhas.updated_at`
 
-[Jogadores online] RT subscription em campanhas detecta updated_at mudado
-  → normalizeCamps + setCamps (sem passar por rowToCamp — lê JSONB diretamente)
-  [NECESSITA ESCLARECIMENTO] camp_episodes não é re-lido no RT handler
+## Fluxo 3 — Jogador aceita convite e cria ficha
 
-Tabelas alteradas: camp_episodes, camp_players, campanhas.updated_at,
-                   storage.objects (arquivos), arquivos, notifications
-```
+1. Jogador recebe notif tipo 'convite' → `acceptInvite(notif)` no App.jsx  
+2. `acceptInviteByToken(notif.url)` → UPDATE `invites SET status='aceito'` com `.eq('status','pendente').gt('expires_at', now())` → retorna `{campanha_id, camp_title, inviter_id, ...}`  
+3. `joinCampAsPlayer(campanhaId, playerName)` → RPC `join_camp_as_player` → UPDATE campanhas + camp_players + updated_at  
+4. `queryClient.setQueryData(['camps', userId], ...)` → adiciona camp ao cache do jogador imediatamente  
+5. RT: mestre recebe `UPDATE campanhas` → `fetchCampanhaById(row.id)` → cache do mestre atualizado com novo player  
+6. `addNotification({for: inviter_email, type:'convite_aceito', ...})` → RPC `add_notification_for_user`  
+7. Edge Function `send-invite-accepted` → email ao mestre via Resend  
+8. App do jogador navega para `mesa` → `setTimeout(() => setModal('ficha'), 50)` → FichaWizard abre  
+9. Jogador completa wizard → `submitFicha(data)` → `upsertFicha(player, campId, userId)` → RPC `upsert_ficha` (valida `char` key + `attributes` type, errcode T0003 se inválido)  
+10. `updatePlayerInCamp(campanhaId, charName, 'rascunho')` → RPC `update_player_in_camp` → UPDATE camp_players + campanhas.updated_at → RT ao mestre
 
-## Fluxo 3 — Jogador edita ficha e migra avatar base64
-
-```
-[Ficha.jsx] mount com char.avatar.startsWith('data:image')
-  → useEffect: migrateBase64Avatar(avatar, user.id, camp._supabaseId)
-     → fetch(base64) → blob → uploadCharAvatar → Storage avatares/{userId}/{campId}.jpg
-     → updChar({ avatar: publicUrl, avatarPath: storagePath })
-     → (debounce 2s) → upsertFicha → fichas.data.avatar = publicUrl
-     → (debounce 2s) → updatePlayerInCamp → camp_players.char_name + status
-
-[Jogador] Edita atributo (ex: Força 2→3)
-  → updChar(p => ({ ...p, attributes: [...] }))
-  → Ficha.jsx debounce 2s → upsertFicha(char, campId, userId)
-     → RPC: UPDATE fichas SET data=... WHERE owner_id=? AND char_name=?
-             ON CONFLICT → INSERT
-  → updatePlayerInCamp(camp._supabaseId, char.char, char.status)
-     → RPC → UPDATE camp_players
-
-[Mestre — RT] postgres_changes:UPDATE:campanhas → mergePlayers → UI atualiza
-
-Tabelas alteradas: fichas, camp_players, campanhas.updated_at, storage.objects (se avatar)
-```
+**Tabelas escritas:** `invites`, `campanhas`, `camp_players`, `fichas`, `notifications`
 
 ---
 
 # 7. DEPENDÊNCIAS EXTERNAS E INTEGRAÇÕES
 
-| Serviço | Dados trafegados | Tratamento de falha |
-|---|---|---|
-| **Supabase Auth** | JWT RS256, email, magic link token, refresh token | `hasSb` flag; app roda em modo demo se sem credenciais |
-| **Supabase PostgREST** | JSON de campanhas, fichas, invites, notifications | Maioria: `if (error) throw error`; fallback nested select se tabelas relacionais ausentes |
-| **Supabase Realtime** | `postgres_changes` payload (full row `campanhas`, row `notifications`) | Reconexão automática pelo SDK; sem circuit breaker explícito |
-| **Supabase Storage** | Blobs JPEG (avatares), arquivos ≤10 MB (arquivos-mesa) | Upload falha → toast de erro; deleteAvatar silencia erros |
-| **Resend** | HTML emails, destinatário, assunto | Edge Functions não têm retry; falha silenciosa no frontend |
-| **VAPID / Web Push** | `{title, body, url, type}` JSON | sendPush() captura e silencia exceções — nunca quebra o fluxo |
-| **Google Fonts CDN** | **[BUG ATIVO]** App.jsx injeta `@import url('fonts.googleapis.com/...')` inline (linhas 56-73). `index.html` também carrega `/fonts/fonts.css` (auto-hospedado). Duas fontes carregam em paralelo — CDN externo geralmente vence a corrida. | SW não cacheia CDN externo; offline → fonte de fallback do sistema |
+| Serviço | Dados trafegados | Tratamento de falhas |
+|---------|-----------------|---------------------|
+| **Supabase Auth** | email, JWT tokens, session | SDK auto-refresh; `sb=null` → modo demo local sem Supabase |
+| **Supabase PostgREST** | CRUD campanhas, fichas, invites, notifs | `hasSb` guard em cada lib; fallback sem nested selects se tabelas ausentes |
+| **Supabase Realtime** | `UPDATE` events de campanhas e fichas | Sem retry explícito; reconexão automática pelo SDK |
+| **Supabase Storage** | Avatares (bucket `avatares`), arquivos de episódio | `.catch(e => console.warn)` — silencioso |
+| **Resend** | Emails: convite, aceite, welcome, auth recovery | `.catch` silencioso nos fetches das Edge Functions |
+| **Web Push (VAPID)** | Payload: `{title, body, url, type}` | `sendPush` faz `.catch` silencioso; sem retry |
+| **Google Fonts CDN** | ~~Courier Prime, Silkscreen~~ | **REMOVIDO** em commit 05fabc3 — fontes self-hosted em `public/fonts/` |
+
+**Sem circuit breaker, retry com backoff ou dead letter queue.** Falhas de integrações são capturadas silenciosamente com `console.warn`, exceto `upsertFicha` (erros T0003 são propagados e exibidos via `showToast`).
 
 ---
 
 # 8. CONFIGURAÇÃO, AMBIENTE E DEPLOY
 
-## Inicialização local
-
+## Setup local
 ```bash
-git clone https://github.com/rsorian0/ligalatica && cd ligalatica
+git clone https://github.com/rsorian0/ligalatica.git
+cd Ligalatica
 npm install
-node scripts/download-fonts.js       # baixa WOFF2 + gera public/fonts/fonts.css (uma vez)
-cp .env.example .env.local           # preencher as variáveis abaixo
-npm run dev                           # http://localhost:5173
-# Sem env vars: app roda em modo demo (localStorage-only, seeds IDs 1 e 2)
-
-# Supabase local (opcional):
-supabase start && supabase db push
+cp .env.example .env   # preencher variáveis abaixo
+npm run dev            # Vite dev server em http://localhost:5173
 ```
 
-## Variáveis de ambiente
+## Variáveis de ambiente (`.env`)
+| Chave | Controla |
+|-------|----------|
+| `VITE_SUPABASE_URL` | URL do projeto Supabase (produção ou staging) |
+| `VITE_SUPABASE_ANON_KEY` | Chave pública anon do Supabase |
+| `VITE_VAPID_PUBLIC_KEY` | Chave pública VAPID para Web Push |
 
-| Chave | Camada | Controla |
-|---|---|---|
-| `VITE_SUPABASE_URL` | Frontend (bundle público) | Endpoint do projeto Supabase |
-| `VITE_SUPABASE_ANON_KEY` | Frontend (bundle público) | Chave anon — exposta no bundle |
-| `VITE_VAPID_PUBLIC_KEY` | Frontend (bundle público) | Chave pública VAPID para subscrição push |
-| `RESEND_API_KEY` | Edge Functions (server-side) | API key Resend; nunca exposta ao browser |
-| `VAPID_PRIVATE_KEY` | Edge Functions (server-side) | Chave privada VAPID |
-| `APP_URL` | Edge Functions (server-side) | URL base para links nos emails |
-| `SUPABASE_SERVICE_ROLE_KEY` | CI + Edge Functions admin | Acesso admin; nunca no frontend |
-| `STAGING_SUPABASE_URL` | GitHub Actions secrets | URL do Supabase de staging |
-| `STAGING_SUPABASE_ANON_KEY` | GitHub Actions secrets | Anon key staging |
-| `STAGING_SUPABASE_SERVICE_ROLE_KEY` | GitHub Actions secrets | Service role staging |
-| `STAGING_VAPID_PUBLIC_KEY` | GitHub Actions secrets | VAPID público staging |
-| `TEST_USER_EMAIL` | GitHub Actions secrets | Email do usuário de teste nos E2E |
+Sem backend próprio — sem `DATABASE_URL`, sem secrets de servidor. `SUPABASE_SERVICE_ROLE_KEY` existe apenas em CI para setup de sessão autenticada nos testes E2E.
 
-## Deploy
+## Ambientes
+| Ambiente | Projeto Supabase ID | Ativação |
+|----------|---------------------|----------|
+| Desenvolvimento | `ohqdiznhdxxlwsexkzig` | `.env` local |
+| CI/Staging | `nwivjyvbejovvvfdlyil` | GitHub Secrets |
 
-- **Produção:** push para `main` → Vercel build automático. **Migrações SQL não são automatizadas em produção** — devem ser aplicadas manualmente via `supabase link --project-ref ohqdiznhdxxlwsexkzig && supabase db push`.
-- **Staging CI:** Playwright roda em CI contra staging (`nwivjyvbejovvvfdlyil`). Migrações de staging também são manuais — parity com prod não é garantida automaticamente.
-- **Edge Functions:** `supabase functions deploy <nome>` (manual).
-- **SW invalidação:** `CACHE_VERSION` em `public/sw.js` deve ser incrementado manualmente a cada deploy. Não há automação.
+## CI/CD (`.github/workflows/ci.yml`)
+- **Trigger:** push ou PR em `main`
+- **Job 1 (unit):** `npm ci && npm test` (Vitest)
+- **Job 2 (e2e):** `npx playwright install --with-deps && npx playwright test` contra staging Supabase
+- **Deploy:** não automatizado no workflow — merge em main → Vercel auto-deploy (inferido)
+
+## Migrations
+Aplicadas manualmente via Supabase Dashboard SQL Editor. CLI `supabase db push` retorna 502 (`SUPABASE_DB_PASSWORD` não configurado). 29 arquivos em `supabase/migrations/` ordenados cronologicamente. **Migrations não são idempotentes por convenção** — algumas usam `CREATE OR REPLACE`, outras `ALTER TABLE … IF NOT EXISTS`.
 
 ---
 
-# 9. PONTOS CRÍTICOS, DÍVIDA TÉCNICA E LIMITAÇÕES ATUAIS
+# 9. PONTOS CRÍTICOS, DÍVIDA TÉCNICA E LIMITAÇÕES
 
-### D1 — App.jsx: prop drilling e God Component (crítico)
+## D1 — App.jsx God Component (CRÍTICO)
+`App.jsx` tem ~1100 linhas. Contém: lógica de negócio (`submitFicha`, `distribuirXpGrupo`, `createCamp`, `liberarFicha`), handlers de Realtime, um componente React definido inline (`VaesenEditFichaModal`), gerenciamento de 10+ estados locais via `useState`, e todo o roteamento client-side. Qualquer refatoração deve considerar as dependências cruzadas: `camp`, `char`, `user`, `queryClient`, `syncStateRef`, e `setCamps` são referenciados em praticamente todos os handlers.
 
-`App.jsx` tem ~1128 linhas com ~12 `useState`, múltiplos `useEffect` e todos os handlers de negócio (`updCamp`, `updChar`, `handleConvite`, `acceptInvite`, `removePlayer`, `handleSaveEpisode`, `confirmUpgrade`, `clearLocalData`). Três hooks foram extraídos (`useAuth`, `useNotifications`, `useCampSync`), mas eles não ownam estado — recebem setters como parâmetros. Não há `useCallback` ou `useMemo` nos callbacks passados para filhos — cada render de `App.jsx` recria todos os handlers.
+## D2 — React Query subutilizado (PARCIALMENTE RESOLVIDO)
+`camps` foi migrado para `useQuery` (commit 05fabc3). `notifications`, `fichas`, `arquivos`, `profiles` ainda usam `useState` + fetch manual. Não há `useMutation` — mutations são chamadas diretas às funções de `src/lib/` com atualização manual do cache via `setQueryData`. Sem optimistic updates formais via React Query.
 
-### D2 — React Query configurado mas não utilizado
+## D3 — `invites` da campanha sem tabela relacional (EM ABERTO)
+A tabela `invites` existe para controle de tokens e TTL. Mas `camp.invites[]` (array exibido no Mesa.jsx com os convites pendentes) vive em `campanhas.data.invites` (JSONB), atualizado via `updCamp`. Esses dois estados podem divergir — ex.: um convite cancelado na tabela `invites` pode ainda aparecer em `campanhas.data.invites` até o próximo `fetchAllCampanhas`. **Fonte de verdade para exibição:** `campanhas.data.invites` (JSONB). Fonte de verdade para aceite/rejeição: tabela `invites`.
 
-`PersistQueryClientProvider` está ativo em `main.jsx` e o persister escreve em `localStorage.ligalatica-query-cache`. Mas nenhum `useQuery` ou `useMutation` existe no código. O cache do React Query está vazio — todo o estado de dados está em `useState`. A infra foi preparada mas a migração não começou.
+## D4 — Token optimistic lock volátil (in-memory)
+`syncStateRef.current[campId].updatedAt` é `useRef` — zerá com F5. O próximo `patchCampanha` envia `p_expected_updated_at: null`, desativando a proteção de concorrência. A RPC `patch_campanha` aceita `null` como "sem verificação" (comportamento intencional como fallback). Risco baixo com poucos usuários simultâneos.
 
-### D3 — Dual-source de truth entre JSONB e tabelas relacionais
+## D5 — Dual-write JSONB + tabelas relacionais (PARCIALMENTE RESOLVIDO)
+Após fix #2, handlers Realtime buscam dados autoritativos via `fetchCampanhaById` (com nested selects). `rowToCamp` dá precedência a `camp_players` e `camp_episodes` sobre `campanhas.data`. Porém `patchCampanha` faz merge JSONB de campos livres — se algum cliente antigo ou path de código residual incluir `players`/`episodes` no patch, haverá sobreescrita parcial. A função `campToRow` exclui essas chaves do upsert, mas `patchCampanha` não tem validação equivalente no lado do cliente.
 
-`camp_players` e `camp_episodes` foram extraídas do JSONB em `20260624000003`. `rowToCamp` dá precedência às tabelas relacionais (`row.camp_players || row.data.players`). Mas o handler de Realtime em `App.jsx` recebe o payload da row `campanhas` e faz merge direto via `mergePlayers` sem passar por `rowToCamp`. Resultado: após um update de Realtime, `camp.players` pode refletir o JSONB legado, não as tabelas relacionais.
+## D6 — `normalizeCamps` O(n × m × s)
+Para cada campanha × cada player × cada skill do camp, percorre arrays. 10 camps × 6 players × 30 skills = 1.800 iterações por chamada. Chamado a cada evento Realtime (via `setQueryData`). Aceitável agora; pode ser gargalo com volume 10x.
 
-### D4 — Invites.token sem TTL
+## D7 — Sem paginação em `fetchAllCampanhas`
+Retorna todas as campanhas visíveis ao usuário em uma única query sem `LIMIT`. Com > 50 campanhas por usuário, a payload e o tempo de carregamento crescem linearmente.
 
-`token UUID` é gerado pelo Supabase no INSERT de `invites`. Não há campo `expires_at` nem job de limpeza. Um link de convite vazado é válido indefinidamente até ser aceito ou cancelado pelo mestre.
+## D8 — Sem TypeScript no frontend
+Zero tipagem estática. Interfaces de `Camp`, `Player`, `Episode` são inferidas e documentadas apenas neste arquivo. Erros de contrato de dados são descobertos em runtime.
 
-### D5 — Sem FK entre fichas/arquivos e campanhas
+## D9 — `fichas.local_camp_id` sem FK formal para `campanhas`
+`fichas.local_camp_id` é `text` (não `bigint FK→campanhas.id`). Fichas órfãs não são removidas por CASCADE quando uma campanha é deletada. `deleteFicha` é chamada explicitamente em `remove_player_from_camp` RPC, mas não há garantia de integridade referencial via constraint.
 
-`fichas.local_camp_id` e `arquivos.local_camp_id` são `TEXT`. Não são FKs para `campanhas`. Deleção de campanha não causa CASCADE em fichas e arquivos — dados órfãos acumulam no banco.
+## D10 — `CACHE_VERSION` em sw.js manual
+O Service Worker usa uma string `CACHE_VERSION` hardcoded que precisa ser incrementada manualmente a cada deploy para invalidar o cache nos clientes. Vite não integra isso automaticamente — risco de clientes rodando assets cacheados desatualizados.
 
-### D6 — Google Fonts duplicado (bug ativo)
+## D11 — Sem rate limiting nas Edge Functions
+Nenhuma das 6 Edge Functions implementa rate limiting. `send-invite` e `push-notify` são vetores de abuso sem controle.
 
-`App.jsx` linhas 56-73 injeta `@import url('fonts.googleapis.com/...')` dinamicamente. `index.html` carrega `fonts.css` com fontes auto-hospedadas. Ambos definem `@font-face` para Courier Prime e Silkscreen. O CDN externo geralmente vence — as fontes locais ficam ociosas.
+## D12 — `VaesenEditFichaModal` definido inline em App.jsx
+Componente React definido dentro do corpo da função `App()`. É re-criado a cada render de App (React vai re-montar o componente se a referência mudar). Deve ser extraído para `src/components/modals/VaesenEditFichaModal.jsx`.
 
-### D7 — SW CACHE_VERSION manual
+## D13 — `update_ficha_as_master` sem validação de schema
+A RPC `upsert_ficha` valida a estrutura de `p_data` (char key + attributes type). A RPC `update_ficha_as_master` não tem validação equivalente — payloads malformados passados pelo mestre não são rejeitados.
 
-`const CACHE_VERSION = 6` em `public/sw.js`. Esquecer de incrementar em deploy causa stale cache indefinido nos clientes — app serve JS/CSS antigo enquanto API responde com dados novos.
-
-### D8 — optimistic lock token em memória
-
-`syncStateRef` em `useCampSync` armazena o token `updatedAt` por campanha. O token não sobrevive a refresh de página. Após reload, o próximo `patchCampanha` manda `expected_updated_at=null` — sem lock, equivalente a last-write-wins.
-
-### D9 — Sem paginação
-
-`fetchAllCampanhas`, `fetchFichas`, `fetchArquivos` não têm `limit`. `fetchNotifs` tem `limit(50)`. Para mestres com campanhas antigas e muitos episódios, o payload de `camp_episodes(*)` pode ser grande.
-
-### D10 — normalizeCamps O(n×m) em cada update
-
-`setCamps(prev => normalizeCamps([...]))` é chamado em todo update de camps, incluindo cada evento de Realtime. `normalizeCamps` itera sobre cada camp × cada player × cada skill. Para listas grandes, isso é CPU-bound síncrono no thread principal.
-
-### D11 — Sem validação de schema em fichas.data
-
-`fichas.data JSONB` aceita qualquer payload. A RPC `upsert_ficha` não valida estrutura — um cliente malicioso pode inserir campos arbitrários. Não há `CHECK` constraint no PostgreSQL nem validação na RPC.
-
-### D12 — Sem TypeScript
-
-Contratos de dados entre `campanhas.js` (`rowToCamp`), `normalizeCamps`, componentes e RPCs são implícitos. Nenhum type/interface formal. Regressões de schema passam invisíveis até o runtime.
-
-### D13 — Sem rate limiting nas Edge Functions
-
-`send-invite` pode ser chamada repetidamente pelo mestre sem throttle. Não há proteção contra abuse de Resend via frontend.
+## D14 — `fetchMyInvites` sem filtro de `expires_at`
+`fetchMyInvites` em `fichas.js` busca convites com `status = 'pendente'` mas sem `.gt('expires_at', now())`. Convites expirados aparecem no painel de notificações até serem removidos manualmente ou até o sync. `acceptInviteByToken` já filtra por `expires_at`, então a aceitação falha, mas a exibição é enganosa.
 
 ---
 
 # 10. COBERTURA DE TESTES
 
-## Unitários (Vitest 4.1.9)
+## Unitários (Vitest)
+- **Arquivos:** `src/utils/__tests__/charCalc.test.js`, `src/utils/__tests__/normalizeCamps.test.js`
+- **Cobertura estimada:** < 5% do codebase (2 arquivos utilitários)
+- **O que cobre:** cálculos de atributos (carry, XP cost), defaults de normalizeCamps por sistema (YZE/VAESEN)
+- **O que NÃO cobre:** hooks, libs completas (campanhas.js, fichas.js, notifications.js), componentes React, lógica de App.jsx
 
-| Arquivo | Cobertura |
-|---|---|
-| `utils/__tests__/charCalc.test.js` | `calcCarryMax`, `buildAttrs`, `calcAttrXpUsed`, `calcSkillXpUsed` |
-| `utils/__tests__/normalizeCamps.test.js` | Defaults YZE e VAESEN; normalização de skills; `recursos=0` preservado |
-| `utils/__tests__/charCalc.vaesen.test.js` | Condições VAESEN, calcEvolucao |
+## E2E (Playwright)
+- **Ambiente:** staging Supabase (`nwivjyvbejovvvfdlyil`) via GitHub Actions
+- **O que cobre:** auth (login/logout), criação de mesa, fluxo de convite, criação de ficha, registro de episódio
+- **O que NÃO cobre:** modo offline/SW, push notifications, PDF export, edge cases de concorrência, sistema VAESEN, fluxo de XP completo
+- **Setup:** usa `SUPABASE_SERVICE_ROLE_KEY` para criar sessão autenticada via Admin API (sem UI de login)
 
-**Cobertura estimada: ~5% do código total.** Zero cobertura de `App.jsx`, `src/lib/*`, hooks, componentes React e Edge Functions.
-
-## E2E (Playwright 1.61.0)
-
-| Spec | Cobre |
-|---|---|
-| `auth.setup.ts` | Login global via Supabase service role (bypass Magic Link) |
-| `smoke.spec.ts` | Todas as telas renderizam sem erro JS |
-| `mesas.spec.ts` | Criar, editar, excluir mesa |
-| `invite.spec.ts` | Enviar convite por email (criação do convite, não o aceite) |
-| `ficha-yze.spec.ts` | Wizard de criação de ficha YZE |
-| `ficha-vaesen.spec.ts` | Wizard de criação de ficha VAESEN |
-| `episodio.spec.ts` | Registrar episódio + diário |
-
-**Browsers em CI:** apenas Chromium. Firefox e mobile executam apenas localmente.
-
-**Não coberto por testes automatizados:**
-- Aceite de convite por link (requer dois usuários ou session switching)
-- Supabase Realtime sync entre dois clientes
-- Web Push (requer permission prompt real)
-- Upload de arquivo e assinatura de URL
-- Exportação PDF (requer @react-pdf render)
-- Migração de avatar base64 → Storage
-- Modo offline (SW stale-while-revalidate)
-- Telas: Vinculos, Sobre, ContaSettings, Celebracao, NotasMestre, NotasJogador
-- Fluxo de reset de senha (PASSWORD_RECOVERY event)
-- RPCs de segurança (ownership check em add_notification_for_user, patch_campanha com conflito)
+## Gaps críticos sem cobertura
+- Hooks customizados (useAuth, useCampSync, useNotifications)
+- RPCs PostgreSQL (sem suite de testes de banco)
+- Edge Functions (sem testes Deno)
+- Componentes React (sem React Testing Library)
+- Performance / Lighthouse CI
 
 ---
 
-# 11. INSTRUÇÕES ESPECÍFICAS PARA A IA REVISORA
+# 11. INSTRUÇÕES PARA A IA REVISORA
 
-## Foco da Análise
+## Contexto desta revisão
+Este é o codebase após commit `05fabc3`, que implementou 4 fixes arquiteturais identificados em revisão anterior:
+- **Fix #1:** `camps` migrado de `useState` para `useQuery(['camps', userId])` com `setQueryData` via wrapper estável (`useRef` + `useCallback`)
+- **Fix #2:** Todos os 3 handlers Realtime agora chamam `fetchCampanhaById(row.id)` com nested selects em vez de mergear o payload JSONB bruto (`mergePlayers` foi removido)
+- **Fix #4a:** `invites.expires_at TIMESTAMPTZ DEFAULT now()+72h` + `acceptInviteByToken` filtra por `gt('expires_at', now())`
+- **Fix #4b:** RPC `upsert_ficha` valida `char` key (obrigatório) e `attributes` type (deve ser array), errcode T0003
+- **Fix #5:** Google Fonts CDN removido do App.jsx; fontes self-hosted em `public/fonts/`
 
-**Pergunta 1 — Migração para React Query sem big-bang rewrite**
+## Perguntas prioritárias para a IA revisora
 
-A infra do React Query (`PersistQueryClientProvider`, `queryClient`, `persister`) existe e funciona, mas nenhum `useQuery` está em uso. O estado real está em `useState` em `App.jsx`. Qual é a sequência mínima e segura para migrar `camps` para `useQuery(['campanhas', userId])`? Especificamente: como conciliar o modelo de React Query (cache invalidado por key) com o modelo atual (Realtime que entrega payloads parciais que precisam ser merged com `mergePlayers`)? Existe risco de dupla fetch ao combinar `onAuthStateChange` com `useQuery` auto-refetch?
+**Q1 — Estratégia de extração do God Component App.jsx**  
+`App.jsx` tem ~1100 linhas com lógica de negócio, state management, Realtime subscriptions e um componente inline. Qual a sequência mínima segura de extrações, dado que `camp`, `char`, `queryClient` e `syncStateRef` são dependências cruzadas em quase todos os handlers? Como estruturar as dependências sem Context API global (que causa re-renders) e sem prop drilling excessivo? Considere que `setCamps` é um wrapper estável via `useRef`/`useCallback` — isso facilita ou complica a extração?
 
-**Pergunta 2 — Integridade entre JSONB e tabelas relacionais após Realtime**
+**Q2 — Completar a migração relacional sem big-bang**  
+`camp_players` e `camp_episodes` existem como tabelas relacionais. `campToRow` exclui `players` e `episodes` do JSONB. `rowToCamp` dá precedência às tabelas relacionais. Mas `campanhas.data` pode ter valores residuais dessas chaves de versões anteriores, e `patchCampanha` não tem whitelist de chaves proibidas. Qual é o plano de migração progressivo para: (a) limpar os JSONB residuais via migration SQL, (b) garantir que nenhum path de código escreva players/episodes no JSONB novamente, (c) eventualmente remover o fallback em `rowToCamp`?
 
-O handler de Realtime em `App.jsx` recebe o payload da row `campanhas` e faz merge via `mergePlayers` diretamente, sem passar por `rowToCamp`. Isso significa que `camp.players` no cliente pode refletir o JSONB (antigo, potencialmente stale) em vez de `camp_players` (relacional, autoritativo). Qual é a correção mais segura: (a) re-fetch de `camp_players` no handler de Realtime quando detectar mudança de `updated_at`? (b) Configurar Realtime para disparar apenas em `camp_players` e `camp_episodes` diretamente? (c) Mover toda a serialização para o backend (view PostgreSQL ou RPC)?
+**Q3 — Segurança: surface de ataque via RPCs e integrações**  
+Todas as RPCs usam `SECURITY DEFINER` com `SET search_path = public`. Edge Functions sem rate limiting. Bucket `avatares` público. Analise: (a) há risco de privilege escalation nas RPCs `join_camp_as_player` ou `add_notification_for_user`? (b) um token de convite vazado pode ser aceito por um usuário diferente do `invitee_email`? (c) o filtro `gt('expires_at', now())` em `acceptInviteByToken` é suficiente para prevenir replay attacks ou há janela de race condition?
 
-**Pergunta 3 — Escalabilidade do `normalizeCamps` síncrono no thread principal**
+**Q4 — Consistência eventual: React Query + Realtime + 3 escritores**  
+O cache `['camps', userId]` é atualizado por: (1) `queryFn` via `fetchAllCampanhas`, (2) handlers Realtime via `fetchCampanhaById` + `setQueryData`, (3) `setCamps` wrapper local. Com `staleTime: 2min` e `refetchOnWindowFocus: false`, em que cenários o cache fica desatualizado por > 2 minutos em sessões ativas (ex.: dois mestres com acesso admin ao mesmo camp)? O `queryClient.invalidateQueries` chamado no login conflita com uma subscription Realtime já ativa (causa double-fetch)?
 
-`normalizeCamps` é O(n × m × s) onde n = campanhas, m = players por campanha, s = skills. É chamada em cada `setCamps`, incluindo cada evento de Realtime. Para um mestre com 10 campanhas, 6 players cada e 20 skills: ~1200 iterações por evento de Realtime. Qual seria o impacto real de mover `normalizeCamps` para um Web Worker? Seria mais simples memoizar com `useMemo` por `camps` identity, considerando que `setCamps` sempre cria novo array?
-
-**Pergunta 4 — Segurança: token sem TTL e fichas sem schema**
-
-Dois vetores de risco concretos: (a) `invites.token` UUID sem `expires_at` — um link vazado é válido para sempre. A correção mais simples seria `expires_at = NOW() + INTERVAL '72 hours'` com check na RPC `acceptInviteByToken`. Isso é suficiente ou deveria invalidar o token após uso (status 'aceito' como gate)? (b) `fichas.data JSONB` aceita qualquer payload via `upsert_ficha`. Um `CHECK (data ? 'char' AND jsonb_typeof(data->'attributes') = 'array')` no PostgreSQL seria suficiente, ou a validação deveria ser na RPC com `IF NOT (p_data ? 'char') THEN RAISE`?
-
-**Pergunta 5 — Bug de fontes duplicadas: risco e correção segura**
-
-`App.jsx` linhas 56-73 injeta `@import url('https://fonts.googleapis.com/...')`. `index.html` carrega `fonts.css` auto-hospedado. Remover o bloco de injeção em `App.jsx` é a correção óbvia, mas: (a) há risco de que componentes que já foram renderizados uma vez com a fonte do CDN percam o fallback se a fonte local ainda não carregou? (b) O SW precacheia `fonts.css` e os WOFF2 no `install` event — isso garante que as fontes estão disponíveis antes do primeiro render, mesmo em cold start offline? (c) Como validar que a remoção não causa FOUT (Flash of Unstyled Text) perceptível na primeira carga?
+**Q5 — Escalabilidade do schema para 10x usuários**  
+Schema atual: `fetchAllCampanhas` sem paginação, `fichas.local_camp_id` como text sem FK, `notifications` sem TTL ou particionamento, `campanhas.data` JSONB sem índice GIN. Se crescer de ~50 para ~5.000 usuários com ~10 campanhas cada: quais queries se tornam críticas? Quais índices faltam? A RLS baseada em `owner_id` e join com `invites.status` escala com volume? `notifications` acumula indefinidamente — qual é o risco de tabela sem TTL?

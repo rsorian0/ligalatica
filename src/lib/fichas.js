@@ -156,6 +156,7 @@ export async function fetchMyInvites() {
     .from('invites')
     .select('*')
     .eq('status', 'pendente')
+    .gt('expires_at', new Date().toISOString())
   if (error) throw error
   return data || []
 }
