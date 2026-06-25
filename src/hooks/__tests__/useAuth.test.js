@@ -16,9 +16,10 @@ const { sbMock, profileChain, callbackRef } = vi.hoisted(() => {
   const callbackRef = { current: null }
 
   const profileChain = {
-    select: vi.fn().mockReturnThis(),
-    eq:     vi.fn().mockReturnThis(),
-    single: vi.fn(),
+    select:      vi.fn().mockReturnThis(),
+    eq:          vi.fn().mockReturnThis(),
+    single:      vi.fn(),
+    maybeSingle: vi.fn(),
   }
 
   const sbMock = {
@@ -91,6 +92,7 @@ beforeEach(() => {
   profileChain.select.mockReturnThis()
   profileChain.eq.mockReturnThis()
   profileChain.single.mockResolvedValue({ data: mockProfile, error: null })
+  profileChain.maybeSingle.mockResolvedValue({ data: mockProfile, error: null })
   sbMock.auth.getSession.mockResolvedValue({ data: { session: null } })
   sbMock.auth.onAuthStateChange.mockImplementation((cb) => {
     callbackRef.current = cb
