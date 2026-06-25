@@ -28,7 +28,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
             {role==="mestre"&&<button style={{...S.btnGold,display:"inline-flex",alignItems:"center",gap:6}} onClick={()=>setEpWizard(true)}><Ico k="pen" sz={2}/> Registrar sessão</button>}
             {role==="mestre"&&<button style={{...S.btnGhost,fontSize:12,display:"inline-flex",alignItems:"center",gap:5}} onClick={()=>setModal("convite")}><Ico k="env" sz={2}/> Convidar jogador</button>}
             {role==="mestre"&&<button style={{...S.btnGhost,fontSize:12,display:"inline-flex",alignItems:"center",gap:5}} onClick={()=>setModal("npcFicha")}><Ico k="mask_" sz={2}/> Adicionar NPC</button>}
-            {role==="jogador"&&!char&&<button style={{...S.btnGhost,fontSize:12}} onClick={()=>setModal("ficha")}>+ Criar minha ficha</button>}
+            {role==="jogador"&&(!char||!char.char||char.status==="convidado")&&<button style={{...S.btnGhost,fontSize:12}} onClick={()=>setModal("ficha")}>+ Criar minha ficha</button>}
           </div>
         </div>
       </div>

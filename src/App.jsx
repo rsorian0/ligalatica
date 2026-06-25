@@ -1005,7 +1005,7 @@ export default function App() {
               <NavBtn label="Minhas mesas" icon={<Ico k="mesas" sz={2}/>} id="mesas" {...nav} goTo={s=>{goTo(s);setDrawer(false);}}/>
               {camp&&<><div style={{padding:"12px 12px 4px",fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.12em",color:`${C.gold}50`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{camp.title}</div>
                 {[{id:"mesa",l:"Mesa",i:<Ico k="mesa" sz={2}/>},{id:"sobre",l:"Sobre",i:<Ico k="info" sz={2}/>},{id:"diario",l:"Diário",i:<Ico k="diario" sz={2}/>},{id:"vinculos",l:"Vínculos",i:<Ico k="vinculos" sz={2}/>},{id:"arquivos",l:"Arquivos",i:<Ico k="arquivos" sz={2}/>}].map(t=><NavBtn key={t.id} label={t.l} icon={t.i} id={t.id} {...nav} goTo={s=>{goTo(s);setDrawer(false);}}/>)}
-                {role==="jogador"&&<NavBtn label="Minha Ficha" icon={<Ico k="ficha" sz={2}/>} id="ficha" {...nav} goTo={s=>{const mine=(camp?.players||[]).find(p=>p.email===user?.email||p.name==="Você");if(mine){setChar(mine);setUpgrade(null);}goTo(s);setDrawer(false);}}/>}
+                {role==="jogador"&&<NavBtn label="Minha Ficha" icon={<Ico k="ficha" sz={2}/>} id="ficha" {...nav} goTo={s=>{const mine=(camp?.players||[]).find(p=>p.email===user?.email||p.name==="Você");if(mine&&mine.char&&mine.status!=="convidado"){setChar(mine);setUpgrade(null);}goTo(s);setDrawer(false);}}/>}
                 {role==="mestre"&&<><div style={{margin:"8px 4px 4px",borderTop:"1px solid rgba(255,255,255,.07)",paddingTop:8}}><span style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.12em",color:`${C.arcane}60`,paddingLeft:12}}>Mestre</span></div><NavBtn label="Notas" icon={<Ico k="notas" sz={2}/>} id="notas" {...nav} goTo={s=>{goTo(s);setDrawer(false);}}/></>}
                 {role==="jogador"&&<NavBtn label="Minhas Notas" icon={<Ico k="notas" sz={2}/>} id="notasjogador" {...nav} goTo={s=>{goTo(s);setDrawer(false);}}/>}
               </>}
@@ -1020,7 +1020,8 @@ export default function App() {
           const goFicha=()=>{
             if(camp&&role==="jogador"){
               const mine=(camp.players||[]).find(p=>p.email===user?.email||p.name==="Você");
-              if(mine){setChar(mine);setUpgrade(null);}
+              // Só define char se o jogador já tem uma ficha real (não é placeholder de convidado)
+              if(mine&&mine.char&&mine.status!=="convidado"){setChar(mine);setUpgrade(null);}
             }
             goTo("ficha");
           };
@@ -1047,7 +1048,7 @@ export default function App() {
           {camp&&<><div style={{padding:"14px 12px 6px",fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.12em",color:`${C.gold}50`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{camp.title}</div>
             <NavBtn label="Mesa" icon={<Ico k="mesa" sz={2}/>} id="mesa" {...nav}/>
             <NavBtn label="Sobre" icon={<Ico k="info" sz={2}/>} id="sobre" {...nav}/>
-            {role==="jogador"&&<NavBtn label="Minha Ficha" icon={<Ico k="ficha" sz={2}/>} id="ficha" {...nav} goTo={s=>{const mine=(camp?.players||[]).find(p=>p.email===user?.email||p.name==="Você");if(mine){setChar(mine);setUpgrade(null);}goTo(s);}}/>}
+            {role==="jogador"&&<NavBtn label="Minha Ficha" icon={<Ico k="ficha" sz={2}/>} id="ficha" {...nav} goTo={s=>{const mine=(camp?.players||[]).find(p=>p.email===user?.email||p.name==="Você");if(mine&&mine.char&&mine.status!=="convidado"){setChar(mine);setUpgrade(null);}goTo(s);}}/>}
             <NavBtn label="Diário" icon={<Ico k="diario" sz={2}/>} id="diario" {...nav}/>
             <NavBtn label="Vínculos" icon={<Ico k="vinculos" sz={2}/>} id="vinculos" {...nav}/>
             <NavBtn label="Arquivos" icon={<Ico k="arquivos" sz={2}/>} id="arquivos" {...nav}/>

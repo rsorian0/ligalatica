@@ -238,7 +238,9 @@ function DefeitosRevelacoesBlock({char,role,updChar,setQuickEdit}) {
 }
 
 export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,setModal,liberarFicha,startUpgrade,cancelUpgrade,incSkill,decSkill,incAttr=()=>{},decAttr=()=>{},confirmUpgrade,updChar,CHAR0,setQuickEdit=()=>{},user,isKeyAttr=()=>false}) {
-  if(!char) return (
+  // Trata como "sem ficha" se char é null, não tem nome, ou ainda é placeholder de convidado
+  const noChar = !char || !char.char || char.status==="convidado";
+  if(noChar) return (
     <div style={{maxWidth:600,margin:"0 auto",padding:"28px 20px"}}>
       <button onClick={()=>goTo("mesa")} style={{background:"none",border:"none",color:`${C.parch}50`,cursor:"pointer",fontSize:13,marginBottom:16,padding:0}}>← Mesa</button>
       {role==="jogador"
