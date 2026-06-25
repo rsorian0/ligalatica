@@ -90,7 +90,7 @@ export default function App() {
     placeholderData: () => {
       if (!user?.id) return []
       try {
-        const s = localStorage.getItem('ligalatica_camps')
+        const s = localStorage.getItem(`ligalatica_camps_${user.id}`)
         const stored = s ? JSON.parse(s) : []
         return normalizeCamps(stored.filter(c => c.id !== 1 && c.id !== 2))
       } catch { return [] }
@@ -132,7 +132,7 @@ export default function App() {
   const fichaTimerRef = useRef(null);
 
   useEffect(()=>{
-    try{localStorage.setItem('ligalatica_camps',JSON.stringify(camps));}catch{}
+    try{if(user?.id)localStorage.setItem(`ligalatica_camps_${user.id}`,JSON.stringify(camps));}catch{}
     if(!camp)return;
     const fc=camps.find(c=>c.id===camp.id);
     if(!fc)return;
@@ -296,11 +296,11 @@ export default function App() {
     queryClient.setQueryData(['camps',uid],[]);
     queryClient.removeQueries({queryKey:['camps']});
     setNotifications([]);
-    try{localStorage.removeItem('ligalatica_camps');localStorage.removeItem('ligalatica_notifs');}catch{}
+    try{localStorage.removeItem(`ligalatica_camps_${uid}`);localStorage.removeItem('ligalatica_notifs');}catch{}
     goTo("login");
   };
   const clearLocalData=async()=>{
-    try{localStorage.removeItem('ligalatica_camps');localStorage.removeItem('ligalatica_notifs');}catch{}
+    try{localStorage.removeItem(`ligalatica_camps_${user?.id}`);localStorage.removeItem('ligalatica_notifs');}catch{}
     setCamps([]);setNotifications([]);
     if(hasSb&&user?.id){
       try{
