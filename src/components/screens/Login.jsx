@@ -5,7 +5,7 @@ import { Ico } from "../ui/Ico.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { sb, hasSb } from "../../lib/supabase.js";
 
-export default function Login({onLogin}) {
+export default function Login({onLogin, onPendingConfirmation}) {
   // ── Modo local (sem Supabase configurado): demo direto ──────────────────
   if(!hasSb) {
     const linkBtn={background:"none",border:"none",color:`${C.parch}55`,fontSize:11,cursor:"pointer",padding:0,fontFamily:BF};
@@ -68,6 +68,12 @@ export default function Login({onLogin}) {
       setLoading(false);
       if(error){setErr(error.message);return;}
       if(data?.user?.identities?.length===0){setErr("E-mail já cadastrado. Tente fazer login.");return;}
+      // Se confirmação de e-mail está ativa no Supabase, navega para a tela de espera
+      if(onPendingConfirmation){
+        onPendingConfirmation(email.trim().toLowerCase());
+        return;
+      }
+      // Fallback: Supabase sem confirmação ativa (auto-confirm) — loga direto
       setMsg("Conta criada! Verifique seu e-mail para confirmar e depois faça login.");
       switchMode("login");
       return;

@@ -38,6 +38,7 @@ import { FichaModal } from './components/wizards/FichaWizardYZE.jsx';
 import { EpisodioWizard } from './components/wizards/EpisodioWizard.jsx';
 
 import Login from './components/screens/Login.jsx';
+import VerifyEmail from './components/screens/VerifyEmail.jsx';
 import Mesas from './components/screens/Mesas.jsx';
 import Mesa from './components/screens/Mesa.jsx';
 import Ficha from './components/screens/Ficha.jsx';
@@ -76,6 +77,7 @@ export default function App() {
   const queryClient = useQueryClient();
   const [user, setUser] = useState(()=>{try{const u=localStorage.getItem('ligalatica_user');return u?JSON.parse(u):null;}catch{return null;}});
   const [screen,     setScreen]     = useState("login");
+  const [pendingEmail, setPendingEmail] = useState("");
 
   // Camps: React Query cache (fonte de verdade remota)
   // placeholderData: exibe dados do localStorage enquanto o fetch ainda não retornou
@@ -891,7 +893,8 @@ export default function App() {
   </>);
 
   const screenMap={
-    login:    <Login onLogin={(u)=>{setUser(u);goTo("mesas");}}/>,
+    login:    <Login onLogin={(u)=>{setUser(u);goTo("mesas");}} onPendingConfirmation={(email)=>{setPendingEmail(email);setScreen("verifyEmail");}}/>,
+    verifyEmail: <VerifyEmail email={pendingEmail} onBack={()=>setScreen("login")}/>,
     mesas:    <Mesas camps={camps} goTo={goTo} setModal={setModal} setCamp={setCamp} setChar={setChar} deleteCampById={deleteCampById} user={user}/>,
     mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor} onCancelInvite={handleCancelInvite}/>,
     ficha:    <Ficha {...sharedFicha}/>,
@@ -906,7 +909,7 @@ export default function App() {
   };
   const ActiveScreen=screenMap[screen]||screenMap.mesas;
 
-  if(screen==="login") return <div style={{background:C.nightDark,color:C.parch,minHeight:"100dvh"}}>{ActiveScreen}{modalsJSX}</div>;
+  if(screen==="login"||screen==="verifyEmail") return <div style={{background:C.nightDark,color:C.parch,minHeight:"100dvh"}}>{ActiveScreen}{modalsJSX}</div>;
 
   const myNotifList = user ? myNotifs(user.email) : [];
   const myUnread = user ? unreadCount(user.email) : 0;
