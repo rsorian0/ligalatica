@@ -27,15 +27,20 @@ const s = StyleSheet.create({
   page:       { backgroundColor: C.bg, fontFamily: 'Helvetica', color: C.text, fontSize: 8 },
 
   // Header / Footer
-  header:     { backgroundColor: C.dark, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
-  hRow1:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  hRow2:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  header:     { backgroundColor: C.dark, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   logo3:      { height: 16, width: 96 },
   logoText:   { fontSize: 10, fontFamily: 'Helvetica-Bold', color: C.gold, letterSpacing: 2 },
   hBadge:     { color: C.amber, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 2, fontSize: 7, fontFamily: 'Helvetica-Bold', border: `1px solid ${C.amber}60` },
-  hName:      { fontSize: 18, fontFamily: 'Helvetica-Bold', color: C.gold, lineHeight: 1.1 },
-  hMeta:      { fontSize: 7.5, color: '#9A8A6A', marginTop: 2 },
-  hXp:        { fontSize: 7.5, color: '#9A8A6A' },
+  // Hero — faixa clara abaixo do header escuro
+  hero:       { backgroundColor: C.bg, paddingHorizontal: 20, paddingVertical: 10, borderBottom: `1.5px solid ${C.border}` },
+  hName:      { fontSize: 20, fontFamily: 'Helvetica-Bold', color: C.text, lineHeight: 1.1, marginBottom: 1 },
+  hRole:      { fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.amber, marginBottom: 2 },
+  hConcept:   { fontSize: 8, fontFamily: 'Helvetica-Oblique', color: C.muted, marginBottom: 6 },
+  hMetaRow:   { flexDirection: 'row', gap: 20 },
+  hMetaCol:   { flexDirection: 'column' },
+  hMetaLabel: { fontSize: 6, fontFamily: 'Helvetica-Bold', color: C.light, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
+  hMetaValue: { fontSize: 8, color: C.text },
+  hXpValue:   { fontSize: 14, fontFamily: 'Helvetica-Bold', color: C.amber, lineHeight: 1 },
   footer:     { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.dark, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   logo1:      { height: 12, width: 15 },
   footText:   { fontSize: 6.5, color: '#9A8A6A' },
@@ -181,22 +186,34 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
     <Document title={`Ficha — ${char.char}`} author="Ligalatica">
       <Page size="A4" style={s.page}>
 
-        {/* ── Header ────────────────────────────────────────────── */}
+        {/* ── Header escuro: só logo + badge ───────────────────── */}
         <View style={s.header}>
-          <View style={s.hRow1}>
-            {logo3 ? <Image src={logo3} style={s.logo3} /> : <Text style={s.logoText}>LIGALATICA</Text>}
-            <Text style={s.hBadge}>{char.sistema?.toUpperCase() || 'YZE'}</Text>
-          </View>
-          <View style={s.hRow2}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.hName}>{char.char || '—'}</Text>
-              <Text style={s.hMeta}>
-                {[char.role, char.concept].filter(Boolean).join(' · ')}
-                {char.name ? `  ·  Jogador: ${char.name}` : ''}
-              </Text>
-              {char.camp && <Text style={s.hMeta}>Campanha: {char.camp}</Text>}
+          {logo3 ? <Image src={logo3} style={s.logo3} /> : <Text style={s.logoText}>LIGALATICA</Text>}
+          <Text style={s.hBadge}>{char.sistema?.toUpperCase() || 'YZE'}</Text>
+        </View>
+
+        {/* ── Hero claro: identidade do personagem ──────────────── */}
+        <View style={s.hero}>
+          <Text style={s.hName}>{char.char || '—'}</Text>
+          {char.role  && <Text style={s.hRole}>{char.role}</Text>}
+          {char.concept && <Text style={s.hConcept}>{char.concept}</Text>}
+          <View style={s.hMetaRow}>
+            {char.name && (
+              <View style={s.hMetaCol}>
+                <Text style={s.hMetaLabel}>Jogador</Text>
+                <Text style={s.hMetaValue}>{char.name}</Text>
+              </View>
+            )}
+            {char.camp && (
+              <View style={s.hMetaCol}>
+                <Text style={s.hMetaLabel}>Campanha</Text>
+                <Text style={s.hMetaValue}>{char.camp}</Text>
+              </View>
+            )}
+            <View style={s.hMetaCol}>
+              <Text style={s.hMetaLabel}>XP</Text>
+              <Text style={s.hXpValue}>{xp}</Text>
             </View>
-            <Text style={s.hXp}>XP: {xp}</Text>
           </View>
         </View>
 
@@ -306,8 +323,8 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {/* Perícias */}
             <SecBar label="Perícias" />
             <View style={[s.miniCard, { marginBottom: 8 }]}>
-              {skills.length > 0
-                ? skills.map((sk, i) => (
+              {skills.filter(sk => sk.n?.trim()).length > 0
+                ? skills.filter(sk => sk.n?.trim()).map((sk, i) => (
                   <View key={i} style={s.skillRow}>
                     <Text style={s.skillName}>{sk.n}</Text>
                     <Pips lvl={sk.lvl} max={3} />

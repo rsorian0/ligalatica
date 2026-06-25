@@ -511,7 +511,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
             {/* perícias */}
             <div><p style={{...S.label,display:"flex",alignItems:"center",gap:6}}><Ico k="pericias" sz={2}/>Perícias</p>
               <div style={{...S.card,overflow:"hidden"}}>
-                {(char.skills||[]).filter(s=>s.lvl>0||role==="mestre").map((s)=>{
+                {(char.skills||[]).filter(s=>s.n?.trim()&&(s.lvl>0||role==="mestre")).map((s)=>{
                   const realIdx=(char.skills||[]).indexOf(s);
                   const linkedAttr=camp?.skillAttrs?.[s.n];
                   return (
@@ -544,7 +544,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                     </div>
                   );
                 })}
-                {(char.skills||[]).filter(s=>s.lvl>0).length===0&&role!=="mestre"&&(
+                {(char.skills||[]).filter(s=>s.n?.trim()&&s.lvl>0).length===0&&role!=="mestre"&&(
                   <p style={{padding:14,fontSize:12,color:`${C.parch}30`,fontStyle:"italic",textAlign:"center"}}>Nenhuma perícia treinada ainda.</p>
                 )}
                 {!isVaesen&&role!=="mestre"&&(char.skills||[]).some(s=>s.lvl>0)&&<p style={{padding:"6px 12px 8px",fontSize:10,color:`${C.parch}25`}}>✓ = usou nesta sessão · necessário para evoluir</p>}
