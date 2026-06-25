@@ -15,10 +15,6 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
     c.ownerEmail !== user?.email &&
     (c.players||[]).some(p => p.email === user?.email)
   );
-  const outrosCamps  = camps.filter(c =>
-    c.ownerEmail !== user?.email &&
-    !(c.players||[]).some(p => p.email === user?.email)
-  );
 
   function CampCard({c, myRole}) {
     const sm = SISTEMA_META[c.sistema] || SISTEMA_META._;
@@ -105,8 +101,6 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
                 emptyMsg="Você ainda não criou nenhuma mesa."/>}
             {jogadorCamps.length>0&&
               <Section title="Você como Jogador" icon="gamepad" camps={jogadorCamps} myRole="jogador"/>}
-            {outrosCamps.length>0&&
-              <Section title="Outras mesas" icon="chip" camps={outrosCamps} myRole="jogador"/>}
           </>
       }
     </div>
