@@ -29,15 +29,15 @@ const RECURSOS_LABEL = ['','Miserável','Pobre','Humilde','Estável','Próspero'
 // ─── Estilos ─────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   page:         { backgroundColor: CLR.bg, fontFamily: 'Helvetica', color: CLR.text, fontSize: 9 },
-  header:       { backgroundColor: CLR.dark, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft:   { flex: 1 },
-  logo:         { height: 20, width: 183 },
-  logoText:     { fontSize: 11, fontFamily: 'Helvetica-Bold', color: CLR.gold, letterSpacing: 2, marginBottom: 6 },
-  charName:     { fontSize: 20, fontFamily: 'Helvetica-Bold', color: CLR.parch, lineHeight: 1.1, marginTop: 6 },
-  charMeta:     { fontSize: 8, color: CLR.light, marginTop: 2 },
-  headerRight:  { alignItems: 'flex-end' },
+  header:       { backgroundColor: CLR.dark, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 14 },
+  headerRow1:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  headerRow2:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  logo3:        { height: 18, width: 108 },
+  logoText:     { fontSize: 11, fontFamily: 'Helvetica-Bold', color: CLR.gold, letterSpacing: 2 },
+  charName:     { fontSize: 22, fontFamily: 'Helvetica-Bold', color: CLR.parch, lineHeight: 1.1 },
+  charMeta:     { fontSize: 8, color: CLR.light, marginTop: 3 },
   badge:        { color: CLR.gold, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3, fontSize: 8, fontFamily: 'Helvetica-Bold', border: `1px solid ${CLR.gold}60` },
-  xpText:       { fontSize: 8, color: CLR.light, marginTop: 6 },
+  xpText:       { fontSize: 8, color: CLR.light },
   body:         { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 40 },
   section:      { marginBottom: 14 },
   sectionTitle: { fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: CLR.teal, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 7 },
@@ -59,7 +59,8 @@ const s = StyleSheet.create({
   narLabel:     { fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: CLR.muted, marginBottom: 3 },
   narText:      { fontSize: 8.5, color: CLR.text, lineHeight: 1.5 },
   narEmpty:     { fontSize: 8.5, color: CLR.light, fontFamily: 'Helvetica-Oblique' },
-  footer:       { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: CLR.dark, paddingHorizontal: 24, paddingVertical: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  footer:       { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: CLR.dark, paddingHorizontal: 24, paddingVertical: 7, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  logo1:        { height: 14, width: 18 },
   footerText:   { fontSize: 7, color: CLR.light },
 })
 
@@ -92,37 +93,39 @@ function CondRow({ label, checked }) {
   )
 }
 
-// ─── Converter logo SVG → PNG via Canvas ─────────────────────────────────────
-async function getLogoPng() {
+// ─── Converter SVG → PNG via Canvas ─────────────────────────────────────────
+async function svgToPng(filename, W, H) {
   try {
-    const res = await fetch('/logo.svg')
+    const res = await fetch(`/${filename}`)
     if (!res.ok) return null
     const svg = await res.text()
     return new Promise((resolve) => {
-      const W = 550, H = Math.round(550 * (110.01 / 1008.53))
       const canvas = document.createElement('canvas')
-      canvas.width = W
-      canvas.height = H
+      canvas.width = W; canvas.height = H
       const ctx = canvas.getContext('2d')
       const img = new window.Image()
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
       const url = URL.createObjectURL(blob)
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, W, H)
-        URL.revokeObjectURL(url)
-        resolve(canvas.toDataURL('image/png'))
-      }
+      img.onload = () => { ctx.drawImage(img, 0, 0, W, H); URL.revokeObjectURL(url); resolve(canvas.toDataURL('image/png')) }
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
       img.src = url
     })
   } catch { return null }
 }
 
+async function getLogos() {
+  const [logo3, logo1] = await Promise.all([
+    svgToPng('logo3.svg', 540, 90),
+    svgToPng('logo1.svg', 100, 79),
+  ])
+  return { logo3, logo1 }
+}
+
 // ─── Documento Vaesen ─────────────────────────────────────────────────────────
 const COND_FISICAS = ['Exausto', 'Machucado', 'Ferido', 'Com Risco de Morte']
 const COND_MENTAIS = ['Com Medo', 'Perturbado', 'Abalado', 'À Beira do Abismo']
 
-function FichaVaesenDoc({ char, logoPng }) {
+function FichaVaesenDoc({ char, logo3, logo1 }) {
   const arch       = VAESEN_ARCHETYPES.find(a => a.v === char.arquétipo) || VAESEN_ARCHETYPES[0]
   const skills     = char.skills   || VAESEN_SKILLS.map(n => ({ n, lvl: 0 }))
   const talents    = char.talents  || []
@@ -150,21 +153,25 @@ function FichaVaesenDoc({ char, logoPng }) {
 
         {/* ── Header escuro ──────────────────────────────────────── */}
         <View style={s.header}>
-          <View style={s.headerLeft}>
-            {logoPng
-              ? <Image src={logoPng} style={s.logo} />
+          {/* Linha 1: logo3 + badge */}
+          <View style={s.headerRow1}>
+            {logo3
+              ? <Image src={logo3} style={s.logo3} />
               : <Text style={s.logoText}>LIGALATICA</Text>
             }
-            <Text style={s.charName}>{char.char || '—'}</Text>
-            <Text style={s.charMeta}>
-              {arch?.label || char.arquétipo || 'Arquétipo não definido'}
-              {char.faixaEtaria ? `  ·  ${char.faixaEtaria}` : ''}
-              {char.name ? `  ·  Jogador: ${char.name}` : ''}
-            </Text>
-            {char.camp && <Text style={s.charMeta}>Campanha: {char.camp}</Text>}
-          </View>
-          <View style={s.headerRight}>
             <Text style={s.badge}>VAESEN</Text>
+          </View>
+          {/* Linha 2: nome + meta / XP */}
+          <View style={s.headerRow2}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.charName}>{char.char || '—'}</Text>
+              <Text style={s.charMeta}>
+                {arch?.label || char.arquétipo || 'Arquétipo não definido'}
+                {char.faixaEtaria ? `  ·  ${char.faixaEtaria}` : ''}
+                {char.name ? `  ·  Jogador: ${char.name}` : ''}
+              </Text>
+              {char.camp && <Text style={s.charMeta}>Campanha: {char.camp}</Text>}
+            </View>
             <Text style={s.xpText}>XP: {char.xp || 0}</Text>
           </View>
         </View>
@@ -317,7 +324,10 @@ function FichaVaesenDoc({ char, logoPng }) {
 
         {/* ── Footer escuro ──────────────────────────────────────── */}
         <View style={s.footer} fixed>
-          <Text style={s.footerText}>ligalatica.com.br</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {logo1 && <Image src={logo1} style={s.logo1} />}
+            <Text style={s.footerText}>ligalatica.com.br</Text>
+          </View>
           <Text style={s.footerText}>{char.char} · {today}</Text>
         </View>
 
@@ -328,8 +338,8 @@ function FichaVaesenDoc({ char, logoPng }) {
 
 // ─── Export ──────────────────────────────────────────────────────────────────
 export async function exportarFichaVaesen(char) {
-  const logoPng = await getLogoPng()
-  const blob = await pdf(<FichaVaesenDoc char={char} logoPng={logoPng} />).toBlob()
+  const { logo3, logo1 } = await getLogos()
+  const blob = await pdf(<FichaVaesenDoc char={char} logo3={logo3} logo1={logo1} />).toBlob()
   const url  = URL.createObjectURL(blob)
   const name = `ficha-vaesen-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
 
