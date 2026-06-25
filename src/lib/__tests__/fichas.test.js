@@ -41,7 +41,7 @@ beforeEach(() => {
   chain.update.mockReturnThis()
   chain.upsert.mockReturnThis()
   chain.delete.mockResolvedValue({ data: null, error: null })
-  chain.gt.mockResolvedValue({ data: [], error: null })
+  chain.gt.mockReturnThis()  // não é terminal em acceptInviteByToken; fetchMyInvites testes sobrescrevem
   chain.single.mockResolvedValue({ data: null, error: null })
   chain.limit.mockResolvedValue({ data: [], error: null })
   sbMock.rpc.mockResolvedValue({ data: null, error: null })
@@ -167,13 +167,18 @@ describe('fetchFichas', () => {
 
 describe('createInvite', () => {
   it('retorna token quando upsert ok', async () => {
-    chain.single.mockResolvedValue({ data: { token: 'abc-123' }, error: null })
+    // Reassign explícito para garantir chain após vi.clearAllMocks (padrão campanhas.test.js)
+    chain.upsert = vi.fn().mockReturnValue(chain)
+    chain.select = vi.fn().mockReturnValue(chain)
+    chain.single = vi.fn().mockResolvedValue({ data: { token: 'abc-123' }, error: null })
     const token = await createInvite(42, 100, 'Mesa', 'uid-mestre', 'j@test.com', 'm@test.com')
     expect(token).toBe('abc-123')
   })
 
   it('lança erro quando upsert falha', async () => {
-    chain.single.mockResolvedValue({ data: null, error: { message: 'unique violation' } })
+    chain.upsert = vi.fn().mockReturnValue(chain)
+    chain.select = vi.fn().mockReturnValue(chain)
+    chain.single = vi.fn().mockResolvedValue({ data: null, error: { message: 'unique violation' } })
     await expect(
       createInvite(42, 100, 'Mesa', 'uid', 'j@test.com', 'm@test.com')
     ).rejects.toThrow()

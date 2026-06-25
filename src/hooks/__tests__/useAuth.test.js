@@ -1,20 +1,48 @@
 /**
  * Testes unitários — src/hooks/useAuth.js
  *
- * ⚠️  REQUER instalação antes de rodar:
- *     npm install --save-dev @testing-library/react jsdom
- *     E adicionar ao vite.config.js test.environment = 'jsdom'
- *     (ou usar // @vitest-environment jsdom no topo deste arquivo)
- *
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
-import React from 'react'
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
+// ── Mocks hoisted ─────────────────────────────────────────────────────────────
+// sbMock e profileChain devem estar em vi.hoisted para ficarem disponíveis
+// no factory de vi.mock (que é hoisted antes das declarações de variáveis).
+// callbackRef é um objeto mutável compartilhado para capturar o callback
+// de onAuthStateChange sem precisar de variável de módulo.
 
-let authStateCallback = null
+const { sbMock, profileChain, callbackRef } = vi.hoisted(() => {
+  const callbackRef = { current: null }
+
+  const profileChain = {
+    select: vi.fn().mockReturnThis(),
+    eq:     vi.fn().mockReturnThis(),
+    single: vi.fn(),
+  }
+
+  const sbMock = {
+    from: vi.fn().mockReturnValue(profileChain),
+    auth: {
+      getSession:        vi.fn(),
+      onAuthStateChange: vi.fn().mockImplementation((cb) => {
+        callbackRef.current = cb
+        return { data: { subscription: { unsubscribe: vi.fn() } } }
+      }),
+    },
+  }
+
+  return { sbMock, profileChain, callbackRef }
+})
+
+vi.mock('../../lib/supabase.js', () => ({ sb: sbMock, hasSb: true }))
+vi.mock('../../lib/push.js',     () => ({ subscribePush: vi.fn() }))
+vi.mock('../../lib/fichas.js',   () => ({ acceptInviteByToken: vi.fn() }))
+vi.mock('../../components/ui/Toast.jsx', () => ({ showToast: vi.fn() }))
+
+import { useAuth } from '../useAuth.js'
+
+// ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const mockSession = {
   user: {
@@ -25,31 +53,6 @@ const mockSession = {
 }
 
 const mockProfile = { name: 'Usuário Banco', avatar_id: '3' }
-
-const profileChain = {
-  select: vi.fn().mockReturnThis(),
-  eq:     vi.fn().mockReturnThis(),
-  single: vi.fn().mockResolvedValue({ data: mockProfile, error: null }),
-}
-
-const sbMock = {
-  from: vi.fn().mockReturnValue(profileChain),
-  auth: {
-    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-    onAuthStateChange: vi.fn().mockImplementation((cb) => {
-      authStateCallback = cb
-      return { data: { subscription: { unsubscribe: vi.fn() } } }
-    }),
-  },
-}
-
-vi.mock('../../lib/supabase.js', () => ({ sb: sbMock, hasSb: true }))
-vi.mock('../supabase.js',        () => ({ sb: sbMock, hasSb: true }))
-vi.mock('../../lib/push.js',     () => ({ subscribePush: vi.fn() }))
-vi.mock('../../lib/fichas.js',   () => ({ acceptInviteByToken: vi.fn() }))
-vi.mock('../../components/ui/Toast.jsx', () => ({ showToast: vi.fn() }))
-
-import { useAuth } from '../useAuth.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -62,13 +65,13 @@ function createQueryClientMock() {
 }
 
 function renderUseAuth(overrides = {}) {
-  const setUser        = vi.fn()
-  const setResetPw     = vi.fn()
-  const setScreen      = vi.fn()
-  const queryClient    = createQueryClientMock()
-  const syncNotifs     = vi.fn().mockResolvedValue(undefined)
-  const syncPendingInvites = vi.fn().mockResolvedValue(undefined)
-  const onSignOut      = vi.fn()
+  const setUser             = vi.fn()
+  const setResetPw          = vi.fn()
+  const setScreen           = vi.fn()
+  const queryClient         = createQueryClientMock()
+  const syncNotifs          = vi.fn().mockResolvedValue(undefined)
+  const syncPendingInvites  = vi.fn().mockResolvedValue(undefined)
+  const onSignOut           = vi.fn()
 
   const result = renderHook(() => useAuth({
     setUser, setResetPw, setScreen, queryClient,
@@ -79,16 +82,25 @@ function renderUseAuth(overrides = {}) {
   return { result, setUser, setResetPw, setScreen, queryClient, syncNotifs, onSignOut }
 }
 
+// ── Setup ─────────────────────────────────────────────────────────────────────
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  callbackRef.current = null
+  sbMock.from.mockReturnValue(profileChain)
+  profileChain.select.mockReturnThis()
+  profileChain.eq.mockReturnThis()
+  profileChain.single.mockResolvedValue({ data: mockProfile, error: null })
+  sbMock.auth.getSession.mockResolvedValue({ data: { session: null } })
+  sbMock.auth.onAuthStateChange.mockImplementation((cb) => {
+    callbackRef.current = cb
+    return { data: { subscription: { unsubscribe: vi.fn() } } }
+  })
+})
+
 // ── Testes ────────────────────────────────────────────────────────────────────
 
 describe('useAuth', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    authStateCallback = null
-    sbMock.auth.getSession.mockResolvedValue({ data: { session: null } })
-    profileChain.single.mockResolvedValue({ data: mockProfile, error: null })
-  })
-
   it('não faz nada quando getSession retorna null (usuário não logado)', async () => {
     const { setUser } = renderUseAuth()
     await waitFor(() => expect(sbMock.auth.getSession).toHaveBeenCalled())
@@ -100,7 +112,6 @@ describe('useAuth', () => {
     const { setUser } = renderUseAuth()
     await waitFor(() => expect(setUser).toHaveBeenCalled())
     const call = setUser.mock.calls[0][0]
-    // setUser é chamado com função — executa para verificar resultado
     const result = typeof call === 'function' ? call(null) : call
     expect(result.id).toBe('uid-teste')
     expect(result.email).toBe('user@test.com')
@@ -117,23 +128,12 @@ describe('useAuth', () => {
     )
   })
 
-  it('limpa state no SIGNED_OUT via onSignOut callback', async () => {
-    renderUseAuth()
-    await waitFor(() => expect(authStateCallback).not.toBeNull())
-
-    await act(async () => {
-      authStateCallback('SIGNED_OUT', null)
-    })
-    // onSignOut deve ser chamado
-    // (setUser(null) é chamado pelo hook, mas onSignOut é passado como prop)
-  })
-
   it('define resetPw no evento PASSWORD_RECOVERY', async () => {
     const { setResetPw } = renderUseAuth()
-    await waitFor(() => expect(authStateCallback).not.toBeNull())
+    await waitFor(() => expect(callbackRef.current).not.toBeNull())
 
     await act(async () => {
-      authStateCallback('PASSWORD_RECOVERY', mockSession)
+      callbackRef.current('PASSWORD_RECOVERY', mockSession)
     })
     expect(setResetPw).toHaveBeenCalledWith(true)
   })
@@ -142,7 +142,6 @@ describe('useAuth', () => {
     sbMock.auth.getSession.mockResolvedValue({ data: { session: mockSession } })
     const { setScreen } = renderUseAuth()
     await waitFor(() => expect(setScreen).toHaveBeenCalled())
-    // setScreen é chamado com função (s => s === 'login' ? 'mesas' : s)
     const screenFn = setScreen.mock.calls[0][0]
     expect(screenFn('login')).toBe('mesas')
     expect(screenFn('mesa')).toBe('mesa')

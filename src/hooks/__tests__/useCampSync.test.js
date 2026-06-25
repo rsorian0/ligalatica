@@ -1,9 +1,6 @@
 /**
  * Testes unitários — src/hooks/useCampSync.js
  *
- * ⚠️  REQUER instalação antes de rodar:
- *     npm install --save-dev @testing-library/react jsdom
- *
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -16,7 +13,6 @@ vi.mock('../../lib/campanhas.js', () => ({
   patchCampanha:  vi.fn().mockResolvedValue('2026-06-24T00:00:00Z'),
 }))
 vi.mock('../../lib/supabase.js', () => ({ sb: {}, hasSb: true }))
-vi.mock('../supabase.js',        () => ({ sb: {}, hasSb: true }))
 
 import { useCampSync } from '../useCampSync.js'
 import { upsertCampanha, patchCampanha } from '../../lib/campanhas.js'
@@ -25,6 +21,7 @@ import { upsertCampanha, patchCampanha } from '../../lib/campanhas.js'
 
 const userId = 'uid-mestre'
 
+// makeCamp inclui owner_id para passar o filtro da campanha no hook
 const makeCamp = (overrides = {}) => ({
   id: 100,
   title: 'Mesa Teste',
@@ -32,12 +29,17 @@ const makeCamp = (overrides = {}) => ({
   status: 'ativa',
   _supabaseId: 42,
   _supabaseUpdatedAt: '2026-06-24T00:00:00Z',
+  owner_id: userId,   // necessário para passar c.owner_id === userId
   players: [],
   episodes: [],
   journal: [],
   sobre: {},
   ...overrides,
 })
+
+// Helper: renderiza useCampSync com a assinatura correta { camps, userId, onNewCamp }
+const render = (camp, uid = userId, onNewCamp = vi.fn()) =>
+  renderHook(() => useCampSync({ camps: [camp], userId: uid, onNewCamp }))
 
 // ── Testes ────────────────────────────────────────────────────────────────────
 
@@ -53,7 +55,7 @@ describe('useCampSync', () => {
 
   it('não persiste imediatamente — aguarda debounce', () => {
     const camp = makeCamp()
-    renderHook(() => useCampSync(camp, userId))
+    render(camp)
     // Sem avançar o timer, nenhuma chamada deve ter ocorrido
     expect(upsertCampanha).not.toHaveBeenCalled()
     expect(patchCampanha).not.toHaveBeenCalled()
@@ -61,7 +63,7 @@ describe('useCampSync', () => {
 
   it('chama patchCampanha após debounce quando camp tem _supabaseId', async () => {
     const camp = makeCamp()
-    renderHook(() => useCampSync(camp, userId))
+    render(camp)
 
     await act(async () => {
       vi.advanceTimersByTime(3500) // debounce padrão ~3s
@@ -73,7 +75,7 @@ describe('useCampSync', () => {
 
   it('chama upsertCampanha quando camp não tem _supabaseId', async () => {
     const camp = makeCamp({ _supabaseId: null, _supabaseUpdatedAt: null })
-    renderHook(() => useCampSync(camp, userId))
+    render(camp)
 
     await act(async () => {
       vi.advanceTimersByTime(3500)
@@ -86,8 +88,8 @@ describe('useCampSync', () => {
     const campSeed1 = makeCamp({ id: 1 })
     const campSeed2 = makeCamp({ id: 2 })
 
-    renderHook(() => useCampSync(campSeed1, userId))
-    renderHook(() => useCampSync(campSeed2, userId))
+    renderHook(() => useCampSync({ camps: [campSeed1], userId }))
+    renderHook(() => useCampSync({ camps: [campSeed2], userId }))
 
     await act(async () => {
       vi.advanceTimersByTime(3500)
@@ -99,7 +101,7 @@ describe('useCampSync', () => {
 
   it('não sincroniza quando userId é null', async () => {
     const camp = makeCamp()
-    renderHook(() => useCampSync(camp, null))
+    render(camp, null)
 
     await act(async () => {
       vi.advanceTimersByTime(3500)
@@ -109,13 +111,14 @@ describe('useCampSync', () => {
     expect(patchCampanha).not.toHaveBeenCalled()
   })
 
-  it('cancela sync anterior quando camp muda antes do debounce (debounce real)', async () => {
+  it('cancela sync anterior quando camp muda antes do debounce', async () => {
     const camp1 = makeCamp({ title: 'Mesa A' })
     const camp2 = makeCamp({ title: 'Mesa B' })
 
-    const { rerender } = renderHook(({ camp }) => useCampSync(camp, userId), {
-      initialProps: { camp: camp1 },
-    })
+    const { rerender } = renderHook(
+      ({ camp }) => useCampSync({ camps: [camp], userId }),
+      { initialProps: { camp: camp1 } },
+    )
 
     // Muda o camp antes do debounce disparar
     await act(async () => {
@@ -123,7 +126,7 @@ describe('useCampSync', () => {
     })
     rerender({ camp: camp2 })
 
-    // Avança o restante do debounce
+    // Avança o restante do debounce a partir do rerender
     await act(async () => {
       vi.advanceTimersByTime(3500)
     })
