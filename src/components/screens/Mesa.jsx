@@ -39,7 +39,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
             const isMyChar = role==="mestre" || p.email===user?.email || p.name==="Você";
             const canOpenFicha = isMyChar && p.status!=="convidado";
             return (
-            <div key={p.char||p.name} style={{...S.card,padding:"14px 16px",marginBottom:8,display:"flex",alignItems:"center",gap:12,opacity:p.status==="convidado"?.6:1}}>
+            <div key={p.char||p.name} data-player-card style={{...S.card,padding:"14px 16px",marginBottom:8,display:"flex",alignItems:"center",gap:12,opacity:p.status==="convidado"?.6:1}}>
               {p.status==="convidado"
                 ?<div style={{display:"flex",alignItems:"center",gap:12,flex:1,minWidth:0}}>
                     <div style={{width:44,height:44,borderRadius:"50%",background:`rgba(120,100,200,.15)`,border:`1.5px dashed rgba(120,100,200,.4)`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Ico k="person" sz={4}/></div>
@@ -127,7 +127,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
               const papel=npc.papel||npc.arquétipo||"";
               const hasFullFicha=!!npc.attributes;
               return (
-              <div key={npc.id||i} style={{...S.card,padding:14,cursor:"pointer"}}
+              <div key={npc.id||i} data-npc-card style={{...S.card,padding:14,cursor:"pointer"}}
                 onClick={()=>{ if(hasFullFicha){setChar(npc);goTo("ficha");} else {setNpcEdit(npc);setModal("npc");} }}>
                 <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:6}}>
                   <div style={{display:"flex",alignItems:"center",gap:8,flex:1,minWidth:0}}>

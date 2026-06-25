@@ -503,7 +503,7 @@ export default function Ficha({camp,char,role,upgrade,goTo,setChar,setUpgrade,se
                   const realIdx=(char.skills||[]).indexOf(s);
                   const linkedAttr=camp?.skillAttrs?.[s.n];
                   return (
-                    <div key={s.n} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 12px",borderBottom:"1px solid rgba(255,255,255,.05)",background:s.arch?`${C.gold}04`:"transparent"}}>
+                    <div key={s.n} data-skill-row style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 12px",borderBottom:"1px solid rgba(255,255,255,.05)",background:s.arch?`${C.gold}04`:"transparent"}}>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{display:"flex",alignItems:"center",gap:5}}>
                           {s.arch&&<span style={{fontSize:9,color:C.gold,fontWeight:700}}>★</span>}

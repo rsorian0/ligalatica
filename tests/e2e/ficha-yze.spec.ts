@@ -1,6 +1,6 @@
 /**
  * ficha-yze.spec.ts
- * Fluxo: jogador cria ficha YZE numa mesa existente
+ * Fluxo: mestre cria NPC YZE e visualiza a ficha gerada
  */
 import { test, expect } from '@playwright/test'
 
@@ -10,52 +10,47 @@ test.describe('Ficha YZE', () => {
     await expect(page.getByRole('heading', { name: 'Minhas mesas' })).toBeVisible()
   })
 
-  test('cria ficha YZE do zero', async ({ page }) => {
-    // Entra numa mesa do sistema YZE
+  test('mestre cria NPC YZE e ficha abre automaticamente', async ({ page }) => {
     const yzeCard = page.locator('[data-camp-card][data-sistema="yze"]').first()
-    const cardCount = await yzeCard.count()
-    if (cardCount === 0) {
-      test.skip()
-      return
-    }
+    if (await yzeCard.count() === 0) { test.skip(); return }
     await yzeCard.click()
 
-    // Inicia criação de ficha
-    await page.getByRole('button', { name: /criar ficha|nova ficha/i }).click()
-    await expect(page.getByText(/personagem|ficha/i)).toBeVisible()
+    // Botão presente apenas para o mestre
+    await page.getByRole('button', { name: /adicionar npc/i }).click()
+    await expect(page.getByText(/personagem/i)).toBeVisible()
 
-    // Step 1 — Nome e Papel
+    // Step 1 — Nome e papel
     await page.getByPlaceholder(/nome do personagem/i).fill('Gareth E2E')
-    await page.getByPlaceholder(/papel|função/i).fill('Guerreiro')
-    await page.getByRole('button', { name: /próximo/i }).click()
+    await page.getByPlaceholder(/arquétipo.*papel|papel.*função/i).fill('Guerreiro')
+    await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Step 2 — Conceito
-    await page.getByPlaceholder(/conceito/i).fill('Guerreiro exilado que busca redenção')
-    await page.getByRole('button', { name: /próximo/i }).click()
+    // Step 2 — Motivações (campos opcionais — só avança)
+    await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Step 3 — Especialidade (clica na primeira opção)
-    const firstSpec = page.locator('[data-specialty]').first()
-    if (await firstSpec.count() > 0) await firstSpec.click()
-    await page.getByRole('button', { name: /próximo/i }).click()
+    // Step 3 — Especialidade (campo opcional — só avança)
+    await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Step 4 — Revisão e criação
-    await expect(page.getByText('Gareth E2E')).toBeVisible()
-    await page.getByRole('button', { name: /criar personagem|finalizar/i }).click()
+    // Step 4 — Distribuição de atributos/skills (só avança)
+    await page.getByRole('button', { name: /continuar/i }).click()
 
-    // Ficha deve aparecer
+    // Step 5 — Revisão: cria NPC (navega automaticamente para a ficha)
+    await page.getByRole('button', { name: /criar npc/i }).click()
+
+    // App navega para a tela Ficha após criar o NPC
     await expect(page.getByText('Gareth E2E')).toBeVisible({ timeout: 8_000 })
   })
 
-  test('exibe atributos e skills na ficha', async ({ page }) => {
-    // Navega para a ficha de um personagem existente
-    const fichaBtn = page.locator('[data-player-card]').first()
-    if (await fichaBtn.count() === 0) {
-      test.skip()
-      return
-    }
-    await fichaBtn.click()
+  test('ficha YZE exibe atributos e skill rows', async ({ page }) => {
+    const yzeCard = page.locator('[data-camp-card][data-sistema="yze"]').first()
+    if (await yzeCard.count() === 0) { test.skip(); return }
+    await yzeCard.click()
 
-    // Verifica que atributos e skills estão visíveis
+    // Verifica se há NPC com ficha completa na mesa
+    const npcCard = page.locator('[data-npc-card]').first()
+    if (await npcCard.count() === 0) { test.skip(); return }
+    await npcCard.click()
+
+    // Tela Ficha — atributos e perícias
     await expect(page.getByText(/força|agilidade|perspicácia|empatia/i)).toBeVisible()
     await expect(page.locator('[data-skill-row]').first()).toBeVisible()
   })

@@ -96,16 +96,52 @@ setup('autenticar usuário de teste', async ({ page }) => {
           ownerEmail: testEmail,
         },
       })
-      console.log('✓ Campanha de seed criada')
+      console.log('✓ Campanha YZE de seed criada')
     } else if (!existing.data?.ownerEmail) {
       // Seed existe mas falta ownerEmail (criado em run anterior) — corrige
       await admin
         .from('campanhas')
         .update({ data: { ...existing.data, ownerEmail: testEmail } })
         .eq('id', existing.id)
-      console.log('✓ Campanha de seed atualizada com ownerEmail')
+      console.log('✓ Campanha YZE de seed atualizada com ownerEmail')
     } else {
-      console.log('✓ Campanha de seed já tem ownerEmail')
+      console.log('✓ Campanha YZE de seed já tem ownerEmail')
+    }
+
+    // Seed VAESEN — garante que existe uma campanha Vaesen para os testes de ficha
+    const { data: existingVaesen } = await admin
+      .from('campanhas')
+      .select('id, data')
+      .eq('owner_id', testUser.id)
+      .eq('local_id', 'ci-seed-vaesen')
+      .maybeSingle()
+
+    if (!existingVaesen) {
+      await admin.from('campanhas').insert({
+        owner_id: testUser.id,
+        local_id: 'ci-seed-vaesen',
+        title: 'Mesa Vaesen CI (seed)',
+        sistema: 'vaesen',
+        status: 'ativa',
+        data: {
+          players: [],
+          journal: [],
+          episodes: [],
+          invites: [],
+          categories: [],
+          timeline: [],
+          ownerEmail: testEmail,
+        },
+      })
+      console.log('✓ Campanha Vaesen de seed criada')
+    } else if (!existingVaesen.data?.ownerEmail) {
+      await admin
+        .from('campanhas')
+        .update({ data: { ...existingVaesen.data, ownerEmail: testEmail } })
+        .eq('id', existingVaesen.id)
+      console.log('✓ Campanha Vaesen de seed atualizada com ownerEmail')
+    } else {
+      console.log('✓ Campanha Vaesen de seed já tem ownerEmail')
     }
   }
 

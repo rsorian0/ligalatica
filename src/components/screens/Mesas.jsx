@@ -24,7 +24,7 @@ export default function Mesas({camps,goTo,setModal,setCamp,setChar,deleteCampByI
     const sm = SISTEMA_META[c.sistema] || SISTEMA_META._;
     const myChar = myRole==="jogador" ? (c.players||[]).find(p=>p.email===user?.email) : null;
     return (
-      <div data-camp-card style={{...S.card,padding:0,cursor:"pointer",overflow:"hidden",position:"relative"}}
+      <div data-camp-card data-sistema={c.sistema} style={{...S.card,padding:0,cursor:"pointer",overflow:"hidden",position:"relative"}}
         onClick={()=>{setCamp(c);setChar(myChar||null);goTo("mesa");}}>
         {/* Banner */}
         <div style={{background:sm.grad,padding:"10px 14px 8px",display:"flex",alignItems:"flex-end",justifyContent:"space-between",borderBottom:"1px solid rgba(255,255,255,.06)"}}>
