@@ -33,7 +33,9 @@ test.describe('Mesas', () => {
     // Clica no kebab da primeira mesa
     const firstCard = page.locator('[data-camp-card]').first()
     await firstCard.locator('[data-kebab]').click()
-    await page.getByRole('button', { name: /editar/i }).click()
+    const editBtn = page.getByRole('button', { name: /editar/i })
+    await editBtn.waitFor({ state: 'visible' })
+    await editBtn.click()
 
     // Modal EditCamp — primeiro input é o título (sem placeholder, pré-preenchido)
     const input = page.locator('input[type="text"], input:not([type])').first()
@@ -53,7 +55,9 @@ test.describe('Mesas', () => {
     const title = await last.locator('[data-camp-title]').textContent()
 
     await last.locator('[data-kebab]').click()
-    await page.getByRole('button', { name: /excluir/i }).click()
+    const deleteBtn = page.getByRole('button', { name: /excluir/i })
+    await deleteBtn.waitFor({ state: 'visible' })
+    await deleteBtn.click()
 
     // Confirmação inline no KebabMenu
     await page.getByRole('button', { name: /sim/i }).click()
