@@ -10,12 +10,13 @@
 // ⚠️ Incrementar CACHE_VERSION a cada deploy para forçar invalidação do cache antigo.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_VERSION  = 6; // ← incrementar a cada deploy
+const CACHE_VERSION  = 7; // ← incrementar a cada deploy
 const CACHE_NAME     = `ligalatica-v${CACHE_VERSION}`;
 const API_CACHE_NAME = `ligalatica-api-v${CACHE_VERSION}`;
 
 // TTL para respostas cacheadas da API Supabase (ms)
-const API_CACHE_TTL = 60 * 1000; // 60 segundos
+// 24h: garante leitura offline por sessões longas; background fetch atualiza sempre que online.
+const API_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 horas
 
 // Assets imutáveis para pré-cachear
 const PRECACHE = [
@@ -64,37 +65,49 @@ self.addEventListener('activate', (event) => {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /** Stale-While-Revalidate com TTL manual.
- *  1. Serve do cache se existir e for fresco (< TTL).
- *  2. Dispara fetch em background para atualizar o cache.
- *  3. Se cache expirou ou ausente, espera o fetch (network-first). */
+ *
+ * Comportamento:
+ *  - Cache fresco (< TTL): serve imediatamente + atualiza em background.
+ *  - Cache expirado: tenta rede; se offline, serve o cache stale (fallback seguro).
+ *  - Sem cache: tenta rede; se offline, retorna 503.
+ *
+ * Fix: o catch do bgFetch não retornava fallback — corrigido para sempre ter
+ * uma Response válida quando a rede falha com cache disponível.
+ */
 async function staleWhileRevalidate(request, cacheName, ttl) {
-  const cache    = await caches.open(cacheName);
-  const cached   = await cache.match(request);
-  const now      = Date.now();
+  const cache  = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const now    = Date.now();
+
+  /** Faz fetch e armazena no cache; retorna a Response ou lança erro de rede */
+  const fetchAndCache = async () => {
+    const response = await fetch(request);
+    if (response.ok) await cacheWithTimestamp(cache, request, response.clone());
+    return response;
+  };
 
   if (cached) {
     const cachedAt = Number(cached.headers.get('sw-cached-at') || 0);
     const fresh    = now - cachedAt < ttl;
 
-    // Atualiza em background independente de ser fresco
-    const bgFetch = fetch(request).then((response) => {
-      if (response.ok) cacheWithTimestamp(cache, request, response.clone());
-      return response;
-    }).catch(() => {}); // silencia erros de rede em background
+    if (fresh) {
+      // Fresco → serve imediatamente, atualiza silenciosamente em background
+      fetchAndCache().catch(() => {});
+      return cached;
+    }
 
-    if (fresh) return cached; // fresco → retorna do cache imediatamente
-
-    // Expirado → aguarda o fetch (mas já disparou)
-    return bgFetch || cached;
+    // Expirado → tenta rede; cai no cache stale se offline
+    try {
+      return await fetchAndCache();
+    } catch {
+      return cached; // fallback: cache stale é melhor que erro
+    }
   }
 
-  // Sem cache → vai à rede e armazena
+  // Sem cache → rede ou erro estruturado
   try {
-    const response = await fetch(request);
-    if (response.ok) cacheWithTimestamp(cache, request, response.clone());
-    return response;
-  } catch (err) {
-    // Offline e sem cache — nada a fazer
+    return await fetchAndCache();
+  } catch {
     return new Response(JSON.stringify({ error: 'offline' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json' },
@@ -215,4 +228,18 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = event.notification.data?.url || '/';
   event.waitUntil(clients.openWindow(url));
+});
+
+// ── Mensagens do app → SW ────────────────────────────────────────────────────
+self.addEventListener('message', (event) => {
+  if (!event.data) return;
+
+  // App voltou online: limpa cache da API para forçar dados frescos
+  if (event.data.type === 'INVALIDATE_API_CACHE') {
+    event.waitUntil(
+      caches.delete(API_CACHE_NAME).then(() => {
+        console.log('[sw] API cache invalidado — dados frescos no próximo fetch');
+      })
+    );
+  }
 });

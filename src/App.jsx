@@ -16,6 +16,7 @@ import { C, S, BF } from './constants/theme.js';
 import { VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS, WIZ0, CHAR0 } from './constants/vaesen.js';
 
 import { useMobile } from './hooks/useMobile.js';
+import { useOnlineStatus } from './hooks/useOnlineStatus.js';
 
 import { Logo } from './components/ui/Logo.jsx';
 import { Ico } from './components/ui/Ico.jsx';
@@ -128,6 +129,16 @@ export default function App() {
   const [npcEdit,    setNpcEdit]    = useState(null);
   const [avatarModal,setAvatarModal]= useState(false);
   const mobile = useMobile();
+  const isOnline = useOnlineStatus({
+    // Ao reconectar: força refetch de campanhas e notificações.
+    // Usa userIdRef para evitar closure stale (user pode ser null no mount).
+    onReconnect: useCallback(() => {
+      if (userIdRef.current) {
+        queryClient.invalidateQueries({ queryKey: ['camps', userIdRef.current] })
+        queryClient.invalidateQueries({ queryKey: ['notifs'] })
+      }
+    }, [queryClient]),
+  });
   const [drawer,     setDrawer]     = useState(false);
   const fichaTimerRef = useRef(null);
 
@@ -976,6 +987,7 @@ export default function App() {
       <div style={{background:C.night,borderBottom:"1px solid rgba(255,255,255,.08)",padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,paddingTop:"max(12px,env(safe-area-inset-top))"}}>
         <Logo variant={1} size={44}/>
         <div style={{display:"flex",alignItems:"center",gap:4}}>
+          {!isOnline&&<span title="Offline — dados em cache" style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber,background:`${C.amber}15`,border:`1px solid ${C.amber}40`,borderRadius:10,padding:"2px 7px",lineHeight:1.4}}>OFFLINE</span>}
           <BellBtn/>
           <button onClick={()=>goTo("settings")} title="Configurações" style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",padding:"4px",borderRadius:6,display:"flex",alignItems:"center"}}><Ico k="gear" sz={3}/></button>
           <button onClick={()=>setDrawer(d=>!d)} style={{background:"none",border:"none",color:C.parch,cursor:"pointer",padding:"4px 6px",display:"flex",alignItems:"center"}}><Ico k="menu_" sz={3}/></button>
@@ -1051,7 +1063,13 @@ export default function App() {
   return (
     <div style={{background:C.nightDark,color:C.parch,height:"100dvh",overflow:"hidden",display:"flex",flexDirection:"row"}}>
       <aside style={{width:220,minWidth:220,background:C.night,borderRight:"1px solid rgba(255,255,255,.08)",display:"flex",flexDirection:"column",flexShrink:0}}>
-        <div style={{padding:"10px 12px 8px 6px",borderBottom:"1px solid rgba(255,255,255,.08)"}}><Logo variant={3} style={{width:"100%",height:"auto"}}/></div>
+        <div style={{padding:"10px 12px 8px 6px",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
+          <Logo variant={3} style={{width:"100%",height:"auto"}}/>
+          {!isOnline&&<div style={{marginTop:6,padding:"3px 8px",background:`${C.amber}12`,border:`1px solid ${C.amber}40`,borderRadius:6,display:"flex",alignItems:"center",gap:5}}>
+            <span style={{width:6,height:6,borderRadius:"50%",background:C.amber,flexShrink:0}}/>
+            <span style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber}}>OFFLINE</span>
+          </div>}
+        </div>
         <nav style={{flex:1,overflowY:"auto",padding:"10px"}}>
           <NavBtn label="Minhas mesas" icon={<Ico k="mesas" sz={2}/>} id="mesas" {...nav}/>
           {camp&&<><div style={{padding:"14px 12px 6px",fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.12em",color:`${C.gold}50`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{camp.title}</div>
