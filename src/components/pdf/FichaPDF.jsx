@@ -32,9 +32,9 @@ const s = StyleSheet.create({
   // ── Header ──────────────────────────────────────────────────────────────────
   header:    { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8, borderBottom: `2px solid ${C.ink}` },
   hTopRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 },
-  logoText:  { fontSize: 9, fontFamily: 'Silkscreen', fontWeight: 700, color: C.ink, letterSpacing: 3 },
+  logoText:  { fontSize: 9, fontFamily: 'Silkscreen', fontWeight: 700, color: '#D4A65A', letterSpacing: 3 },
   logo3:     { height: 14, width: 86 },
-  hBadge:    { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.muted, border: `1px solid ${C.border}`, paddingHorizontal: 5, paddingVertical: 2, letterSpacing: 1 },
+  hBadge:    { fontSize: 6.5, fontFamily: 'Silkscreen', color: '#D4A65A', border: `1px solid #D4A65A`, paddingHorizontal: 5, paddingVertical: 2, letterSpacing: 1 },
 
   hName:     { fontSize: 20, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1.1, marginBottom: 1 },
   hRole:     { fontSize: 8, fontFamily: 'Silkscreen', color: C.muted, letterSpacing: 0.5, marginBottom: 2 },
