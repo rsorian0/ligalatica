@@ -44,15 +44,15 @@ const s = StyleSheet.create({
   header:     { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, borderBottom: `0.75px solid ${C.border}` },
   hTopRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   logoText:   { fontSize: 9, fontFamily: 'Silkscreen', fontWeight: 700, color: '#D4A65A', letterSpacing: 3 },
-  logo3:      { height: 14, width: 86 },
-  hBadge:     { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.muted, border: `0.75px solid ${C.border}`, paddingHorizontal: 5, paddingVertical: 2, letterSpacing: 1 },
+  logo3:      { height: 18, width: 112 },
+  hBadge:     { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.muted, border: `0.75px solid ${C.border}`, paddingHorizontal: 5, paddingVertical: 2, letterSpacing: 1, textAlign: 'center' },
 
   hName:      { fontSize: 20, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1.1, marginBottom: 1 },
   hSub:       { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.muted, marginBottom: 2 },
   hMetaRow:   { flexDirection: 'row', gap: 18, marginTop: 3 },
   hMetaLbl:   { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
   hMetaVal:   { fontSize: 8, fontFamily: 'Courier Prime', color: C.ink },
-  hXpVal:     { fontSize: 15, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1 },
+  hXpVal:     { fontSize: 15, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1 },
 
   // ── Footer ──────────────────────────────────────────────────────────────────
   footer:     { position: 'absolute', bottom: 0, left: 0, right: 0, borderTop: `0.75px solid ${C.border}`, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
@@ -84,7 +84,7 @@ const s = StyleSheet.create({
   // ── Condições ───────────────────────────────────────────────────────────────
   condGroup:  { fontSize: 6, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 4, marginBottom: 2 },
   condRow:    { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, borderBottom: `0.5px solid ${C.rule}` },
-  condCirc:   { width: 10, height: 10, borderRadius: 5, border: `1.5px solid ${C.ink}`, marginRight: 6 },
+  condCirc:   { width: 10, height: 10, borderRadius: 5, border: `1px solid ${C.ink}`, marginRight: 6 },
   condCircOn: { backgroundColor: C.ink },
   condName:   { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.ink },
 
@@ -392,7 +392,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
               <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.muted }}>XP gasto: {char.xpSpent || 0}</Text>
               <View style={s.xpRow}>
                 {Array.from({ length: 10 }).map((_, i) => (
-                  <View key={i} style={[s.xpBox, i < (xp % 10) && s.xpFilled]} />
+                  <View key={i} style={s.xpBox} />
                 ))}
               </View>
             </View>
