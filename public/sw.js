@@ -49,16 +49,26 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// ── Activate: limpa caches de versões anteriores ─────────────────────────────
+// ── Activate: limpa caches de versões anteriores e força reload nos clientes ──
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME && key !== API_CACHE_NAME)
-          .map((key) => caches.delete(key))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME && key !== API_CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
+      .then(() =>
+        // Notifica todos os tabs abertos para recarregar com os assets novos.
+        // Só ocorre quando um SW *substitui* um anterior — na primeira instalação
+        // não há clientes controlados, então matchAll retorna vazio.
+        self.clients.matchAll({ type: 'window', includeUncontrolled: false }).then((clientList) => {
+          clientList.forEach((client) => client.navigate(client.url));
+        })
+      )
   );
 });
 
