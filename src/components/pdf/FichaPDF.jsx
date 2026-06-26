@@ -43,7 +43,7 @@ const s = StyleSheet.create({
   hMetaRow:  { flexDirection: 'row', gap: 18 },
   hMetaLbl:  { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
   hMetaVal:  { fontSize: 8, fontFamily: 'Courier Prime', color: C.ink },
-  hXpVal:    { fontSize: 15, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1 },
+  hXpVal:    { fontSize: 8, fontFamily: 'Courier Prime', color: C.ink },
 
   // ── Footer ──────────────────────────────────────────────────────────────────
   footer:    { position: 'absolute', bottom: 0, left: 0, right: 0, borderTop: `0.75px solid ${C.border}`, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
@@ -58,10 +58,10 @@ const s = StyleSheet.create({
 
   // ── Seção: label + linha ────────────────────────────────────────────────────
   secBar:    { borderBottom: `0.75px solid ${C.border}`, marginBottom: 4, paddingBottom: 2, marginTop: 6 },
-  secLabel:  { fontSize: 6, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8 },
+  secLabel:  { fontSize: 8, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8 },
 
   // ── Campos de texto ─────────────────────────────────────────────────────────
-  fLabel:    { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
+  fLabel:    { fontSize: 7, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
   fValue:    { fontSize: 9, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.5px solid ${C.rule}` },
 
   // ── Caixa de valor ──────────────────────────────────────────────────────────
