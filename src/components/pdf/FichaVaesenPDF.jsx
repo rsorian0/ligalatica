@@ -162,8 +162,11 @@ async function svgToPng(filename, W, H) {
 }
 
 async function getLogos() {
-  const logo1 = await svgToPng('logo1.svg', 90, 71)
-  return { logo1 }
+  const [logo3, logo1] = await Promise.all([
+    svgToPng('logo3.svg', 480, 80),
+    svgToPng('logo1.svg', 90, 71),
+  ])
+  return { logo3, logo1 }
 }
 
 // ─── Condições ────────────────────────────────────────────────────────────────
@@ -171,7 +174,7 @@ const COND_FIS = ['Exausto', 'Machucado', 'Ferido', 'Com Risco de Morte']
 const COND_MEN = ['Com Medo', 'Perturbado', 'Abalado', 'À Beira do Abismo']
 
 // ─── Documento Vaesen ─────────────────────────────────────────────────────────
-function FichaVaesenDoc({ char, logo1 }) {
+function FichaVaesenDoc({ char, logo3, logo1 }) {
   const arch       = VAESEN_ARCHETYPES.find(a => a.v === char.arquétipo) || VAESEN_ARCHETYPES[0]
   const skills     = char.skills   || VAESEN_SKILLS.map(n => ({ n, lvl: 0 }))
   const talents    = char.talents  || []
@@ -205,7 +208,7 @@ function FichaVaesenDoc({ char, logo1 }) {
         {/* ── Header ─────────────────────────────────────────────── */}
         <View style={s.header}>
           <View style={s.hTopRow}>
-            <Text style={s.logoText}>✦ LIGALATICA</Text>
+            {logo3 ? <Image src={logo3} style={s.logo3} /> : <Text style={s.logoText}>✦ LIGALATICA</Text>}
             <Text style={s.hBadge}>VAESEN</Text>
           </View>
           <Text style={s.hName}>{char.char || '—'}</Text>
@@ -414,8 +417,8 @@ function FichaVaesenDoc({ char, logo1 }) {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 export async function exportarFichaVaesen(char) {
-  const { logo1 } = await getLogos()
-  const blob = await pdf(<FichaVaesenDoc char={char} logo1={logo1} />).toBlob()
+  const { logo3, logo1 } = await getLogos()
+  const blob = await pdf(<FichaVaesenDoc char={char} logo3={logo3} logo1={logo1} />).toBlob()
   const url  = URL.createObjectURL(blob)
   const name = `ficha-vaesen-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
 
