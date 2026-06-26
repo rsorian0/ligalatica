@@ -27,7 +27,7 @@ const C = {
 
 // ─── Estilos ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  page:      { backgroundColor: C.bg, fontFamily: 'Courier Prime', color: C.ink, fontSize: 8, paddingTop: 24 },
+  page:      { backgroundColor: C.bg, fontFamily: 'Courier Prime', color: C.ink, fontSize: 8, paddingTop: 16 },
 
   // ── Header ──────────────────────────────────────────────────────────────────
   header:    { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, borderBottom: `0.75px solid ${C.border}` },
@@ -62,7 +62,7 @@ const s = StyleSheet.create({
 
   // ── Campos de texto ─────────────────────────────────────────────────────────
   fLabel:    { fontSize: 9, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8, marginBottom: 1 },
-  fValue:    { fontSize: 9, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.5px solid ${C.rule}` },
+  fValue:    { fontSize: 8, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1.3, paddingBottom: 2, borderBottom: `0.5px solid ${C.rule}` },
 
   // ── Caixa de valor ──────────────────────────────────────────────────────────
   valBox:    { width: 22, height: 18, border: `1px solid ${C.ink}`, alignItems: 'center', justifyContent: 'center' },
