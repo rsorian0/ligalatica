@@ -268,7 +268,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
             {/* Talentos */}
             {talents.length > 0 && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Talentos & Especialidades" />
                 <View style={s.miniCard}>
                   {talents.map((t, i) => (
@@ -279,12 +279,12 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Equipamento */}
             {gear.length > 0 && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Equipamento" />
                 <View style={s.miniCard}>
                   {gear.map((g, i) => (
@@ -296,12 +296,12 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Armadura */}
             {char.armor?.name && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Armadura" />
                 <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                   <View style={{ flex: 1 }}>
@@ -319,7 +319,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
                     <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.ink }}>{char.armor.degraded ?? 0}/3</Text>
                   </View>
                 </View>
-              </>
+              </View>
             )}
 
           </View>

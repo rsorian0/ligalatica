@@ -314,7 +314,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
 
             {/* Talentos */}
             {talents.length > 0 && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Talentos" />
                 <View style={s.miniCard}>
                   {talents.map((t, i) => (
@@ -325,12 +325,12 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Revelações & Defeitos */}
             {(revelacoes.length > 0 || defeitos.length > 0) && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Revelações & Defeitos" />
                 <View style={s.miniCard}>
                   {[...revelacoes.map(r => ({...r, tipo:'rev'})), ...defeitos.map(d => ({...d, tipo:'def'}))].map((item, i, arr) => (
@@ -343,12 +343,12 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Equipamento */}
             {gear.length > 0 && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Equipamento" />
                 <View style={s.miniCard}>
                   {gear.map((g, i) => (
@@ -358,12 +358,12 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                     </View>
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Armadura */}
             {char.armor?.name && (
-              <>
+              <View wrap={false}>
                 <SecBar label="Armadura" />
                 <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                   <View style={{ flex: 1 }}>
@@ -377,7 +377,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                     </View>
                   )}
                 </View>
-              </>
+              </View>
             )}
 
             {/* Souvenir */}
