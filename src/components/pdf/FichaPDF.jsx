@@ -1,12 +1,10 @@
 /**
  * FichaPDF.jsx — Template PDF YZE (Year Zero Engine)
- * Identidade visual Ligalatica: Courier Prime + Silkscreen, paleta night/parch/gold.
+ * Design monocromático para impressão: branco + preto, tipografia Ligalatica.
  */
 import { Document, Page, View, Text, Image, StyleSheet, Font, pdf } from '@react-pdf/renderer'
 
-// ─── Fontes TTF locais (WOFF2 falha no fontkit do @react-pdf/renderer) ────────
-// Arquivos em public/fonts/ — baixe de fonts.google.com (Courier Prime + Silkscreen)
-// e salve com os nomes abaixo antes de usar o export PDF.
+// ─── Fontes TTF locais ────────────────────────────────────────────────────────
 Font.register({ family: 'Courier Prime', fonts: [
   { src: '/fonts/courier-prime-400.ttf' },
   { src: '/fonts/courier-prime-700.ttf',        fontWeight: 700 },
@@ -18,104 +16,81 @@ Font.register({ family: 'Silkscreen', fonts: [
   { src: '/fonts/silkscreen-700.ttf', fontWeight: 700 },
 ]})
 
-// ─── Paleta — tokens do app (src/constants/theme.js) ─────────────────────────
+// ─── Paleta monocromática ─────────────────────────────────────────────────────
 const C = {
-  // Fundos
-  parch:      '#F3EAD8',   // fundo da página — app C.parch
-  night:      '#1E2A44',   // header/footer    — app C.night
-  nightLight: '#26355a',   // barras de seção  — app C.nightLight
-  white:      '#FFFFFF',   // fundo de cards/campos
-
-  // Texto
-  text:       '#1E2A44',   // texto principal (night sobre parch)
-  textMuted:  '#5a6a8a',   // texto secundário
-
-  // Acentos
-  gold:       '#D4A65A',   // acento principal — app C.gold
-  goldLight:  '#e8c07a',   // gold claro       — app C.goldLight
-  emerald:    '#3FA36C',   // positivo/fills   — app C.emerald
-  red:        '#e05252',   // perigo           — app C.red
-  amber:      '#f59e0b',   // aviso            — app C.amber
+  bg:     '#FFFFFF',  // fundo da página
+  ink:    '#111111',  // texto principal
+  muted:  '#555555',  // labels / secundário
+  border: '#999999',  // bordas médias
+  rule:   '#CCCCCC',  // linhas divisórias suaves
 }
 
 // ─── Estilos ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  page:       { backgroundColor: C.parch, fontFamily: 'Courier Prime', color: C.text, fontSize: 8 },
+  page:      { backgroundColor: C.bg, fontFamily: 'Courier Prime', color: C.ink, fontSize: 8 },
 
-  // Header / Footer
-  header:     { backgroundColor: C.night, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logo3:      { height: 16, width: 96 },
-  logoText:   { fontSize: 10, fontFamily: 'Silkscreen', fontWeight: 700, color: C.gold, letterSpacing: 2 },
-  hBadge:     { color: C.gold, paddingHorizontal: 6, paddingVertical: 2, fontSize: 7, fontFamily: 'Silkscreen', border: `1px solid ${C.gold}60` },
+  // ── Header ──────────────────────────────────────────────────────────────────
+  header:    { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8, borderBottom: `2px solid ${C.ink}` },
+  hTopRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 },
+  logoText:  { fontSize: 9, fontFamily: 'Silkscreen', fontWeight: 700, color: C.ink, letterSpacing: 3 },
+  logo3:     { height: 14, width: 86 },
+  hBadge:    { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.muted, border: `1px solid ${C.border}`, paddingHorizontal: 5, paddingVertical: 2, letterSpacing: 1 },
 
-  // Hero — faixa clara abaixo do header
-  hero:       { backgroundColor: C.parch, paddingHorizontal: 20, paddingVertical: 10, borderBottom: `1.5px solid ${C.gold}50` },
-  hName:      { fontSize: 20, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, lineHeight: 1.1, marginBottom: 1 },
-  hRole:      { fontSize: 9,  fontFamily: 'Silkscreen', color: C.gold, marginBottom: 2 },
-  hConcept:   { fontSize: 8,  fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted, marginBottom: 6 },
-  hMetaRow:   { flexDirection: 'row', gap: 20 },
-  hMetaCol:   { flexDirection: 'column' },
-  hMetaLabel: { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
-  hMetaValue: { fontSize: 8, fontFamily: 'Courier Prime', color: C.text },
-  hXpValue:   { fontSize: 14, fontFamily: 'Courier Prime', fontWeight: 700, color: C.gold, lineHeight: 1 },
+  hName:     { fontSize: 20, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1.1, marginBottom: 1 },
+  hRole:     { fontSize: 8, fontFamily: 'Silkscreen', color: C.muted, letterSpacing: 0.5, marginBottom: 2 },
+  hConcept:  { fontSize: 7.5, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.muted, marginBottom: 5 },
+  hMetaRow:  { flexDirection: 'row', gap: 18 },
+  hMetaLbl:  { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
+  hMetaVal:  { fontSize: 8, fontFamily: 'Courier Prime', color: C.ink },
+  hXpVal:    { fontSize: 15, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1 },
 
-  footer:     { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.night, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logo1:      { height: 12, width: 15 },
-  footText:   { fontSize: 6.5, fontFamily: 'Courier Prime', color: `${C.parch}90` },
+  // ── Footer ──────────────────────────────────────────────────────────────────
+  footer:    { position: 'absolute', bottom: 0, left: 0, right: 0, borderTop: `0.75px solid ${C.border}`, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
+  logo1:     { height: 12, width: 15 },
+  footText:  { fontSize: 6.5, fontFamily: 'Courier Prime', color: C.muted },
 
-  // Body
-  body:       { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 22 },
-  cols:       { flexDirection: 'row', gap: 10 },
-  colL:       { flex: 56 },
-  colR:       { flex: 44 },
+  // ── Body ────────────────────────────────────────────────────────────────────
+  body:      { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 },
+  cols:      { flexDirection: 'row', gap: 12 },
+  colL:      { flex: 56 },
+  colR:      { flex: 44 },
 
-  // Barra de seção
-  secBar:     { backgroundColor: C.nightLight, paddingHorizontal: 7, paddingVertical: 3, marginBottom: 5 },
-  secLabel:   { fontSize: 7, fontFamily: 'Silkscreen', color: C.gold, textTransform: 'uppercase', letterSpacing: 1.4 },
+  // ── Seção: label + linha ────────────────────────────────────────────────────
+  secBar:    { borderBottom: `1px solid ${C.ink}`, marginBottom: 4, paddingBottom: 2, marginTop: 6 },
+  secLabel:  { fontSize: 6, fontFamily: 'Silkscreen', color: C.ink, textTransform: 'uppercase', letterSpacing: 1.8 },
 
-  // Caixa de valor
-  valBox:     { width: 22, height: 18, border: `1.5px solid ${C.gold}60`, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
-  valNum:     { fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, lineHeight: 1 },
+  // ── Campos de texto ─────────────────────────────────────────────────────────
+  fLabel:    { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
+  fValue:    { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.5px solid ${C.rule}` },
 
-  // Campos de texto
-  fLabel:     { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
-  fValue:     { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.75px solid ${C.gold}40` },
+  // ── Caixa de valor ──────────────────────────────────────────────────────────
+  valBox:    { width: 22, height: 18, border: `1.5px solid ${C.ink}`, alignItems: 'center', justifyContent: 'center' },
+  valNum:    { fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, lineHeight: 1 },
 
-  // Info block
-  infoBlock:  { border: `1px solid ${C.gold}40`, backgroundColor: C.white, padding: 7, marginBottom: 6 },
-  infoRow:    { flexDirection: 'row', gap: 8, marginTop: 6 },
-  infoHalf:   { flex: 1 },
+  // ── Atributos ───────────────────────────────────────────────────────────────
+  attrRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottom: `0.5px solid ${C.rule}` },
+  attrName:  { fontSize: 8, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
 
-  // Atributos
-  attrRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottom: `0.5px solid ${C.gold}30` },
-  attrName:   { fontSize: 8, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // ── Estado ──────────────────────────────────────────────────────────────────
+  stateBox:  { flex: 1, border: `1px solid ${C.ink}`, padding: 6, alignItems: 'center' },
+  stateVal:  { fontSize: 14, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink },
+  stateLbl:  { fontSize: 5.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 2 },
 
-  // Estado (broken / willpower)
-  stateBox:   { flex: 1, border: `1px solid ${C.gold}40`, backgroundColor: C.white, padding: 6, alignItems: 'center' },
-  stateVal:   { fontSize: 14, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text },
-  stateLbl:   { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 2 },
+  // ── Perícias ────────────────────────────────────────────────────────────────
+  skillRow:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2.5, borderBottom: `0.5px solid ${C.rule}` },
+  skillName: { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.ink, flex: 1 },
 
-  // Perícias
-  skillRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2.5, borderBottom: `0.5px solid ${C.gold}30` },
-  skillName:  { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text, flex: 1 },
-  skillBox:   { width: 18, height: 14, border: `1px solid ${C.gold}60`, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
-  skillNum:   { fontSize: 8, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text },
+  // ── XP checkboxes ───────────────────────────────────────────────────────────
+  xpRow:     { flexDirection: 'row', gap: 3, marginTop: 4 },
+  xpBox:     { width: 11, height: 11, border: `1.5px solid ${C.ink}` },
+  xpFilled:  { backgroundColor: C.ink },
 
-  // XP checkboxes
-  xpRow:      { flexDirection: 'row', gap: 3, marginTop: 4 },
-  xpBox:      { width: 11, height: 11, border: `1.5px solid ${C.gold}60`, backgroundColor: C.white },
-  xpFilled:   { backgroundColor: C.gold, borderColor: C.gold },
-
-  // Cards menores
-  miniCard:   { border: `0.75px solid ${C.gold}40`, backgroundColor: C.white, padding: 5, marginBottom: 4 },
-  miniRow:    { flexDirection: 'row', gap: 6 },
-  miniCol:    { flex: 1 },
-  miniItem:   { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text, paddingVertical: 2, borderBottom: `0.5px solid ${C.gold}25` },
-  miniEmpty:  { fontSize: 8, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted },
-
-  // Armas
-  armRow:     { flexDirection: 'row', paddingVertical: 3, borderBottom: `0.5px solid ${C.gold}30`, alignItems: 'center' },
-  armHead:    { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // ── Mini card ───────────────────────────────────────────────────────────────
+  miniCard:  { border: `0.75px solid ${C.rule}`, padding: 5, marginBottom: 4 },
+  miniRow:   { flexDirection: 'row', gap: 6 },
+  miniItem:  { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.ink, paddingVertical: 2, borderBottom: `0.5px solid ${C.rule}` },
+  miniEmpty: { fontSize: 8, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.muted },
+  armHead:   { fontSize: 6, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
 })
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -126,7 +101,7 @@ function SecBar({ label }) {
 function ValBox({ value }) {
   return (
     <View style={s.valBox}>
-      {value > 0 ? <Text style={s.valNum}>{value}</Text> : null}
+      {value > 0 && <Text style={s.valNum}>{value}</Text>}
     </View>
   )
 }
@@ -141,16 +116,15 @@ function FieldText({ label, value }) {
   )
 }
 
-/** Pips de nível — círculos desenhados via View (não depende de glyphs do font) */
+/** Pips de nível — círculos pretos via View */
 function Pips({ lvl = 0, max = 3 }) {
   return (
     <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}>
       {Array.from({ length: max }).map((_, i) => (
         <View key={i} style={{
-          width: 7, height: 7,
-          borderRadius: 4,
-          backgroundColor: i < lvl ? C.gold : 'transparent',
-          border: `1.5px solid ${C.gold}`,
+          width: 7, height: 7, borderRadius: 4,
+          backgroundColor: i < lvl ? C.ink : 'transparent',
+          border: `1.5px solid ${C.ink}`,
         }} />
       ))}
     </View>
@@ -178,15 +152,12 @@ async function svgToPng(filename, W, H) {
 }
 
 async function getLogos() {
-  const [logo3, logo1] = await Promise.all([
-    svgToPng('logo3.svg', 480, 80),
-    svgToPng('logo1.svg', 90, 71),
-  ])
-  return { logo3, logo1 }
+  const logo1 = await svgToPng('logo1.svg', 90, 71)
+  return { logo1 }
 }
 
 // ─── Documento YZE ────────────────────────────────────────────────────────────
-function FichaYZEDoc({ char, logo3, logo1 }) {
+function FichaYZEDoc({ char, logo1 }) {
   const skills  = char.skills  || []
   const gear    = char.gear    || []
   const talents = char.talents || []
@@ -205,38 +176,36 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
     <Document title={`Ficha — ${char.char}`} author="Ligalatica">
       <Page size="A4" style={s.page}>
 
-        {/* ── Header ───────────────────────────────────────────── */}
+        {/* ── Header ─────────────────────────────────────────────── */}
         <View style={s.header}>
-          {logo3 ? <Image src={logo3} style={s.logo3} /> : <Text style={s.logoText}>LIGALATICA</Text>}
-          <Text style={s.hBadge}>{char.sistema?.toUpperCase() || 'YZE'}</Text>
-        </View>
-
-        {/* ── Hero ─────────────────────────────────────────────── */}
-        <View style={s.hero}>
+          <View style={s.hTopRow}>
+            <Text style={s.logoText}>✦ LIGALATICA</Text>
+            <Text style={s.hBadge}>{char.sistema?.toUpperCase() || 'YZE'}</Text>
+          </View>
           <Text style={s.hName}>{char.char || '—'}</Text>
           {char.role    && <Text style={s.hRole}>{char.role}</Text>}
           {char.concept && <Text style={s.hConcept}>{char.concept}</Text>}
           <View style={s.hMetaRow}>
             {char.name && (
-              <View style={s.hMetaCol}>
-                <Text style={s.hMetaLabel}>Jogador</Text>
-                <Text style={s.hMetaValue}>{char.name}</Text>
+              <View>
+                <Text style={s.hMetaLbl}>Jogador</Text>
+                <Text style={s.hMetaVal}>{char.name}</Text>
               </View>
             )}
             {char.camp && (
-              <View style={s.hMetaCol}>
-                <Text style={s.hMetaLabel}>Campanha</Text>
-                <Text style={s.hMetaValue}>{char.camp}</Text>
+              <View>
+                <Text style={s.hMetaLbl}>Campanha</Text>
+                <Text style={s.hMetaVal}>{char.camp}</Text>
               </View>
             )}
-            <View style={s.hMetaCol}>
-              <Text style={s.hMetaLabel}>XP</Text>
-              <Text style={s.hXpValue}>{xp}</Text>
+            <View>
+              <Text style={s.hMetaLbl}>XP</Text>
+              <Text style={s.hXpVal}>{xp}</Text>
             </View>
           </View>
         </View>
 
-        {/* ── Body: 2 colunas ──────────────────────────────────── */}
+        {/* ── Body: 2 colunas ─────────────────────────────────────── */}
         <View style={[s.body, s.cols]}>
 
           {/* ════ COLUNA ESQUERDA ════ */}
@@ -254,12 +223,12 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {talents.length > 0 && (
               <>
                 <SecBar label="Talentos & Especialidades" />
-                <View style={[s.miniCard, { marginBottom: 6 }]}>
+                <View style={s.miniCard}>
                   {talents.map((t, i) => (
-                    <View key={i} style={{ marginBottom: 4 }}>
-                      <Text style={{ fontSize: 7.5, fontFamily: 'Courier Prime', fontWeight: 700, color: C.gold }}>{t.n}</Text>
-                      {t.desc && <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted, lineHeight: 1.35 }}>{t.desc}</Text>}
-                      {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.gold}25`, marginTop: 3 }} />}
+                    <View key={i} style={{ marginBottom: i < talents.length - 1 ? 4 : 0 }}>
+                      <Text style={{ fontSize: 7.5, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink }}>{t.n}</Text>
+                      {t.desc && <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.muted, lineHeight: 1.35 }}>{t.desc}</Text>}
+                      {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.rule}`, marginTop: 3 }} />}
                     </View>
                   ))}
                 </View>
@@ -270,11 +239,11 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {gear.length > 0 && (
               <>
                 <SecBar label="Equipamento" />
-                <View style={[s.miniCard, { marginBottom: 6 }]}>
+                <View style={s.miniCard}>
                   {gear.map((g, i) => (
-                    <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.gold}25` }}>
+                    <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.rule}` }}>
                       <Text style={s.miniItem}>{g.n}</Text>
-                      <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.textMuted }}>
+                      <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.muted }}>
                         {[g.bonus ? `Bônus ${g.bonus}` : '', g.w ? `Peso ${g.w}` : ''].filter(Boolean).join('  ')}
                       </Text>
                     </View>
@@ -287,20 +256,20 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {char.armor?.name && (
               <>
                 <SecBar label="Armadura" />
-                <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }]}>
+                <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.armHead}>Nome</Text>
-                    <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.text, marginTop: 2 }}>{char.armor.name}</Text>
+                    <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.ink, marginTop: 2 }}>{char.armor.name}</Text>
                   </View>
                   {char.armor.rating > 0 && (
                     <View style={{ width: 44 }}>
                       <Text style={s.armHead}>RA</Text>
-                      <Text style={{ fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text }}>{char.armor.rating}</Text>
+                      <Text style={{ fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.ink }}>{char.armor.rating}</Text>
                     </View>
                   )}
                   <View style={{ width: 50 }}>
                     <Text style={s.armHead}>Degradação</Text>
-                    <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.text }}>{char.armor.degraded ?? 0}/3</Text>
+                    <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.ink }}>{char.armor.degraded ?? 0}/3</Text>
                   </View>
                 </View>
               </>
@@ -313,7 +282,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
             {/* Atributos */}
             <SecBar label="Atributos" />
-            <View style={[s.miniCard, { marginBottom: 8 }]}>
+            <View style={[s.miniCard, { marginBottom: 4 }]}>
               {attrKeys.map((a, i) => (
                 <View key={a} style={[s.attrRow, i === attrKeys.length - 1 && { borderBottom: 'none' }]}>
                   <Text style={s.attrName}>{a}</Text>
@@ -324,7 +293,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
             {/* Estado */}
             <SecBar label="Estado" />
-            <View style={[s.miniRow, { marginBottom: 8 }]}>
+            <View style={[s.miniRow, { marginBottom: 4 }]}>
               <View style={s.stateBox}>
                 <Text style={s.stateVal}>{char.broken ? 'SIM' : 'NÃO'}</Text>
                 <Text style={s.stateLbl}>Quebrado</Text>
@@ -337,7 +306,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
             {/* Perícias */}
             <SecBar label="Perícias" />
-            <View style={[s.miniCard, { marginBottom: 8 }]}>
+            <View style={[s.miniCard, { marginBottom: 4 }]}>
               {skills.filter(sk => sk.n?.trim()).length > 0
                 ? skills.filter(sk => sk.n?.trim()).map((sk, i) => (
                   <View key={i} style={s.skillRow}>
@@ -352,7 +321,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {/* Experiência */}
             <SecBar label="Experiência" />
             <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-              <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.textMuted }}>XP gasto: {char.xpSpent || 0}</Text>
+              <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.muted }}>XP gasto: {char.xpSpent || 0}</Text>
               <View style={s.xpRow}>
                 {Array.from({ length: 10 }).map((_, i) => (
                   <View key={i} style={[s.xpBox, i < (xp % 10) && s.xpFilled]} />
@@ -364,7 +333,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
         </View>
 
-        {/* ── Footer ────────────────────────────────────────────── */}
+        {/* ── Footer ──────────────────────────────────────────────── */}
         <View style={s.footer} fixed>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             {logo1 && <Image src={logo1} style={s.logo1} />}
@@ -380,8 +349,8 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 export async function exportarFichaYZE(char) {
-  const { logo3, logo1 } = await getLogos()
-  const blob = await pdf(<FichaYZEDoc char={char} logo3={logo3} logo1={logo1} />).toBlob()
+  const { logo1 } = await getLogos()
+  const blob = await pdf(<FichaYZEDoc char={char} logo1={logo1} />).toBlob()
   const url  = URL.createObjectURL(blob)
   const name = `ficha-${(char.char || 'personagem').toLowerCase().replace(/\s+/g, '-')}.pdf`
 
