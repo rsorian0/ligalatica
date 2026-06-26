@@ -1,29 +1,43 @@
 /**
  * FichaVaesenPDF.jsx — Template PDF Vaesen
- * Inspirado na ficha oficial: 2 colunas, barras de seção, caixas de valor,
- * perícias agrupadas por atributo, checkboxes de condição.
- * Identidade Ligalatica: header/footer escuros com logo.
+ * Identidade visual Ligalatica: Courier Prime + Silkscreen, paleta night/parch/gold.
+ * Vaesen tem acentos específicos: emerald (físico) e arcane (mental).
  */
-import { Document, Page, View, Text, Image, StyleSheet, pdf } from '@react-pdf/renderer'
-import { VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS } from '../../constants/vaesen.js'
+import { Document, Page, View, Text, Image, StyleSheet, Font, pdf } from '@react-pdf/renderer'
+import { VAESEN_ATTRS, VAESEN_SKILLS } from '../../constants/vaesen.js'
 import { VAESEN_ARCHETYPES } from '../wizards/FichaWizardVaesen.jsx'
 
-// ─── Paleta ───────────────────────────────────────────────────────────────────
+// ─── Fontes (mesmas do app, hospedadas em /fonts/) ────────────────────────────
+Font.register({ family: 'Courier Prime', fonts: [
+  { src: '/fonts/courier-prime-400.woff2' },
+  { src: '/fonts/courier-prime-700.woff2',        fontWeight: 700 },
+  { src: '/fonts/courier-prime-400-italic.woff2', fontStyle: 'italic' },
+  { src: '/fonts/courier-prime-700-italic.woff2', fontWeight: 700, fontStyle: 'italic' },
+]})
+Font.register({ family: 'Silkscreen', fonts: [
+  { src: '/fonts/silkscreen-400.woff2' },
+  { src: '/fonts/silkscreen-700.woff2', fontWeight: 700 },
+]})
+
+// ─── Paleta — tokens do app + acentos Vaesen ─────────────────────────────────
 const C = {
-  dark:     '#1C1810',   // header/footer Ligalatica
-  brown:    '#2C1A0E',   // barras de seção
-  bg:       '#F5EFE4',   // pergaminho
-  white:    '#FFFFFF',
-  border:   '#B8A080',   // bordas de campos/caixas
-  borderLt: '#D4C4A0',   // bordas sutis
-  gold:     '#E8D5A3',   // texto nas barras de seção
-  teal:     '#1B4B4B',   // acento Ligalatica (pips, checks)
-  tealLt:   '#2A6B6B',   // acento mais claro
-  text:     '#1A1208',
-  muted:    '#6B5440',
-  light:    '#9A8A6A',
-  red:      '#8B1A1A',
-  green:    '#2C4A2E',
+  // Fundos
+  parch:      '#F3EAD8',   // fundo da página   — app C.parch
+  night:      '#1E2A44',   // header/footer      — app C.night
+  nightLight: '#26355a',   // barras de seção    — app C.nightLight
+  white:      '#FFFFFF',   // fundo de cards
+
+  // Texto
+  text:       '#1E2A44',   // texto principal (night sobre parch)
+  textMuted:  '#5a6a8a',   // texto secundário
+
+  // Acentos Ligalatica
+  gold:       '#D4A65A',   // acento principal   — app C.gold
+  goldLight:  '#e8c07a',   // gold claro         — app C.goldLight
+  emerald:    '#3FA36C',   // físico/positivo    — app C.emerald
+  arcane:     '#7158B5',   // mental/sobrenatural — app C.arcane
+  red:        '#e05252',   // condições críticas — app C.red
+  amber:      '#f59e0b',   // aviso              — app C.amber
 }
 
 const RECURSOS_LABEL = ['','Miserável','Pobre','Humilde','Estável','Próspero','Abastado','Rico','Opulento']
@@ -38,21 +52,21 @@ const SKILLS_BY_ATTR = {
 
 // ─── Estilos ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  page:        { backgroundColor: C.bg, fontFamily: 'Helvetica', color: C.text, fontSize: 8 },
+  page:        { backgroundColor: C.parch, fontFamily: 'Courier Prime', color: C.text, fontSize: 8 },
 
-  // Header/Footer Ligalatica
-  header:      { backgroundColor: C.dark, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
+  // Header/Footer
+  header:      { backgroundColor: C.night, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   hRow1:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   hRow2:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   logo3:       { height: 16, width: 96 },
-  logoText:    { fontSize: 10, fontFamily: 'Helvetica-Bold', color: C.gold, letterSpacing: 2 },
-  hBadge:      { color: C.gold, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 2, fontSize: 7, fontFamily: 'Helvetica-Bold', border: `1px solid ${C.gold}60` },
-  hName:       { fontSize: 18, fontFamily: 'Helvetica-Bold', color: C.gold, lineHeight: 1.1 },
-  hMeta:       { fontSize: 7.5, color: '#9A8A6A', marginTop: 2 },
-  hXp:         { fontSize: 7.5, color: '#9A8A6A' },
-  footer:      { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.dark, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  logoText:    { fontSize: 10, fontFamily: 'Silkscreen', fontWeight: 700, color: C.gold, letterSpacing: 2 },
+  hBadge:      { color: C.gold, paddingHorizontal: 6, paddingVertical: 2, fontSize: 7, fontFamily: 'Silkscreen', border: `1px solid ${C.gold}60` },
+  hName:       { fontSize: 18, fontFamily: 'Courier Prime', fontWeight: 700, color: C.gold, lineHeight: 1.1 },
+  hMeta:       { fontSize: 7.5, fontFamily: 'Courier Prime', color: `${C.parch}80`, marginTop: 2 },
+  hXp:         { fontSize: 7.5, fontFamily: 'Silkscreen', color: `${C.parch}80` },
+  footer:      { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.night, paddingHorizontal: 20, paddingVertical: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   logo1:       { height: 12, width: 15 },
-  footText:    { fontSize: 6.5, color: '#9A8A6A' },
+  footText:    { fontSize: 6.5, fontFamily: 'Courier Prime', color: `${C.parch}90` },
 
   // Body
   body:        { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28 },
@@ -60,72 +74,68 @@ const s = StyleSheet.create({
   colL:        { flex: 56 },
   colR:        { flex: 44 },
 
-  // Barra de seção (estilo ficha oficial)
-  secBar:      { backgroundColor: C.brown, paddingHorizontal: 7, paddingVertical: 3, marginBottom: 5 },
-  secLabel:    { fontSize: 7, fontFamily: 'Helvetica-Bold', color: C.gold, textTransform: 'uppercase', letterSpacing: 1.4 },
+  // Barra de seção
+  secBar:      { backgroundColor: C.nightLight, paddingHorizontal: 7, paddingVertical: 3, marginBottom: 5 },
+  secLabel:    { fontSize: 7, fontFamily: 'Silkscreen', color: C.gold, textTransform: 'uppercase', letterSpacing: 1.4 },
 
-  // Caixa de valor (atributo/perícia)
-  valBox:      { width: 22, height: 18, border: `1.5px solid ${C.border}`, borderRadius: 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
-  valNum:      { fontSize: 11, fontFamily: 'Helvetica-Bold', color: C.text, lineHeight: 1 },
-  valEmpty:    { fontSize: 8, color: C.light },
+  // Caixa de valor
+  valBox:      { width: 22, height: 18, border: `1.5px solid ${C.gold}60`, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  valNum:      { fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, lineHeight: 1 },
+  valEmpty:    { fontSize: 8, fontFamily: 'Courier Prime', color: C.textMuted },
 
-  // Campo de texto com linha
-  fLabel:      { fontSize: 6, fontFamily: 'Helvetica-Bold', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
-  fValue:      { fontSize: 8, color: C.text, lineHeight: 1.4, paddingBottom: 2, borderBottom: `0.75px solid ${C.border}` },
-  fLine:       { height: 14, borderBottom: `0.75px solid ${C.border}`, marginBottom: 4 },
-  fLineValue:  { fontSize: 8, color: C.text, paddingBottom: 1 },
+  // Campo de texto
+  fLabel:      { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
+  fValue:      { fontSize: 8, fontFamily: 'Courier Prime', color: C.text, lineHeight: 1.4, paddingBottom: 2, borderBottom: `0.75px solid ${C.gold}40` },
 
-  // Info block (nome, idade, arquétipo)
-  infoBlock:   { border: `1px solid ${C.border}`, borderRadius: 3, backgroundColor: C.white, padding: 7, marginBottom: 6 },
+  // Info block
+  infoBlock:   { border: `1px solid ${C.gold}40`, backgroundColor: C.white, padding: 7, marginBottom: 6 },
   infoRow:     { flexDirection: 'row', gap: 8, marginTop: 6 },
   infoHalf:    { flex: 1 },
 
   // Atributo row
-  attrRow:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottom: `0.5px solid ${C.borderLt}` },
-  attrName:    { fontSize: 8, fontFamily: 'Helvetica-Bold', color: C.text, textTransform: 'uppercase', letterSpacing: 0.5 },
+  attrRow:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottom: `0.5px solid ${C.gold}30` },
+  attrName:    { fontSize: 8, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: 0.5 },
 
   // Círculo de condição
-  condRow:     { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, borderBottom: `0.5px solid ${C.borderLt}` },
-  condCirc:    { width: 11, height: 11, borderRadius: 6, border: `1.5px solid ${C.border}`, marginRight: 6 },
-  condCircFilled: { backgroundColor: C.red, borderColor: C.red },
-  condName:    { fontSize: 7.5, color: C.text },
-  condGroup:   { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: C.teal, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 5, marginBottom: 2 },
+  condRow:     { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, borderBottom: `0.5px solid ${C.gold}25` },
+  condCirc:    { width: 11, height: 11, borderRadius: 6, border: `1.5px solid ${C.gold}60`, marginRight: 6 },
+  condCircFis: { backgroundColor: C.red, borderColor: C.red },
+  condCircMen: { backgroundColor: C.arcane, borderColor: C.arcane },
+  condName:    { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text },
+  // Rótulo de grupo de condição
+  condGroupFis:{ fontSize: 6, fontFamily: 'Silkscreen', color: C.emerald, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 5, marginBottom: 2 },
+  condGroupMen:{ fontSize: 6, fontFamily: 'Silkscreen', color: C.arcane,  textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 5, marginBottom: 2 },
 
-  // Perícia row
-  skillBlock:  { marginBottom: 2 },
-  skillAttrLbl:{ fontSize: 6, fontFamily: 'Helvetica-Bold', color: C.tealLt, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 4, marginBottom: 2 },
-  skillRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2.5, borderBottom: `0.5px solid ${C.borderLt}` },
-  skillName:   { fontSize: 7.5, color: C.text, flex: 1 },
+  // Perícia
+  skillAttrLbl:{ fontSize: 6, fontFamily: 'Silkscreen', color: C.emerald, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 4, marginBottom: 2 },
+  skillRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2.5, borderBottom: `0.5px solid ${C.gold}25` },
+  skillName:   { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text, flex: 1 },
   skillStar:   { fontSize: 8, color: C.gold, marginRight: 2 },
-  skillBox:    { width: 18, height: 14, border: `1px solid ${C.border}`, borderRadius: 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
-  skillNum:    { fontSize: 8, fontFamily: 'Helvetica-Bold', color: C.text },
+  skillBox:    { width: 18, height: 14, border: `1px solid ${C.gold}60`, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  skillNum:    { fontSize: 8, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text },
 
-  // XP / Experiência checkboxes
+  // XP checkboxes
   xpRow:       { flexDirection: 'row', gap: 3, marginTop: 4 },
-  xpBox:       { width: 11, height: 11, border: `1.5px solid ${C.border}`, borderRadius: 1, backgroundColor: C.white },
-  xpFilled:    { backgroundColor: C.teal, borderColor: C.teal },
+  xpBox:       { width: 11, height: 11, border: `1.5px solid ${C.gold}60`, backgroundColor: C.white },
+  xpFilled:    { backgroundColor: C.gold, borderColor: C.gold },
 
-  // Seções menores (talentos, equipamento, etc.)
-  miniCard:    { border: `0.75px solid ${C.border}`, borderRadius: 2, backgroundColor: C.white, padding: 5, marginBottom: 4 },
+  // Cards menores
+  miniCard:    { border: `0.75px solid ${C.gold}40`, backgroundColor: C.white, padding: 5, marginBottom: 4 },
   miniRow:     { flexDirection: 'row', gap: 6 },
   miniCol:     { flex: 1 },
-  miniItem:    { fontSize: 8, color: C.text, paddingVertical: 2, borderBottom: `0.5px solid ${C.borderLt}` },
-  miniLabel:   { fontSize: 7, fontFamily: 'Helvetica-Bold', color: C.muted },
-  miniEmpty:   { fontSize: 8, color: C.light, fontFamily: 'Helvetica-Oblique' },
+  miniItem:    { fontSize: 8, fontFamily: 'Courier Prime', color: C.text, paddingVertical: 2, borderBottom: `0.5px solid ${C.gold}25` },
+  miniLabel:   { fontSize: 7, fontFamily: 'Silkscreen', color: C.textMuted },
+  miniEmpty:   { fontSize: 8, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted },
 
-  // Armas table
-  armRow:      { flexDirection: 'row', paddingVertical: 3, borderBottom: `0.5px solid ${C.borderLt}`, alignItems: 'center' },
-  armCell:     { fontSize: 7.5, color: C.text },
-  armHead:     { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // Armas
+  armRow:      { flexDirection: 'row', paddingVertical: 3, borderBottom: `0.5px solid ${C.gold}30`, alignItems: 'center' },
+  armCell:     { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text },
+  armHead:     { fontSize: 6.5, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
 })
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function SecBar({ label }) {
-  return (
-    <View style={s.secBar}>
-      <Text style={s.secLabel}>{label}</Text>
-    </View>
-  )
+  return <View style={s.secBar}><Text style={s.secLabel}>{label}</Text></View>
 }
 
 function ValBox({ value }) {
@@ -149,10 +159,21 @@ function FieldText({ label, value }) {
   )
 }
 
-function CondCircle({ label, checked }) {
+/** Condição física — círculo vazio ou vermelho */
+function CondFis({ label, checked }) {
   return (
     <View style={s.condRow}>
-      <View style={[s.condCirc, checked && s.condCircFilled]} />
+      <View style={[s.condCirc, checked && s.condCircFis]} />
+      <Text style={s.condName}>{label}</Text>
+    </View>
+  )
+}
+
+/** Condição mental — círculo vazio ou arcano */
+function CondMen({ label, checked }) {
+  return (
+    <View style={s.condRow}>
+      <View style={[s.condCirc, checked && s.condCircMen]} />
       <Text style={s.condName}>{label}</Text>
     </View>
   )
@@ -205,7 +226,6 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
   const capital    = char.capital  ?? 0
   const xp         = char.xp      ?? 0
 
-  // Lookup atributos
   const attrLookup = char.attrs
     ? char.attrs
     : char.attributes
@@ -214,7 +234,6 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
   const attrMap = { 'Físico': 'fisico', 'Precisão': 'precisao', 'Lógica': 'logica', 'Empatia': 'empatia' }
   const getAttr = (a) => attrLookup[attrMap[a]] ?? attrLookup[a] ?? 0
 
-  // Lookup perícias
   const skillMap = Object.fromEntries(skills.map(sk => [sk.n, sk.lvl || 0]))
   const getSkill = (n) => skillMap[n] ?? 0
 
@@ -224,7 +243,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
     <Document title={`Ficha Vaesen — ${char.char}`} author="Ligalatica">
       <Page size="A4" style={s.page}>
 
-        {/* ── Header Ligalatica ──────────────────────────────────── */}
+        {/* ── Header ───────────────────────────────────────────── */}
         <View style={s.header}>
           <View style={s.hRow1}>
             {logo3 ? <Image src={logo3} style={s.logo3} /> : <Text style={s.logoText}>LIGALATICA</Text>}
@@ -244,18 +263,17 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
           </View>
         </View>
 
-        {/* ── Body: duas colunas ────────────────────────────────── */}
+        {/* ── Body: 2 colunas ──────────────────────────────────── */}
         <View style={[s.body, s.cols]}>
 
           {/* ════ COLUNA ESQUERDA ════ */}
           <View style={s.colL}>
 
-            {/* Narrativo — só campos preenchidos */}
-            <FieldText label="Motivação"      value={char.motivacao} />
-            <FieldText label="Trauma / Visão" value={char.trauma} />
+            <FieldText label="Motivação"       value={char.motivacao} />
+            <FieldText label="Trauma / Visão"  value={char.trauma} />
             <FieldText label="Segredo Sombrio" value={char.segredoSombrio} />
-            <FieldText label="Aparência"      value={char.aparencia} />
-            <FieldText label="Biografia"      value={char.bio} />
+            <FieldText label="Aparência"       value={char.aparencia} />
+            <FieldText label="Biografia"       value={char.bio} />
 
             {/* Talentos */}
             {talents.length > 0 && (
@@ -264,9 +282,9 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                 <View style={[s.miniCard, { marginBottom: 6 }]}>
                   {talents.map((t, i) => (
                     <View key={i} style={{ marginBottom: 4 }}>
-                      <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: C.teal }}>{t.n}</Text>
-                      {t.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{t.desc}</Text>}
-                      {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.borderLt}`, marginTop: 3 }} />}
+                      <Text style={{ fontSize: 7.5, fontFamily: 'Courier Prime', fontWeight: 700, color: C.emerald }}>{t.n}</Text>
+                      {t.desc && <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted, lineHeight: 1.35 }}>{t.desc}</Text>}
+                      {i < talents.length - 1 && <View style={{ borderBottom: `0.5px solid ${C.gold}25`, marginTop: 3 }} />}
                     </View>
                   ))}
                 </View>
@@ -280,9 +298,9 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                 <View style={[s.miniCard, { marginBottom: 6 }]}>
                   {[...revelacoes.map(r => ({...r, tipo:'rev'})), ...defeitos.map(d => ({...d, tipo:'def'}))].map((item, i) => (
                     <View key={i} style={{ marginBottom: 4 }}>
-                      <Text style={{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: item.tipo === 'rev' ? C.green : C.red }}>{item.n}</Text>
-                      {item.desc && <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.35 }}>{item.desc}</Text>}
-                      {i < (revelacoes.length + defeitos.length) - 1 && <View style={{ borderBottom: `0.5px solid ${C.borderLt}`, marginTop: 3 }} />}
+                      <Text style={{ fontSize: 7.5, fontFamily: 'Courier Prime', fontWeight: 700, color: item.tipo === 'rev' ? C.emerald : C.red }}>{item.n}</Text>
+                      {item.desc && <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', fontStyle: 'italic', color: C.textMuted, lineHeight: 1.35 }}>{item.desc}</Text>}
+                      {i < (revelacoes.length + defeitos.length) - 1 && <View style={{ borderBottom: `0.5px solid ${C.gold}25`, marginTop: 3 }} />}
                     </View>
                   ))}
                 </View>
@@ -295,9 +313,9 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                 <SecBar label="Equipamento" />
                 <View style={[s.miniCard, { marginBottom: 6 }]}>
                   {gear.map((g, i) => (
-                    <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.borderLt}` }}>
+                    <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottom: `0.5px solid ${C.gold}25` }}>
                       <Text style={s.miniItem}>{g.n}</Text>
-                      {g.w && <Text style={{ fontSize: 7, color: C.muted }}>Peso {g.w}</Text>}
+                      {g.w && <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.textMuted }}>Peso {g.w}</Text>}
                     </View>
                   ))}
                 </View>
@@ -311,12 +329,12 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
                 <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.armHead}>Nome</Text>
-                    <Text style={{ fontSize: 8, color: C.text, marginTop: 2 }}>{char.armor.name}</Text>
+                    <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.text, marginTop: 2 }}>{char.armor.name}</Text>
                   </View>
                   {char.armor.rating > 0 && (
                     <View style={{ width: 44 }}>
                       <Text style={s.armHead}>Proteção</Text>
-                      <Text style={{ fontSize: 11, fontFamily: 'Helvetica-Bold', color: C.text }}>{char.armor.rating}</Text>
+                      <Text style={{ fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text }}>{char.armor.rating}</Text>
                     </View>
                   )}
                 </View>
@@ -328,8 +346,10 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
               <>
                 <SecBar label="Souvenir" />
                 <View style={s.miniCard}>
-                  <Text style={{ fontSize: 8, color: C.text, lineHeight: 1.4 }}>{souvenir.desc}</Text>
-                  {souvenir.usadoNestaSessao && <Text style={{ fontSize: 6.5, color: C.red, marginTop: 2 }}>✓ Usado nesta sessão</Text>}
+                  <Text style={{ fontSize: 8, fontFamily: 'Courier Prime', color: C.text, lineHeight: 1.4 }}>{souvenir.desc}</Text>
+                  {souvenir.usadoNestaSessao && (
+                    <Text style={{ fontSize: 6.5, fontFamily: 'Silkscreen', color: C.amber, marginTop: 2 }}>✓ Usado nesta sessão</Text>
+                  )}
                 </View>
               </>
             )}
@@ -354,19 +374,19 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
             <SecBar label="Recursos" />
             <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }]}>
               <View>
-                <Text style={{ fontSize: 7.5, color: C.text }}>{RECURSOS_LABEL[recursos] || `Nível ${recursos}`}</Text>
-                <Text style={{ fontSize: 6, color: C.muted, marginTop: 1 }}>Capital: {capital}</Text>
+                <Text style={{ fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text }}>{RECURSOS_LABEL[recursos] || `Nível ${recursos}`}</Text>
+                <Text style={{ fontSize: 6, fontFamily: 'Courier Prime', color: C.textMuted, marginTop: 1 }}>Capital: {capital}</Text>
               </View>
               <ValBox value={recursos} />
             </View>
 
-            {/* Condições */}
+            {/* Condições — físico e mental com cores distintas */}
             <SecBar label="Condições" />
             <View style={[s.miniCard, { marginBottom: 8 }]}>
-              <Text style={s.condGroup}>Físico</Text>
-              {COND_FIS.map((c, i) => <CondCircle key={i} label={c} checked={fisicas[i]} />)}
-              <Text style={[s.condGroup, { marginTop: 6 }]}>Mental</Text>
-              {COND_MEN.map((c, i) => <CondCircle key={i} label={c} checked={mentais[i]} />)}
+              <Text style={s.condGroupFis}>Físico</Text>
+              {COND_FIS.map((c, i) => <CondFis key={i} label={c} checked={fisicas[i]} />)}
+              <Text style={s.condGroupMen}>Mental</Text>
+              {COND_MEN.map((c, i) => <CondMen key={i} label={c} checked={mentais[i]} />)}
             </View>
 
             {/* Perícias — agrupadas por atributo */}
@@ -375,7 +395,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
               {VAESEN_ATTRS.map((attr, ai) => (
                 <View key={attr} style={{ marginBottom: ai < VAESEN_ATTRS.length-1 ? 4 : 0 }}>
                   <Text style={s.skillAttrLbl}>{attr}</Text>
-                  {SKILLS_BY_ATTR[attr].map((skName, si) => {
+                  {SKILLS_BY_ATTR[attr].map((skName) => {
                     const isKey = skName === arch?.skillKey
                     const lvl   = getSkill(skName)
                     return (
@@ -395,7 +415,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
             {/* Experiência */}
             <SecBar label="Experiência" />
             <View style={[s.miniCard, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-              <Text style={{ fontSize: 7, color: C.muted }}>XP gasto: {char.xpSpent || 0}</Text>
+              <Text style={{ fontSize: 7, fontFamily: 'Courier Prime', color: C.textMuted }}>XP gasto: {char.xpSpent || 0}</Text>
               <View style={s.xpRow}>
                 {Array.from({ length: 10 }).map((_, i) => (
                   <View key={i} style={[s.xpBox, i < (xp % 10) && s.xpFilled]} />
@@ -407,7 +427,7 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
 
         </View>
 
-        {/* ── Footer Ligalatica ──────────────────────────────────── */}
+        {/* ── Footer ────────────────────────────────────────────── */}
         <View style={s.footer} fixed>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             {logo1 && <Image src={logo1} style={s.logo1} />}
