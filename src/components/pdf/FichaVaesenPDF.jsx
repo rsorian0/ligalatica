@@ -61,10 +61,11 @@ const s = StyleSheet.create({
   footText:   { fontSize: 6.5, fontFamily: 'Courier Prime', color: C.muted },
 
   // ── Body ────────────────────────────────────────────────────────────────────
-  body:       { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 },
-  cols:       { flexDirection: 'row', gap: 12 },
-  colL:       { flex: 42 },
-  colR:       { flex: 58 },
+  // Stats: absolutamente posicionados (aparecem só na página 1)
+  // Narrativa: fluxo normal com marginLeft — nunca é cortada, flui para pág. 2
+  body:       { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 },
+  statsCol:   { position: 'absolute', left: 0, top: 0, width: 226 },
+  narCol:     { marginLeft: 238 }, // 226 + 12 de gap
 
   // ── Seção ───────────────────────────────────────────────────────────────────
   secBar:     { borderBottom: `0.75px solid ${C.border}`, marginBottom: 4, paddingBottom: 2, marginTop: 6 },
@@ -236,11 +237,11 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
           </View>
         </View>
 
-        {/* ── Body: 2 colunas ─────────────────────────────────────── */}
-        <View style={[s.body, s.cols]}>
+        {/* ── Body: stats absolutos + narrativa em fluxo livre ────── */}
+        <View style={s.body}>
 
-          {/* ════ COLUNA ESQUERDA — Stats ════ */}
-          <View style={s.colL}>
+          {/* ════ STATS — position:absolute, só aparece na pág. 1 ════ */}
+          <View style={s.statsCol}>
 
             {/* Atributos */}
             <SecBar label="Atributos" />
@@ -304,7 +305,8 @@ function FichaVaesenDoc({ char, logo3, logo1 }) {
           </View>
 
           {/* ════ COLUNA DIREITA — Informações ════ */}
-          <View style={s.colR}>
+          {/* ════ NARRATIVA — fluxo livre, vai para pág. 2 se necessário ════ */}
+          <View style={s.narCol}>
 
             <FieldText label="Motivação"       value={char.motivacao} />
             <FieldText label="Trauma / Visão"  value={char.trauma} />
