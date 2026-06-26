@@ -2,8 +2,8 @@
 // Debounce de 3s que persiste campanhas do mestre no Supabase.
 // Estratégia:
 //   • Camp sem _supabaseId → upsert completo (camp novo ou criado offline)
-//   • Camp com _supabaseId → patch atômico com merge JSONB (data = data || patch)
-//     players, episodes e invites são excluídos do patch (gerenciados por RPCs/tabelas)
+//   • Camp com _supabaseId + online  → patch atômico com merge JSONB
+//   • Camp com _supabaseId + offline → enfileira no useOfflineQueue
 // Mantém syncStateRef (optimistic lock por updated_at) — exposto para que
 // os handlers de real-time do App.jsx possam atualizar o token.
 
@@ -16,8 +16,9 @@ import { upsertCampanha, patchCampanha } from '../lib/campanhas.js'
  * @param {array}    params.camps        - estado de camps atual
  * @param {string}   params.userId       - user.id do mestre logado
  * @param {function} params.onNewCamp    - callback(localId, supabaseId) quando camp novo é sincronizado
+ * @param {function} [params.enqueue]    - fn(type, payload) do useOfflineQueue — opcional
  */
-export function useCampSync({ camps, userId, onNewCamp }) {
+export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
   const syncTimerRef = useRef(null)
   const syncStateRef = useRef({})  // campId → { updatedAt }
 
@@ -34,16 +35,25 @@ export function useCampSync({ camps, userId, onNewCamp }) {
       for (const camp of userCamps) {
         try {
           if (!camp._supabaseId) {
-            // Camp novo → upsert completo para criar a row
+            // Camp novo → upsert completo (também tentado offline; será retomado ao reconectar)
+            if (!navigator.onLine) continue // sem _supabaseId e offline: aguarda reconexão
             const result = await upsertCampanha(camp, userId)
             if (result?.id) {
               if (result.updatedAt) syncStateRef.current[camp.id] = { updatedAt: result.updatedAt }
               onNewCamp?.(camp.id, result.id)
             }
           } else {
-            // Camp existente → patch atômico excluindo campos relacionais
+            // Camp existente
             // eslint-disable-next-line no-unused-vars
             const { _supabaseId, _supabaseUpdatedAt, id, title, sistema, status, ownerEmail, owner_id, players, episodes, invites, ...patchData } = camp
+
+            if (!navigator.onLine) {
+              // Offline: enfileira o patch; será aplicado ao reconectar
+              enqueue?.('patch_camp', { supabaseId: camp._supabaseId, patch: { ...patchData, ownerEmail: ownerEmail || null } })
+              continue
+            }
+
+            // Online: patch atômico com optimistic lock
             const token = syncStateRef.current[camp.id]?.updatedAt ?? null
             const newUpdatedAt = await patchCampanha(camp._supabaseId, { ...patchData, ownerEmail: ownerEmail || null }, token)
             if (newUpdatedAt) syncStateRef.current[camp.id] = { updatedAt: newUpdatedAt }

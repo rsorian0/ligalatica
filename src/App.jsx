@@ -17,6 +17,7 @@ import { VAESEN_ATTRS, VAESEN_SKILLS, VAESEN_SKILL_ATTRS, WIZ0, CHAR0 } from './
 
 import { useMobile } from './hooks/useMobile.js';
 import { useOnlineStatus } from './hooks/useOnlineStatus.js';
+import { useOfflineQueue } from './hooks/useOfflineQueue.js';
 
 import { Logo } from './components/ui/Logo.jsx';
 import { Ico } from './components/ui/Ico.jsx';
@@ -129,15 +130,17 @@ export default function App() {
   const [npcEdit,    setNpcEdit]    = useState(null);
   const [avatarModal,setAvatarModal]= useState(false);
   const mobile = useMobile();
+  const { enqueue, drainQueue, pendingCount } = useOfflineQueue();
   const isOnline = useOnlineStatus({
-    // Ao reconectar: força refetch de campanhas e notificações.
-    // Usa userIdRef para evitar closure stale (user pode ser null no mount).
-    onReconnect: useCallback(() => {
+    // Ao reconectar: drena a fila offline ANTES de invalidar queries,
+    // garantindo que os dados frescos incluam as mutations pendentes.
+    onReconnect: useCallback(async () => {
+      await drainQueue()
       if (userIdRef.current) {
         queryClient.invalidateQueries({ queryKey: ['camps', userIdRef.current] })
         queryClient.invalidateQueries({ queryKey: ['notifs'] })
       }
-    }, [queryClient]),
+    }, [drainQueue, queryClient]),
   });
   const [drawer,     setDrawer]     = useState(false);
   const fichaTimerRef = useRef(null);
@@ -167,6 +170,7 @@ export default function App() {
   const { syncStateRef } = useCampSync({
     camps,
     userId: user?.id,
+    enqueue,  // outbox: enfileira patches quando offline
     onNewCamp: (localId, supabaseId) => {
       setCamps(prev => prev.map(c => c.id === localId ? { ...c, _supabaseId: supabaseId } : c));
     },
@@ -341,6 +345,22 @@ export default function App() {
     }
   };
   const updCamp=(fn)=>setCamps(prev=>prev.map(c=>c.id===camp?.id?fn(c):c));
+
+  // ── Wrappers offline-aware para mutations de episódio e XP ──────────────────
+  // Se offline → enfileira no outbox; se online → chama API diretamente.
+  // Ambos são fire-and-forget (não bloqueiam a UI).
+  const offlineUpsertEpisode = useCallback((supabaseId, ep) => {
+    if (!supabaseId) return
+    if (!navigator.onLine) { enqueue('upsert_episode', { supabaseId, ep }); return }
+    upsertEpisode(supabaseId, ep).catch(e => console.warn('[episodio] upsertEpisode falhou:', e.message))
+  }, [enqueue])
+
+  const offlineUpdatePlayerXp = useCallback((supabaseId, email, xp) => {
+    if (!supabaseId || !email) return
+    if (!navigator.onLine) { enqueue('update_player_xp', { supabaseId, email, xp }); return }
+    updatePlayerXp(supabaseId, email, xp).catch(e => console.warn('[xp] updatePlayerXp falhou:', e.message))
+  }, [enqueue])
+
   const deleteCampById=(id)=>{
     setCamps(prev=>prev.filter(c=>c.id!==id));
     if(camp?.id===id){setCamp(null);setChar(null);setUpgrade(null);goTo('mesas');}
@@ -761,8 +781,7 @@ export default function App() {
           updateFichaAsMaster(supabaseId,p.char,p)
             .catch(e=>console.warn('[distribuirXpGrupo] updateFichaAsMaster falhou para',p.char,':',e.message));
           // Persiste XP em camp_players (lightweight summary para o mestre)
-          if(p.email) updatePlayerXp(supabaseId,p.email,p.xp)
-            .catch(e=>console.warn('[distribuirXpGrupo] updatePlayerXp falhou para',p.email,':',e.message));
+          if(p.email) offlineUpdatePlayerXp(supabaseId,p.email,p.xp);
         });
       }
     }
@@ -857,15 +876,13 @@ export default function App() {
         }
         if(supabaseId){
           // Persiste episódio em camp_episodes
-          upsertEpisode(supabaseId,{...ep,xpGranted:data.xp||{}})
-            .catch(e=>console.warn('[episodio] upsertEpisode falhou:',e.message));
+          offlineUpsertEpisode(supabaseId,{...ep,xpGranted:data.xp||{}});
           // Persiste XP nas fichas e em camp_players
           updatedPlayers.forEach(p=>{
             if(p.status==="liberada"&&!p.isNpc&&p.char){
               updateFichaAsMaster(supabaseId,p.char,p)
                 .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
-              if(p.email) updatePlayerXp(supabaseId,p.email,p.xp)
-                .catch(e=>console.warn('[episodio] updatePlayerXp falhou para',p.email,':',e.message));
+              if(p.email) offlineUpdatePlayerXp(supabaseId,p.email,p.xp);
             }
           });
         }
@@ -901,7 +918,7 @@ export default function App() {
   });
   // Persiste edição em camp_episodes
   if(hasSb&&camp?._supabaseId){
-    upsertEpisode(camp._supabaseId,{...editEp,...d}).catch(e=>console.warn('[editEp] upsertEpisode falhou:',e.message));
+    offlineUpsertEpisode(camp._supabaseId,{...editEp,...d});
   }
   setEditEp(null);
 }} onDelete={()=>{
@@ -987,7 +1004,9 @@ export default function App() {
       <div style={{background:C.night,borderBottom:"1px solid rgba(255,255,255,.08)",padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,paddingTop:"max(12px,env(safe-area-inset-top))"}}>
         <Logo variant={1} size={44}/>
         <div style={{display:"flex",alignItems:"center",gap:4}}>
-          {!isOnline&&<span title="Offline — dados em cache" style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber,background:`${C.amber}15`,border:`1px solid ${C.amber}40`,borderRadius:10,padding:"2px 7px",lineHeight:1.4}}>OFFLINE</span>}
+          {(!isOnline||pendingCount>0)&&<span title={pendingCount>0?`${pendingCount} alteração(ões) pendente(s) — serão sincronizadas ao reconectar`:"Offline — dados em cache"} style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber,background:`${C.amber}15`,border:`1px solid ${C.amber}40`,borderRadius:10,padding:"2px 7px",lineHeight:1.4}}>
+            {!isOnline?pendingCount>0?`OFFLINE • ${pendingCount}`:"OFFLINE":pendingCount>0?`↑${pendingCount}`:null}
+          </span>}
           <BellBtn/>
           <button onClick={()=>goTo("settings")} title="Configurações" style={{background:"none",border:"none",color:`${C.parch}40`,cursor:"pointer",padding:"4px",borderRadius:6,display:"flex",alignItems:"center"}}><Ico k="gear" sz={3}/></button>
           <button onClick={()=>setDrawer(d=>!d)} style={{background:"none",border:"none",color:C.parch,cursor:"pointer",padding:"4px 6px",display:"flex",alignItems:"center"}}><Ico k="menu_" sz={3}/></button>
@@ -1065,9 +1084,12 @@ export default function App() {
       <aside style={{width:220,minWidth:220,background:C.night,borderRight:"1px solid rgba(255,255,255,.08)",display:"flex",flexDirection:"column",flexShrink:0}}>
         <div style={{padding:"10px 12px 8px 6px",borderBottom:"1px solid rgba(255,255,255,.08)"}}>
           <Logo variant={3} style={{width:"100%",height:"auto"}}/>
-          {!isOnline&&<div style={{marginTop:6,padding:"3px 8px",background:`${C.amber}12`,border:`1px solid ${C.amber}40`,borderRadius:6,display:"flex",alignItems:"center",gap:5}}>
+          {(!isOnline||pendingCount>0)&&<div style={{marginTop:6,padding:"3px 8px",background:`${C.amber}12`,border:`1px solid ${C.amber}40`,borderRadius:6,display:"flex",alignItems:"center",gap:5}}
+            title={pendingCount>0?`${pendingCount} alteração(ões) pendente(s)`:undefined}>
             <span style={{width:6,height:6,borderRadius:"50%",background:C.amber,flexShrink:0}}/>
-            <span style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber}}>OFFLINE</span>
+            <span style={{fontSize:9,fontWeight:700,fontFamily:"'Silkscreen',monospace",letterSpacing:"0.06em",color:C.amber}}>
+              {!isOnline?pendingCount>0?`OFFLINE • ${pendingCount}`:"OFFLINE":pendingCount>0?`↑${pendingCount} PEND.`:"OFFLINE"}
+            </span>
           </div>}
         </div>
         <nav style={{flex:1,overflowY:"auto",padding:"10px"}}>
