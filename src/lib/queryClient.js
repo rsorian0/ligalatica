@@ -16,8 +16,8 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Dados ficam "frescos" por 2 minutos — dentro desse janela, sem refetch
-      staleTime: 2 * 60 * 1000,
+      // Dados ficam "frescos" por 30s — reduz janela de staleness em sessões colaborativas
+      staleTime: 30 * 1000,
       // Cache mantido em memória por 10 minutos após ficar inativo
       gcTime: 10 * 60 * 1000,
       // Não re-fetcha ao focar a janela (evita ruído com o RT do Supabase)
