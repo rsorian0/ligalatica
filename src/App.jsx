@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sb, hasSb } from './lib/supabase.js';
 import { fetchAllCampanhas, fetchCampanhaById, deleteCampanha, upsertCampanha, upsertEpisode, deleteEpisode, updatePlayerXp } from './lib/campanhas.js';
-import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, joinCampAsPlayer, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite, acceptInviteByToken, declineInviteInDb } from './lib/fichas.js';
+import { upsertFicha, fetchFichas, createInvite, fetchMyInvites, updatePlayerInCamp, liberarFichaAsMaster, updateFichaAsMaster, cancelInvite, acceptInviteAndJoin, declineInviteInDb } from './lib/fichas.js';
 import { uploadArquivo, fetchArquivos, getSignedUrl, deleteArquivo } from './lib/arquivos.js';
 import { sendPush, getUserIdByEmail } from './lib/push.js';
 import { fetchNotifs, markNotifRead } from './lib/notifications.js';
@@ -583,10 +583,11 @@ export default function App() {
     // ── Caminho Supabase: tem token guardado em notif.url ─────────────────────
     if(hasSb&&notif.url){
       try{
-        const {invite,camp:row}=await acceptInviteByToken(notif.url);
+        // accept_invite_and_join: verifica email via JWT + UPDATE atômico + join
+        const result=await acceptInviteAndJoin(notif.url, user?.name||user?.email?.split("@")[0]||"Jogador");
+        if(!result){showToast("Mesa não encontrada no servidor.","error");return;}
+        const {invite,camp:row}=result;
         if(!row){showToast("Mesa não encontrada no servidor.","error");return;}
-        // Adiciona o jogador ao camp do mestre no Supabase (via RPC security-definer)
-        await joinCampAsPlayer(invite.campanha_id, user?.name||user?.email?.split("@")[0]||"Jogador").catch(e=>console.warn('[ligalatica] joinCampAsPlayer falhou:',e.message));
         const newCamp=normalizeCamps([{
           id:parseInt(row.local_id,10)||row.id,
           title:row.title,

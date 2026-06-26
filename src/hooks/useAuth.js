@@ -8,7 +8,7 @@
 
 import { useEffect, useRef } from 'react'
 import { sb, hasSb } from '../lib/supabase.js'
-import { acceptInviteByToken } from '../lib/fichas.js'
+import { acceptInviteAndJoin } from '../lib/fichas.js'
 import { normalizeCamps } from '../utils/normalizeCamps.js'
 import { subscribePush } from '../lib/push.js'
 import { showToast } from '../components/ui/Toast.jsx'
@@ -70,7 +70,10 @@ export function useAuth({
     if (!token) return
     window.history.replaceState({}, '', window.location.pathname)
     try {
-      const { invite, camp: row } = await acceptInviteByToken(token)
+      // accept_invite_and_join: verifica email via JWT, UPDATE atômico, faz join
+      const result = await acceptInviteAndJoin(token)
+      if (!result) return
+      const { invite, camp: row } = result
       if (!row) return
       const newCamp = {
         id:          parseInt(row.local_id, 10) || row.id,
@@ -87,7 +90,15 @@ export function useAuth({
       showToast(`Você entrou em "${invite.camp_title}"!`, 'success')
     } catch (e) {
       console.warn('[auth] aceite de convite falhou:', e.message)
-      showToast('Link de convite inválido ou expirado', 'error')
+      // Distinguir erros de segurança de erros técnicos
+      const msg = e.message?.includes('outro endereço')
+        ? 'Este convite foi enviado para outro email'
+        : e.message?.includes('expirado')
+          ? 'Link de convite expirado'
+          : e.message?.includes('utilizado')
+            ? 'Convite já utilizado'
+            : 'Link de convite inválido ou expirado'
+      showToast(msg, 'error')
     }
   }
 

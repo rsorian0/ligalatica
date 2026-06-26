@@ -162,11 +162,35 @@ export async function fetchMyInvites() {
 }
 
 /**
- * Aceita um convite por token e retorna os dados da campanha.
+ * Aceita um convite por token de forma atômica e segura via RPC.
+ *
+ * Q3b: verifica que o usuário logado é o invitee_email (via auth.jwt() no banco)
+ * Q3c: UPDATE atômico em invites — elimina race condition de dupla aceitação
+ *
+ * A RPC also faz o join (camp_players + JSONB dual-write) numa transação só,
+ * substituindo a chamada separada a joinCampAsPlayer.
+ *
+ * @param {string} token - UUID do convite (da URL ?invite=TOKEN)
+ * @param {string} playerName - Nome do jogador (opcional)
+ * @returns {{ invite: object, camp: object }}
+ */
+export async function acceptInviteAndJoin(token, playerName = '') {
+  if (!sb) return null
+  const { data, error } = await sb.rpc('accept_invite_and_join', {
+    p_token:       token,
+    p_player_name: playerName || '',
+  })
+  if (error) throw error
+  // RPC retorna { invite: {...}, camp: {...} }
+  return data
+}
+
+/**
+ * @deprecated Usar acceptInviteAndJoin — não verifica invitee_email.
+ * Mantido apenas como fallback local (modo demo sem Supabase).
  */
 export async function acceptInviteByToken(token) {
   if (!sb) return null
-  // Aceita apenas se pendente e não expirado (expires_at > now())
   const { data: invite, error: invErr } = await sb
     .from('invites')
     .update({ status: 'aceito' })
@@ -176,15 +200,12 @@ export async function acceptInviteByToken(token) {
     .select('campanha_id, local_camp_id, camp_title, inviter_id, inviter_email')
     .single()
   if (invErr) throw invErr
-
-  // Busca campanha
   const { data: camp, error: campErr } = await sb
     .from('campanhas')
     .select('*')
     .eq('id', invite.campanha_id)
     .single()
   if (campErr) throw campErr
-
   return { invite, camp }
 }
 
