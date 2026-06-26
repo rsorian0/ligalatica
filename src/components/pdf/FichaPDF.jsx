@@ -141,12 +141,19 @@ function FieldText({ label, value }) {
   )
 }
 
-/** Pips de nível — unicode ● / ○ em Courier Prime */
+/** Pips de nível — círculos desenhados via View (não depende de glyphs do font) */
 function Pips({ lvl = 0, max = 3 }) {
   return (
-    <Text style={{ fontFamily: 'Courier Prime', fontSize: 9, color: C.gold, letterSpacing: 1 }}>
-      {Array.from({ length: max }).map((_, i) => i < lvl ? '●' : '○').join(' ')}
-    </Text>
+    <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}>
+      {Array.from({ length: max }).map((_, i) => (
+        <View key={i} style={{
+          width: 7, height: 7,
+          borderRadius: 4,
+          backgroundColor: i < lvl ? C.gold : 'transparent',
+          border: `1.5px solid ${C.gold}`,
+        }} />
+      ))}
+    </View>
   )
 }
 
@@ -190,8 +197,7 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
     : char.attributes
       ? Object.fromEntries(char.attributes.map(a => [a.k, a.cur ?? 0]))
       : {}
-  const attrKeys   = Object.keys(attrs)
-  const maxAttrVal = Math.max(0, ...attrKeys.map(k => attrs[k] || 0))
+  const attrKeys = Object.keys(attrs)
 
   const today = new Date().toLocaleDateString('pt-BR')
 
@@ -308,15 +314,12 @@ function FichaYZEDoc({ char, logo3, logo1 }) {
             {/* Atributos */}
             <SecBar label="Atributos" />
             <View style={[s.miniCard, { marginBottom: 8 }]}>
-              {attrKeys.map((a, i) => {
-                const isTop = attrs[a] === maxAttrVal && maxAttrVal > 0
-                return (
-                  <View key={a} style={[s.attrRow, i === attrKeys.length - 1 && { borderBottom: 'none' }]}>
-                    <Text style={[s.attrName, isTop && { color: C.gold }]}>{a}</Text>
-                    <ValBox value={attrs[a] || 0} />
-                  </View>
-                )
-              })}
+              {attrKeys.map((a, i) => (
+                <View key={a} style={[s.attrRow, i === attrKeys.length - 1 && { borderBottom: 'none' }]}>
+                  <Text style={s.attrName}>{a}</Text>
+                  <ValBox value={attrs[a] || 0} />
+                </View>
+              ))}
             </View>
 
             {/* Estado */}
