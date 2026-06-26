@@ -58,10 +58,10 @@ const s = StyleSheet.create({
 
   // ── Seção: label + linha ────────────────────────────────────────────────────
   secBar:    { borderBottom: `0.75px solid ${C.border}`, marginBottom: 4, paddingBottom: 2, marginTop: 6 },
-  secLabel:  { fontSize: 11, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8 },
+  secLabel:  { fontSize: 9, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8 },
 
   // ── Campos de texto ─────────────────────────────────────────────────────────
-  fLabel:    { fontSize: 8.5, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
+  fLabel:    { fontSize: 9, fontFamily: 'Silkscreen', color: C.muted, textTransform: 'uppercase', letterSpacing: 1.8, marginBottom: 1 },
   fValue:    { fontSize: 9, fontFamily: 'Courier Prime', color: C.ink, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.5px solid ${C.rule}` },
 
   // ── Caixa de valor ──────────────────────────────────────────────────────────
