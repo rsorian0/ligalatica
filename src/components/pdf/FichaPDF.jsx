@@ -53,7 +53,7 @@ const s = StyleSheet.create({
   // ── Body ────────────────────────────────────────────────────────────────────
   // Stats: absolutamente posicionados (aparecem só na página 1)
   // Narrativa: fluxo normal com marginLeft — nunca é cortada, flui para pág. 2
-  body:      { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 },
+  body:      { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 },
   statsCol:  { position: 'absolute', left: 0, top: 0, width: 226 },
   narCol:    { marginLeft: 238 }, // 226 + 12 de gap
 
