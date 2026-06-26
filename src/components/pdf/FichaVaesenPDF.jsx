@@ -7,17 +7,16 @@ import { Document, Page, View, Text, Image, StyleSheet, Font, pdf } from '@react
 import { VAESEN_ATTRS, VAESEN_SKILLS } from '../../constants/vaesen.js'
 import { VAESEN_ARCHETYPES } from '../wizards/FichaWizardVaesen.jsx'
 
-// ─── Fontes via jsDelivr (TTF — WOFF2 não suportado pelo fontkit do renderer) ─
-const _CDN = 'https://cdn.jsdelivr.net/gh/google/fonts/ofl'
+// ─── Fontes TTF locais (WOFF2 falha no fontkit do @react-pdf/renderer) ────────
 Font.register({ family: 'Courier Prime', fonts: [
-  { src: `${_CDN}/courierprime/CourierPrime-Regular.ttf` },
-  { src: `${_CDN}/courierprime/CourierPrime-Bold.ttf`,        fontWeight: 700 },
-  { src: `${_CDN}/courierprime/CourierPrime-Italic.ttf`,      fontStyle: 'italic' },
-  { src: `${_CDN}/courierprime/CourierPrime-BoldItalic.ttf`,  fontWeight: 700, fontStyle: 'italic' },
+  { src: '/fonts/courier-prime-400.ttf' },
+  { src: '/fonts/courier-prime-700.ttf',        fontWeight: 700 },
+  { src: '/fonts/courier-prime-400-italic.ttf', fontStyle: 'italic' },
+  { src: '/fonts/courier-prime-700-italic.ttf', fontWeight: 700, fontStyle: 'italic' },
 ]})
 Font.register({ family: 'Silkscreen', fonts: [
-  { src: `${_CDN}/silkscreen/Silkscreen-Regular.ttf` },
-  { src: `${_CDN}/silkscreen/Silkscreen-Bold.ttf`, fontWeight: 700 },
+  { src: '/fonts/silkscreen-400.ttf' },
+  { src: '/fonts/silkscreen-700.ttf', fontWeight: 700 },
 ]})
 
 // ─── Paleta — tokens do app + acentos Vaesen ─────────────────────────────────

@@ -4,19 +4,18 @@
  */
 import { Document, Page, View, Text, Image, StyleSheet, Font, pdf } from '@react-pdf/renderer'
 
-// ─── Fontes via jsDelivr (TTF — WOFF2 não suportado pelo fontkit do renderer) ─
-// jsDelivr serve TTF direto do repositório Google Fonts.
-// O browser tem acesso ao CDN; geração de PDF offline não funcionará sem cache.
-const _CDN = 'https://cdn.jsdelivr.net/gh/google/fonts/ofl'
+// ─── Fontes TTF locais (WOFF2 falha no fontkit do @react-pdf/renderer) ────────
+// Arquivos em public/fonts/ — baixe de fonts.google.com (Courier Prime + Silkscreen)
+// e salve com os nomes abaixo antes de usar o export PDF.
 Font.register({ family: 'Courier Prime', fonts: [
-  { src: `${_CDN}/courierprime/CourierPrime-Regular.ttf` },
-  { src: `${_CDN}/courierprime/CourierPrime-Bold.ttf`,        fontWeight: 700 },
-  { src: `${_CDN}/courierprime/CourierPrime-Italic.ttf`,      fontStyle: 'italic' },
-  { src: `${_CDN}/courierprime/CourierPrime-BoldItalic.ttf`,  fontWeight: 700, fontStyle: 'italic' },
+  { src: '/fonts/courier-prime-400.ttf' },
+  { src: '/fonts/courier-prime-700.ttf',        fontWeight: 700 },
+  { src: '/fonts/courier-prime-400-italic.ttf', fontStyle: 'italic' },
+  { src: '/fonts/courier-prime-700-italic.ttf', fontWeight: 700, fontStyle: 'italic' },
 ]})
 Font.register({ family: 'Silkscreen', fonts: [
-  { src: `${_CDN}/silkscreen/Silkscreen-Regular.ttf` },
-  { src: `${_CDN}/silkscreen/Silkscreen-Bold.ttf`, fontWeight: 700 },
+  { src: '/fonts/silkscreen-400.ttf' },
+  { src: '/fonts/silkscreen-700.ttf', fontWeight: 700 },
 ]})
 
 // ─── Paleta — tokens do app (src/constants/theme.js) ─────────────────────────
