@@ -64,7 +64,7 @@ const s = StyleSheet.create({
   footText:   { fontSize: 6.5, fontFamily: 'Courier Prime', color: `${C.parch}90` },
 
   // Body
-  body:       { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28 },
+  body:       { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 22 },
   cols:       { flexDirection: 'row', gap: 10 },
   colL:       { flex: 56 },
   colR:       { flex: 44 },
@@ -78,8 +78,8 @@ const s = StyleSheet.create({
   valNum:     { fontSize: 11, fontFamily: 'Courier Prime', fontWeight: 700, color: C.text, lineHeight: 1 },
 
   // Campos de texto
-  fLabel:     { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
-  fValue:     { fontSize: 8, fontFamily: 'Courier Prime', color: C.text, lineHeight: 1.4, paddingBottom: 2, borderBottom: `0.75px solid ${C.gold}40` },
+  fLabel:     { fontSize: 6, fontFamily: 'Silkscreen', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1 },
+  fValue:     { fontSize: 7.5, fontFamily: 'Courier Prime', color: C.text, lineHeight: 1.35, paddingBottom: 2, borderBottom: `0.75px solid ${C.gold}40` },
 
   // Info block
   infoBlock:  { border: `1px solid ${C.gold}40`, backgroundColor: C.white, padding: 7, marginBottom: 6 },
@@ -134,7 +134,7 @@ function ValBox({ value }) {
 function FieldText({ label, value }) {
   if (!value) return null
   return (
-    <View style={{ marginBottom: 6 }}>
+    <View style={{ marginBottom: 4 }}>
       {label && <Text style={s.fLabel}>{label}</Text>}
       <Text style={s.fValue}>{value}</Text>
     </View>
