@@ -16,7 +16,8 @@ function playerToRow(player, localCampId, ownerId) {
 
 function rowToPlayer(row) {
   // _fichaOwnerId permite ao mestre atualizar fichas via RPC sem expor o owner_id na UI
-  return { ...(row.data || {}), _fichaId: row.id, _fichaOwnerId: row.owner_id }
+  // isNpc: usa coluna da tabela (row.is_npc) como fonte de verdade — evita NPC sem data.isNpc
+  return { ...(row.data || {}), isNpc: row.is_npc ?? (row.data?.isNpc ?? false), _fichaId: row.id, _fichaOwnerId: row.owner_id }
 }
 
 // ── CRUD ──────────────────────────────────────────────────────────────────────
@@ -73,11 +74,12 @@ export async function deleteFicha(charName, localCampId, ownerId) {
  * Mestre libera ficha: atualiza data->status = 'liberada' na tabela fichas.
  * Requer RPC security-definer (mestre não tem UPDATE policy em fichas).
  */
-export async function liberarFichaAsMaster(campanhaId, charName) {
+export async function liberarFichaAsMaster(campanhaId, charName, playerEmail = null) {
   if (!sb || !campanhaId || !charName) return
   const { error } = await sb.rpc('liberar_ficha_as_master', {
-    p_campanha_id: campanhaId,
-    p_char_name:   charName,
+    p_campanha_id:   campanhaId,
+    p_char_name:     charName,
+    p_player_email:  playerEmail ?? null,
   })
   if (error) throw error
 }
@@ -227,12 +229,13 @@ export async function joinCampAsPlayer(campanhaId, playerName) {
  * Atualiza char e status do jogador em campanhas.data.players via RPC.
  * Dispara o real-time do mestre sem precisar que o jogador seja owner.
  */
-export async function updatePlayerInCamp(campanhaId, charName, status = 'rascunho') {
+export async function updatePlayerInCamp(campanhaId, charName, status = 'rascunho', playerName = null) {
   if (!sb || !campanhaId) return
   const { error } = await sb.rpc('update_player_in_camp', {
-    p_campanha_id: campanhaId,
-    p_char_name:   charName || '',
-    p_status:      status,
+    p_campanha_id:  campanhaId,
+    p_char_name:    charName || '',
+    p_status:       status,
+    p_player_name:  playerName ?? null,
   })
   if (error) throw error
 }

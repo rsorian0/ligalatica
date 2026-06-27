@@ -9,6 +9,7 @@ import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { hasSb, sb } from "../../lib/supabase.js";
 import { cancelInvite, removePlayerFromCamp } from "../../lib/fichas.js";
+import { deleteEpisode } from "../../lib/campanhas.js";
 
 export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null,refreshToken=null}) {
   if(!camp) return null;
@@ -93,7 +94,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                     <span style={{...S.pill,background:episode.status==="aberto"?`${C.amber}15`:"rgba(255,255,255,.05)",color:episode.status==="aberto"?C.amber:`${C.parch}40`,fontSize:10}}>{episode.status}</span>
                     {role==="mestre"&&<KebabMenu items={[
                       {label:"Editar",icon:"pen",onClick:()=>setEditEpisode(episode)},
-                      {label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Excluir Ep. ${episode.n}?`,toastLabel:`Episódio "${episode.title}" excluído`,onClick:()=>updCamp(c=>({...c,episodes:c.episodes.filter(x=>x.n!==episode.n),journal:c.journal.filter(j=>j.episodeN!==episode.n)}))},
+                      {label:"Excluir",icon:"trash",danger:true,confirm:true,confirmMsg:`Excluir Ep. ${episode.n}?`,toastLabel:`Episódio "${episode.title}" excluído`,onClick:()=>{updCamp(c=>({...c,episodes:c.episodes.filter(x=>x.n!==episode.n),journal:(c.journal||[]).filter(j=>j.episodeN!==episode.n)}));if(hasSb&&camp?._supabaseId)deleteEpisode(camp._supabaseId,episode.n).catch(e=>console.warn('[Mesa] deleteEpisode falhou:',e.message));}},
                     ]}/>}
                   </div>
                 </div>

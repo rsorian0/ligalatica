@@ -268,7 +268,12 @@ export default function App() {
     const ch=sb.channel(`fichas:${camp.id}`)
       .on('postgres_changes',{event:'*',schema:'public',table:'fichas',filter:`local_camp_id=eq.${camp.id}`},
         (payload)=>{
-          if(payload.eventType==='DELETE') return;
+          if(payload.eventType==='DELETE'){
+            // B14: remove jogador do estado local se a ficha foi deletada no DB
+            const email=payload.old?.player_email;
+            if(email) setCamps(prev=>prev.map(c=>c.id!==camp.id?c:{...c,players:(c.players||[]).filter(p=>p.email!==email)}));
+            return;
+          }
           mergeFichaIntoPlayers(payload.new?.data);
         })
       .subscribe();
@@ -425,7 +430,7 @@ export default function App() {
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
       upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFicha] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
-      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho').catch(e=>console.error('[submitFicha] updatePlayerInCamp:',e.message));
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho',p.name||null).catch(e=>console.error('[submitFicha] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:rest.char,message:`${rest.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
@@ -471,7 +476,7 @@ export default function App() {
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
       upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFichaVaesen] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
-      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho').catch(e=>console.error('[submitFichaVaesen] updatePlayerInCamp:',e.message));
+      if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho',p.name||null).catch(e=>console.error('[submitFichaVaesen] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:data.char,message:`${data.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
   };
@@ -589,7 +594,7 @@ export default function App() {
       // liberarFichaAsMaster: atualiza fichas.data->status E campanhas.data.players->status
       // (o RPC cuida de ambas as tabelas — dispara realtime no jogador automaticamente)
       if(camp._supabaseId&&char.char){
-        liberarFichaAsMaster(camp._supabaseId,char.char)
+        liberarFichaAsMaster(camp._supabaseId,char.char,char.email||null)
           .catch(e=>console.warn('[liberarFicha] liberarFichaAsMaster falhou:',e.message));
       }
     }
@@ -598,13 +603,12 @@ export default function App() {
   // Aprova a entrada de um jogador diretamente pelo card da Mesa (sem precisar abrir a ficha)
   const liberarFichaFor=(player)=>{
     if(!player||!camp) return;
+    if(!player.char){showToast("Jogador ainda não criou ficha.","info");return;}
     updCamp(c=>({...c,players:(c.players||[]).map(p=>p.email===player.email?{...p,status:"liberada"}:p)}));
     showToast(`${player.name||player.email} aprovado na mesa!`);
     if(hasSb&&user?.id){
-      // liberarFichaAsMaster: atualiza fichas.data->status E campanhas.data.players->status
-      // (o RPC cuida de ambas as tabelas — dispara realtime no jogador automaticamente)
       if(camp._supabaseId&&player.char){
-        liberarFichaAsMaster(camp._supabaseId,player.char)
+        liberarFichaAsMaster(camp._supabaseId,player.char,player.email||null)
           .catch(e=>console.warn('[liberarFichaFor] liberarFichaAsMaster falhou:',e.message));
       }
     }
@@ -751,6 +755,8 @@ export default function App() {
         updateFichaAsMaster(camp._supabaseId,name,updated)
           .catch(e=>console.warn('[confirmUpgrade] updateFichaAsMaster falhou:',e.message));
       }
+      // B11: atualiza XP em camp_players para mestre ver no card
+      if(camp._supabaseId&&updated.email) offlineUpdatePlayerXp(camp._supabaseId,updated.email,updated.xp);
     }
     // Notifica mestre quando jogador gasta XP
     if(updated&&user?.email===updated.email&&camp?.ownerEmail&&camp.ownerEmail!==user.email){
