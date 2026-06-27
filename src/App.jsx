@@ -255,7 +255,7 @@ export default function App() {
         const players=c.players||[];
         const idx=players.findIndex(p=>p.email===fichaData.email);
         if(idx>=0) return {...c,players:players.map((p,i)=>i===idx?{...p,...fichaData,status:mergeStatus(p.status,fichaData.status)}:p)};
-        return {...c,players:[...players,fichaData]};
+        return c; // jogador não está na mesa — não re-adiciona via ficha
       }));
     };
 
