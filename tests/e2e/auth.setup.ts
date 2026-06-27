@@ -77,9 +77,12 @@ setup('autenticar usuário de teste', async ({ page }) => {
     return false
   }, { timeout: 12_000 })
 
-  // Reload com URL limpa → _initialize() chama _recoverAndRefresh() (lê do storage)
-  // → getSession() retorna sessão → handleLogin → setScreen('mesas')
-  await page.reload()
+  // IMPORTANTE: page.reload() recarregaria a URL atual (http://localhost:5173/#access_token=xxx)
+  // o que faz o Supabase tentar reusar o token (já consumido) → falha → não chama
+  // _recoverAndRefresh() → getSession() retorna null. Usamos page.goto(baseUrl) para
+  // navegar para a URL limpa sem hash → _initialize() chama _recoverAndRefresh() →
+  // lê a sessão do localStorage → getSession() retorna sessão → handleLogin → setScreen('mesas')
+  await page.goto(baseUrl)
 
   // Aguarda a tela de mesas aparecer (indica login bem-sucedido)
   // Usa .first() para evitar strict mode violation (texto aparece em heading + nav)
