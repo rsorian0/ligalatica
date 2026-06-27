@@ -21,6 +21,7 @@ import { upsertCampanha, patchCampanha } from '../lib/campanhas.js'
 export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
   const syncTimerRef = useRef(null)
   const syncStateRef = useRef({})  // campId → { updatedAt }
+  const failCooldownRef = useRef({}) // campId → timestamp do último erro (backoff 30s)
 
   useEffect(() => {
     if (!hasSb || !userId) return
@@ -53,6 +54,10 @@ export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
               continue
             }
 
+            // Backoff: pula camp que falhou recentemente (evita loop infinito)
+            const lastFail = failCooldownRef.current[camp.id]
+            if (lastFail && Date.now() - lastFail < 30_000) continue
+
             // Online: patch atômico com optimistic lock
             const token = syncStateRef.current[camp.id]?.updatedAt ?? null
             const newUpdatedAt = await patchCampanha(camp._supabaseId, { ...patchData, ownerEmail: ownerEmail || null }, token)
@@ -60,9 +65,10 @@ export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
           }
         } catch (e) {
           if (e.isConflict) {
-            // Conflito: invalida token para que o próximo ciclo não use timestamp desatualizado
-            console.warn('[campSync] conflito de concorrência na camp', camp.id, '— invalidando token')
+            // Conflito: invalida token + backoff 30s para não looping
+            console.warn('[campSync] conflito de concorrência na camp', camp.id, '— backoff 30s')
             delete syncStateRef.current[camp.id]
+            failCooldownRef.current[camp.id] = Date.now()
           } else {
             console.warn('[campSync] sync falhou para camp', camp.id, e.message)
           }

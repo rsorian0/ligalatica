@@ -26,11 +26,14 @@ export function KebabMenu({items}) {
   const [pos, setPos] = useState({top:0,right:0});
   const btnRef = useRef(null);
   const menuRef = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(()=>{ mountedRef.current = true; return ()=>{ mountedRef.current = false; }; },[]);
 
   const calcPos = useCallback(()=>{
     if(!btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    setPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
+    if(mountedRef.current) setPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
   },[]);
 
   useEffect(()=>{
@@ -39,7 +42,7 @@ export function KebabMenu({items}) {
     const onDown = e=>{
       if(btnRef.current?.contains(e.target)) return;
       if(menuRef.current?.contains(e.target)) return;
-      setOpen(false); setConfirming(null);
+      if(mountedRef.current){ setOpen(false); setConfirming(null); }
     };
     const onScroll = ()=>{ calcPos(); };
     document.addEventListener("mousedown", onDown);
