@@ -167,7 +167,7 @@ export default function App() {
   } = useNotifications(user);
 
   // Sync de camps: debounce 3s, patch atômico com optimistic lock
-  const { syncStateRef } = useCampSync({
+  const { syncStateRef, refreshToken } = useCampSync({
     camps,
     userId: user?.id,
     enqueue,  // outbox: enfileira patches quando offline
@@ -935,7 +935,7 @@ export default function App() {
     login:    <Login onLogin={(u)=>{setUser(u);goTo("mesas");}} onPendingConfirmation={(email)=>{setPendingEmail(email);setScreen("verifyEmail");}}/>,
     verifyEmail: <VerifyEmail email={pendingEmail} onBack={()=>setScreen("login")}/>,
     mesas:    <Mesas camps={camps} goTo={goTo} setModal={setModal} setCamp={setCamp} setChar={setChar} deleteCampById={deleteCampById} user={user}/>,
-    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor} onCancelInvite={handleCancelInvite}/>,
+    mesa:     <Mesa camp={camp} char={char} role={role} goTo={goTo} setChar={setChar} setUpgrade={setUpgrade} setModal={setModal} updCamp={updCamp} setEditEpisode={setEditEp} setEpWizard={setEpWizard} setNpcEdit={setNpcEdit} user={user} liberarFichaFor={liberarFichaFor} onCancelInvite={handleCancelInvite} refreshToken={refreshToken}/>,
     ficha:    <Ficha {...sharedFicha}/>,
     celebracao:<Celebracao lastEp={lastEp} role={role} char={char} goTo={goTo} camp={camp} onDistribuirXp={distribuirXpGrupo}/>,
     diario:   <Diario camp={camp} goTo={goTo} role={role} updCamp={updCamp}/>,

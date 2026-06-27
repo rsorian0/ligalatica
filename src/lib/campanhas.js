@@ -190,8 +190,6 @@ export async function patchCampanha(supabaseId, patch, expectedUpdatedAt = null)
     p_expected_updated_at:  expectedUpdatedAt ?? null,
   })
   if (error) {
-    // Log completo para diagnóstico
-    console.warn('[patchCampanha] erro', { code: error.code, msg: error.message, hint: error.hint, supabaseId, token: expectedUpdatedAt })
     // Código T0001 = conflito de concorrência (outro cliente modificou antes)
     if (error.code === 'T0001') throw Object.assign(error, { isConflict: true })
     throw error

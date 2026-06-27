@@ -10,7 +10,7 @@ import { showToast } from "../ui/Toast.jsx";
 import { hasSb, sb } from "../../lib/supabase.js";
 import { cancelInvite, removePlayerFromCamp } from "../../lib/fichas.js";
 
-export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null}) {
+export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null,refreshToken=null}) {
   if(!camp) return null;
   return (
     <div>
@@ -62,7 +62,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
               <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
                 <StatusBadge status={p.status}/>
                 {p.xp>0&&<span style={{fontSize:11,color:C.gold,fontWeight:700,display:"flex",alignItems:"center",gap:3}}><Ico k="sparkle" sz={2}/> {p.xp} XP</span>}
-                {role==="mestre"&&<KebabMenu items={[{label:"Remover",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover ${p.char}?`,toastLabel:`Personagem "${p.char}" removido`,onClick:()=>{ if(char?.char===p.char)setChar(null); updCamp(c=>({...c,players:c.players.filter(x=>x.char!==p.char&&x.name!==p.name)})); if(hasSb&&camp._supabaseId&&p.email) removePlayerFromCamp(camp._supabaseId,p.email).catch(e=>console.warn('[Mesa] removePlayerFromCamp falhou:',e.message)); }}]}/>}
+                {role==="mestre"&&<KebabMenu items={[{label:"Remover",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover ${p.char}?`,toastLabel:`Personagem "${p.char}" removido`,onClick:()=>{ if(char?.char===p.char)setChar(null); updCamp(c=>({...c,players:c.players.filter(x=>x.char!==p.char&&x.name!==p.name)})); if(hasSb&&camp._supabaseId&&p.email) removePlayerFromCamp(camp._supabaseId,p.email).then(()=>refreshToken?.(camp.id,camp._supabaseId)).catch(e=>console.warn('[Mesa] removePlayerFromCamp falhou:',e.message)); }}]}/>}
               </div>
             </div>
             );
@@ -77,7 +77,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
                   <p style={{fontSize:13,color:`${C.parch}70`,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{inv.email}</p>
                   <p style={{fontSize:10,color:`${C.parch}30`}}>Enviado em {inv.sentAt} · aguardando aceite</p>
                 </div>
-                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).catch(e=>console.warn('[Mesa] cancelInvite falhou id='+camp._supabaseId,'email='+inv.email,'erro:',e.message));if(onCancelInvite)onCancelInvite(inv.email,camp._supabaseId||camp.id,camp.title);}}]}/>
+                <KebabMenu items={[{label:"Cancelar convite",icon:"trash",danger:true,confirm:true,confirmMsg:"Cancelar convite?",onClick:()=>{updCamp(c=>({...c,invites:c.invites.filter((_,j)=>j!==i)}));if(hasSb&&camp._supabaseId&&inv.email)cancelInvite(camp._supabaseId,inv.email).then(()=>refreshToken?.(camp.id,camp._supabaseId)).catch(e=>console.warn('[Mesa] cancelInvite falhou id='+camp._supabaseId,'email='+inv.email,'erro:',e.message));if(onCancelInvite)onCancelInvite(inv.email,camp._supabaseId||camp.id,camp.title);}}]}/>
               </div>
             ))}
           </>}

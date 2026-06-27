@@ -89,5 +89,18 @@ export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
     return () => clearTimeout(syncTimerRef.current)
   }, [camps, userId]) // eslint-disable-line
 
-  return { syncStateRef }
+  /**
+   * Atualiza o token de lock para uma campanha buscando o updated_at atual do DB.
+   * Chamar após qualquer ação que modifica campanhas no DB (removePlayer, cancelInvite, etc.)
+   * para evitar T0001 na próxima sync.
+   */
+  const refreshToken = async (campLocalId, supabaseId) => {
+    if (!supabaseId) return
+    try {
+      const freshAt = await fetchCampUpdatedAt(supabaseId)
+      if (freshAt) syncStateRef.current[campLocalId] = { updatedAt: freshAt }
+    } catch { /* silencioso */ }
+  }
+
+  return { syncStateRef, refreshToken }
 }
