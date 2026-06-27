@@ -46,7 +46,7 @@ export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
           } else {
             // Camp existente
             // eslint-disable-next-line no-unused-vars
-            const { _supabaseId, _supabaseUpdatedAt, id, title, sistema, status, ownerEmail, owner_id, players, episodes, invites, ...patchData } = camp
+            const { _supabaseId, _supabaseUpdatedAt, id, title, sistema, status, ownerEmail, owner_id, players, episodes, ...patchData } = camp
 
             if (!navigator.onLine) {
               // Offline: enfileira o patch; será aplicado ao reconectar
