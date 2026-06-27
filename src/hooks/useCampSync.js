@@ -9,7 +9,7 @@
 
 import { useEffect, useRef } from 'react'
 import { hasSb } from '../lib/supabase.js'
-import { upsertCampanha, patchCampanha } from '../lib/campanhas.js'
+import { upsertCampanha, patchCampanha, fetchCampUpdatedAt } from '../lib/campanhas.js'
 
 /**
  * @param {object} params
@@ -65,10 +65,20 @@ export function useCampSync({ camps, userId, onNewCamp, enqueue }) {
           }
         } catch (e) {
           if (e.isConflict) {
-            // Conflito: invalida token + backoff 30s para não looping
-            console.warn('[campSync] conflito de concorrência na camp', camp.id, '— backoff 30s')
+            // Conflito: busca updated_at atual do DB para usar na próxima tentativa
+            // Isso elimina o loop — próximo sync usa token fresco e sucede
             delete syncStateRef.current[camp.id]
-            failCooldownRef.current[camp.id] = Date.now()
+            try {
+              const freshAt = await fetchCampUpdatedAt(camp._supabaseId)
+              if (freshAt) {
+                syncStateRef.current[camp.id] = { updatedAt: freshAt }
+                // Token atualizado — não precisa de backoff
+              } else {
+                failCooldownRef.current[camp.id] = Date.now()
+              }
+            } catch {
+              failCooldownRef.current[camp.id] = Date.now()
+            }
           } else {
             console.warn('[campSync] sync falhou para camp', camp.id, e.message)
           }

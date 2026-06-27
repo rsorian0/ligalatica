@@ -170,6 +170,18 @@ export async function upsertCampanha(camp, ownerId) {
  * @param {string|null} expectedUpdatedAt - token de lock otimista; null = sem lock
  * @returns {string|null} novo updated_at, ou null em caso de erro
  */
+/** Busca apenas o updated_at atual de uma campanha (para refresh do token após conflito). */
+export async function fetchCampUpdatedAt(supabaseId) {
+  if (!sb || !supabaseId) return null
+  const { data, error } = await sb
+    .from('campanhas')
+    .select('updated_at')
+    .eq('id', supabaseId)
+    .single()
+  if (error || !data) return null
+  return data.updated_at
+}
+
 export async function patchCampanha(supabaseId, patch, expectedUpdatedAt = null) {
   if (!sb || !supabaseId) return null
   const { data, error } = await sb.rpc('patch_campanha', {
