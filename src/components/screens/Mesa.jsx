@@ -8,10 +8,10 @@ import { StatusBadge } from "../ui/Pips.jsx";
 import { EditBtn, DelBtn, KebabMenu } from "../ui/Buttons.jsx";
 import { showToast } from "../ui/Toast.jsx";
 import { hasSb, sb } from "../../lib/supabase.js";
-import { cancelInvite, removePlayerFromCamp } from "../../lib/fichas.js";
+import { cancelInvite } from "../../lib/fichas.js";
 import { deleteEpisode } from "../../lib/campanhas.js";
 
-export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null,refreshToken=null}) {
+export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,updCamp,setEditEpisode,setEpWizard=()=>{},setNpcEdit=()=>{},user,liberarFichaFor=()=>{},onCancelInvite=null,offlineRemovePlayer=null,refreshToken=null}) {
   if(!camp) return null;
   return (
     <div>
@@ -63,7 +63,7 @@ export default function Mesa({camp,char,role,goTo,setChar,setUpgrade,setModal,up
               <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
                 <StatusBadge status={p.status}/>
                 {p.xp>0&&<span style={{fontSize:11,color:C.gold,fontWeight:700,display:"flex",alignItems:"center",gap:3}}><Ico k="sparkle" sz={2}/> {p.xp} XP</span>}
-                {role==="mestre"&&<KebabMenu items={[{label:"Remover",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover ${p.char}?`,toastLabel:`Personagem "${p.char}" removido`,onClick:()=>{ if(char?.char===p.char)setChar(null); updCamp(c=>({...c,players:c.players.filter(x=>x.char!==p.char&&x.name!==p.name)})); if(hasSb&&camp._supabaseId&&p.email) removePlayerFromCamp(camp._supabaseId,p.email).then(()=>refreshToken?.(camp.id,camp._supabaseId)).catch(e=>console.warn('[Mesa] removePlayerFromCamp falhou:',e.message)); }}]}/>}
+                {role==="mestre"&&<KebabMenu items={[{label:"Remover",icon:"trash",danger:true,confirm:true,confirmMsg:`Remover ${p.char}?`,toastLabel:`Personagem "${p.char}" removido`,onClick:()=>{ if(char?.char===p.char)setChar(null); updCamp(c=>({...c,players:c.players.filter(x=>x.char!==p.char&&x.name!==p.name)})); offlineRemovePlayer?.(camp._supabaseId,p.email,camp.id); }}]}/>}
               </div>
             </div>
             );

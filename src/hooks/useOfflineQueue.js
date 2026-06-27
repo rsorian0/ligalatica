@@ -19,7 +19,7 @@
 
 import { useState, useCallback } from 'react'
 import { patchCampanha, upsertEpisode, updatePlayerXp } from '../lib/campanhas.js'
-import { upsertFicha, updateFichaAsMaster } from '../lib/fichas.js'
+import { upsertFicha, updateFichaAsMaster, removePlayerFromCamp } from '../lib/fichas.js'
 
 const QUEUE_KEY = 'ligalatica-offline-queue'
 
@@ -51,6 +51,7 @@ export function useOfflineQueue() {
    *   update_player_xp:    { supabaseId: string, email: string, xp: number }
    *   update_ficha_master: { supabaseId: string, charName: string, data: object }
    *   upsert_ficha:        { player: object, localCampId: number, ownerId: string }
+   *   remove_camp_player:  { supabaseId: string, email: string }
    */
   const enqueue = useCallback((type, payload) => {
     const queue = readQueue()
@@ -115,6 +116,17 @@ export function useOfflineQueue() {
       } else {
         queue.push({ id: crypto.randomUUID(), type, localCampId: payload.localCampId, ownerId: payload.ownerId, player: payload.player, queuedAt: Date.now() })
       }
+
+    } else if (type === 'remove_camp_player') {
+      // G3: mestre remove jogador — idempotente, substitui por (supabaseId, email)
+      const idx = queue.findIndex(
+        i => i.type === 'remove_camp_player' && i.supabaseId === payload.supabaseId && i.email === payload.email
+      )
+      if (idx >= 0) {
+        queue[idx].queuedAt = Date.now()
+      } else {
+        queue.push({ id: crypto.randomUUID(), type, supabaseId: payload.supabaseId, email: payload.email, queuedAt: Date.now() })
+      }
     }
 
     writeQueue(queue)
@@ -156,6 +168,10 @@ export function useOfflineQueue() {
         } else if (item.type === 'upsert_ficha') {
           // G7: jogador (ou mestre para NPC) criou/editou ficha offline
           await upsertFicha(item.player, item.localCampId, item.ownerId)
+
+        } else if (item.type === 'remove_camp_player') {
+          // G3: mestre removeu jogador enquanto offline
+          await removePlayerFromCamp(item.supabaseId, item.email)
         }
 
         succeeded++
