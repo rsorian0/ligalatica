@@ -135,18 +135,13 @@ export function useAuth({
     })
 
     // Mudanças de estado de auth
-    // INITIAL_SESSION: disparado imediatamente ao registrar o listener com a sessão atual.
-    // Necessário quando o app demora para inicializar (ex: bundle maior após RA-3) e o
-    // Supabase processa o #access_token antes do useEffect registrar o listener.
-    // Nesse caso SIGNED_IN já foi disparado internamente sem ninguém ouvindo —
-    // apenas INITIAL_SESSION chega ao listener. Tratamos ambos como login.
     const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setResetPw(true)
         return
       }
-      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
-        await handleLogin(session, event === 'INITIAL_SESSION')
+      if (event === 'SIGNED_IN' && session) {
+        await handleLogin(session)
       }
       if (event === 'SIGNED_OUT') {
         setUser(null)

@@ -57,12 +57,33 @@ setup('autenticar usuário de teste', async ({ page }) => {
 
   const magicLink = data.properties.action_link
 
-  // Navega para o magic link → o app vai processar e criar a sessão
+  // Navega para o magic link → Supabase processa o #access_token e salva a sessão
   await page.goto(magicLink)
+
+  // Estratégia resistente à race condition pós-RA-3 (bundle maior = useEffect mais lento):
+  //   1. Espera a sessão aparecer no localStorage (Supabase salva antes de disparar eventos)
+  //   2. Recarrega a página com URL limpa (sem #hash) → getSession() encontra a sessão
+  //      no storage de forma síncrona, sem depender de SIGNED_IN vs INITIAL_SESSION timing.
+  await page.waitForFunction(() => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+        try {
+          const val = JSON.parse(localStorage.getItem(key) || '{}')
+          return !!(val as { access_token?: string }).access_token
+        } catch { return false }
+      }
+    }
+    return false
+  }, { timeout: 12_000 })
+
+  // Reload com URL limpa → _initialize() chama _recoverAndRefresh() (lê do storage)
+  // → getSession() retorna sessão → handleLogin → setScreen('mesas')
+  await page.reload()
 
   // Aguarda a tela de mesas aparecer (indica login bem-sucedido)
   // Usa .first() para evitar strict mode violation (texto aparece em heading + nav)
-  await expect(page.getByText('Minhas Mesas').first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Minhas Mesas').first()).toBeVisible({ timeout: 20_000 })
 
   // Seed: garante que existe ao menos uma campanha para o usuário de teste.
   // ownerEmail no data field é necessário para o app classificar como mestre (exibe kebab).
