@@ -619,6 +619,9 @@ export default function App() {
 
   if(screen==="login"||screen==="verifyEmail") return <div style={{background:C.nightDark,color:C.parch,minHeight:"100dvh"}}>{ActiveScreen}{modalsJSX}</div>;
 
+  // Props comuns para NavBtn (screen ativo, camp, char, goTo, setChar)
+  const nav = { screen, camp, char, goTo, setChar };
+
   const myNotifList = user ? myNotifs(user.email) : [];
   const myUnread = user ? unreadCount(user.email) : 0;
   const goToFicha = (campId, charName) => {
