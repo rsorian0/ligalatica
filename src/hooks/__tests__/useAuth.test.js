@@ -112,9 +112,10 @@ describe('useAuth', () => {
   it('popula user com dados do profile ao detectar sessão existente', async () => {
     sbMock.auth.getSession.mockResolvedValue({ data: { session: mockSession } })
     const { setUser } = renderUseAuth()
-    await waitFor(() => expect(setUser).toHaveBeenCalled())
-    const call = setUser.mock.calls[0][0]
-    const result = typeof call === 'function' ? call(null) : call
+    // handleLogin chama setUser 2x: (1) fallback imediato, (2) profile do banco em background
+    await waitFor(() => expect(setUser).toHaveBeenCalledTimes(2))
+    const lastCall = setUser.mock.calls[setUser.mock.calls.length - 1][0]
+    const result = typeof lastCall === 'function' ? lastCall(null) : lastCall
     expect(result.id).toBe('uid-teste')
     expect(result.email).toBe('user@test.com')
     expect(result.name).toBe('Usuário Banco')
