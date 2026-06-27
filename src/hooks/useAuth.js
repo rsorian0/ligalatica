@@ -111,13 +111,28 @@ export function useAuth({
 
   // Ações de login: executadas tanto no getSession inicial quanto no onAuthStateChange
   const handleLogin = async (session, isFirstLogin = false) => {
-    const u = await loadProfile(session)
+    // Muda tela imediatamente com dados básicos — não espera loadProfile.
+    // Em CI (staging lento) a query ao profiles pode demorar e bloquear setScreen.
+    const fallback = {
+      id:       session.user.id,
+      email:    session.user.email,
+      name:     session.user.user_metadata?.name || session.user.email.split('@')[0],
+      avatarId: null,
+    }
     setUser(prev => {
-      // Se já está logado, atualiza apenas nome/avatar (evita resetar id/email)
-      if (prev?.id && !isFirstLogin) return { ...prev, name: u.name, avatarId: u.avatarId }
-      return u
+      if (prev?.id && !isFirstLogin) return prev   // já logado: não reseta
+      return fallback
     })
     setScreen(s => s === 'login' ? 'mesas' : s)
+
+    // Carrega nome e avatar em background — atualiza sem bloquear a UI
+    loadProfile(session).then(u => {
+      setUser(prev => {
+        if (!prev?.id) return u
+        return { ...prev, name: u.name, avatarId: u.avatarId }
+      })
+    })
+
     syncCamps(session.user.id)
     syncNotifs(session.user.id, session.user.email).then(() => syncPendingInvites(session.user.email))
     processInviteToken(session.user.id)
@@ -135,13 +150,18 @@ export function useAuth({
     })
 
     // Mudanças de estado de auth
+    // INITIAL_SESSION: disparado imediatamente ao registrar o listener com a sessão atual.
+    // Necessário quando o app demora para inicializar (ex: bundle maior após RA-3) e o
+    // Supabase processa o #access_token antes do useEffect registrar o listener.
+    // Nesse caso SIGNED_IN já foi disparado internamente sem ninguém ouvindo —
+    // apenas INITIAL_SESSION chega ao listener. Tratamos ambos como login.
     const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setResetPw(true)
         return
       }
-      if (event === 'SIGNED_IN' && session) {
-        await handleLogin(session)
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
+        await handleLogin(session, event === 'INITIAL_SESSION')
       }
       if (event === 'SIGNED_OUT') {
         setUser(null)
