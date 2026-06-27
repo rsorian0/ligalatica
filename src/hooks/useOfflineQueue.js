@@ -19,6 +19,7 @@
 
 import { useState, useCallback } from 'react'
 import { patchCampanha, upsertEpisode, updatePlayerXp } from '../lib/campanhas.js'
+import { upsertFicha, updateFichaAsMaster } from '../lib/fichas.js'
 
 const QUEUE_KEY = 'ligalatica-offline-queue'
 
@@ -43,11 +44,13 @@ export function useOfflineQueue() {
   /**
    * Adiciona ou mescla uma mutation na fila.
    *
-   * @param {'patch_camp'|'upsert_episode'|'update_player_xp'} type
+   * @param {'patch_camp'|'upsert_episode'|'update_player_xp'|'update_ficha_master'|'upsert_ficha'} type
    * @param {object} payload
-   *   patch_camp:       { supabaseId: string, patch: object }
-   *   upsert_episode:   { supabaseId: string, ep: object }
-   *   update_player_xp: { supabaseId: string, email: string, xp: number }
+   *   patch_camp:          { supabaseId: string, patch: object }
+   *   upsert_episode:      { supabaseId: string, ep: object }
+   *   update_player_xp:    { supabaseId: string, email: string, xp: number }
+   *   update_ficha_master: { supabaseId: string, charName: string, data: object }
+   *   upsert_ficha:        { player: object, localCampId: number, ownerId: string }
    */
   const enqueue = useCallback((type, payload) => {
     const queue = readQueue()
@@ -87,6 +90,31 @@ export function useOfflineQueue() {
       } else {
         queue.push({ id: crypto.randomUUID(), type, supabaseId: payload.supabaseId, email: payload.email, xp: payload.xp, queuedAt: Date.now() })
       }
+
+    } else if (type === 'update_ficha_master') {
+      // G6: mestre atualiza ficha de um jogador — dedup por (supabaseId, charName), merge data
+      const idx = queue.findIndex(
+        i => i.type === 'update_ficha_master' && i.supabaseId === payload.supabaseId && i.charName === payload.charName
+      )
+      if (idx >= 0) {
+        queue[idx].data     = { ...queue[idx].data, ...payload.data }
+        queue[idx].queuedAt = Date.now()
+      } else {
+        queue.push({ id: crypto.randomUUID(), type, supabaseId: payload.supabaseId, charName: payload.charName, data: payload.data, queuedAt: Date.now() })
+      }
+
+    } else if (type === 'upsert_ficha') {
+      // G7: jogador (ou mestre para NPC) salva ficha — dedup por (localCampId, charName)
+      const idx = queue.findIndex(
+        i => i.type === 'upsert_ficha' && String(i.localCampId) === String(payload.localCampId) && i.player?.char === payload.player?.char
+      )
+      if (idx >= 0) {
+        queue[idx].player   = { ...queue[idx].player, ...payload.player }
+        queue[idx].ownerId  = payload.ownerId
+        queue[idx].queuedAt = Date.now()
+      } else {
+        queue.push({ id: crypto.randomUUID(), type, localCampId: payload.localCampId, ownerId: payload.ownerId, player: payload.player, queuedAt: Date.now() })
+      }
     }
 
     writeQueue(queue)
@@ -120,6 +148,14 @@ export function useOfflineQueue() {
 
         } else if (item.type === 'update_player_xp') {
           await updatePlayerXp(item.supabaseId, item.email, item.xp)
+
+        } else if (item.type === 'update_ficha_master') {
+          // G6: mestre atualizou ficha de jogador enquanto offline
+          await updateFichaAsMaster(item.supabaseId, item.charName, item.data)
+
+        } else if (item.type === 'upsert_ficha') {
+          // G7: jogador (ou mestre para NPC) criou/editou ficha offline
+          await upsertFicha(item.player, item.localCampId, item.ownerId)
         }
 
         succeeded++

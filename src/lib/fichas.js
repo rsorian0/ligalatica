@@ -212,8 +212,10 @@ export async function acceptInviteByToken(token) {
 }
 
 /**
- * Adiciona o usuário autenticado como jogador na campanha via RPC security-definer.
- * Necessário porque o jogador não é owner da campanha (não pode fazer UPDATE via RLS).
+ * @deprecated Usar acceptInviteAndJoin — único fluxo correto de aceite de convite.
+ * join_camp_as_player exige invite já aceito (status='aceito') desde migration G5;
+ * portanto não há cenário legítimo para chamar esta função diretamente.
+ * Mantida para compatibilidade com testes E2E existentes.
  */
 export async function joinCampAsPlayer(campanhaId, playerName) {
   if (!sb || !campanhaId) return null
@@ -271,6 +273,7 @@ export async function fetchPendingInvitesByEmail(email) {
     .select('token, camp_title, campanha_id, local_camp_id, inviter_id')
     .eq('invitee_email', email)
     .eq('status', 'pendente')
+    .gt('expires_at', new Date().toISOString())  // G1: filtra convites expirados
   if (error) { console.warn('[invites] erro ao buscar pendentes:', error.message); return [] }
   return data || []
 }

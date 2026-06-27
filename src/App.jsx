@@ -366,6 +366,23 @@ export default function App() {
     updatePlayerXp(supabaseId, email, xp).catch(e => console.warn('[xp] updatePlayerXp falhou:', e.message))
   }, [enqueue])
 
+  // G6: wrapper offline para mestre editar ficha de jogador
+  const offlineUpdateFichaAsMaster = useCallback((supabaseId, charName, data) => {
+    if (!supabaseId || !charName) return
+    if (!navigator.onLine) { enqueue('update_ficha_master', { supabaseId, charName, data }); return }
+    updateFichaAsMaster(supabaseId, charName, data)
+      .catch(e => console.warn('[ficha] updateFichaAsMaster falhou:', e.message))
+  }, [enqueue])
+
+  // G7: wrapper offline para jogador (ou mestre, no caso de NPCs) salvar ficha
+  // onError: callback opcional chamado em falhas online (ex: showToast)
+  const offlineUpsertFicha = useCallback((player, localCampId, ownerId, { onError } = {}) => {
+    if (!localCampId || !ownerId || !player?.char) return
+    if (!navigator.onLine) { enqueue('upsert_ficha', { player, localCampId, ownerId }); return }
+    upsertFicha(player, localCampId, ownerId)
+      .catch(e => { console.error('[ficha] upsertFicha falhou:', e.message); onError?.(e) })
+  }, [enqueue])
+
   const deleteCampById=(id)=>{
     setCamps(prev=>prev.filter(c=>c.id!==id));
     if(camp?.id===id){setCamp(null);setChar(null);setUpgrade(null);goTo('mesas');}
@@ -385,13 +402,11 @@ export default function App() {
         clearTimeout(fichaTimerRef.current);
         fichaTimerRef.current=setTimeout(()=>{
           if(user.email===char?.email){
-            // Jogador edita a própria ficha
-            upsertFicha(updated,camp.id,user.id)
-              .catch(e=>{console.error('[updChar] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
+            // Jogador edita a própria ficha (G7: offline-safe)
+            offlineUpsertFicha(updated,camp.id,user.id,{onError:e=>showToast('Erro ao salvar ficha: '+e.message,'error')});
           } else if(camp._supabaseId){
-            // Mestre edita ficha do jogador via RPC security-definer
-            updateFichaAsMaster(camp._supabaseId,char?.char,updated)
-              .catch(e=>console.error('[updChar] updateFichaAsMaster FALHOU:',e.message));
+            // Mestre edita ficha do jogador (G6: offline-safe)
+            offlineUpdateFichaAsMaster(camp._supabaseId,char?.char,updated);
           }
         },2000);
       }
@@ -429,7 +444,7 @@ export default function App() {
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFicha] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
+      offlineUpsertFicha(p,camp.id,user.id,{onError:e=>showToast('Erro ao salvar ficha: '+e.message,'error')});
       if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,rest.char,'rascunho',p.name||null).catch(e=>console.error('[submitFicha] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:rest.char,message:`${rest.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
@@ -475,7 +490,7 @@ export default function App() {
     setChar(p);setModal(null);goTo("ficha");
     showToast("Ficha enviada para aprovação","info");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(p,camp.id,user.id).catch(e=>{console.error('[submitFichaVaesen] upsertFicha FALHOU:',e.message);showToast('Erro ao salvar ficha: '+e.message,'error');});
+      offlineUpsertFicha(p,camp.id,user.id,{onError:e=>showToast('Erro ao salvar ficha: '+e.message,'error')});
       if(camp._supabaseId) updatePlayerInCamp(camp._supabaseId,data.char,'rascunho',p.name||null).catch(e=>console.error('[submitFichaVaesen] updatePlayerInCamp:',e.message));
     }
     if(camp.ownerEmail&&camp.ownerEmail!==user?.email) addNotification({for:camp.ownerEmail,type:"ficha_criada",campId:camp.id,campTitle:camp.title,charName:data.char,message:`${data.char} criou a ficha e aguarda sua aprovação na mesa "${camp.title}".`});
@@ -496,7 +511,7 @@ export default function App() {
     updCamp(c=>({...c,npcs:[...(c.npcs||[]),npc]}));setChar(npc);setModal(null);goTo("ficha");
     showToast("NPC criado");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(npc,camp.id,user.id).catch(e=>console.warn('[submitNpcFicha] upsertFicha falhou:',e.message));
+      offlineUpsertFicha(npc,camp.id,user.id);
     }
   };
   const submitNpcFichaVaesen=(data)=>{
@@ -516,7 +531,7 @@ export default function App() {
     updCamp(c=>({...c,npcs:[...(c.npcs||[]),npc]}));setChar(npc);setModal(null);goTo("ficha");
     showToast("NPC criado");
     if(hasSb&&user?.id&&camp?.id){
-      upsertFicha(npc,camp.id,user.id).catch(e=>console.warn('[submitNpcFichaVaesen] upsertFicha falhou:',e.message));
+      offlineUpsertFicha(npc,camp.id,user.id);
     }
   };
 
@@ -749,11 +764,9 @@ export default function App() {
     // Persiste na tabela fichas
     if(hasSb&&user?.id&&updated&&camp?.id){
       if(user.email===updated.email){
-        upsertFicha(updated,camp.id,user.id)
-          .catch(e=>console.warn('[confirmUpgrade] upsertFicha falhou:',e.message));
+        offlineUpsertFicha(updated,camp.id,user.id);  // G7: offline-safe
       } else if(camp._supabaseId){
-        updateFichaAsMaster(camp._supabaseId,name,updated)
-          .catch(e=>console.warn('[confirmUpgrade] updateFichaAsMaster falhou:',e.message));
+        offlineUpdateFichaAsMaster(camp._supabaseId,name,updated);  // G6: offline-safe
       }
       // B11: atualiza XP em camp_players para mestre ver no card
       if(camp._supabaseId&&updated.email) offlineUpdatePlayerXp(camp._supabaseId,updated.email,updated.xp);
@@ -784,8 +797,7 @@ export default function App() {
       if(supabaseId){
         Object.values(updatedMap).forEach(p=>{
           // Persiste XP na ficha (fonte de verdade para dados de personagem)
-          updateFichaAsMaster(supabaseId,p.char,p)
-            .catch(e=>console.warn('[distribuirXpGrupo] updateFichaAsMaster falhou para',p.char,':',e.message));
+          offlineUpdateFichaAsMaster(supabaseId,p.char,p);  // G6: offline-safe
           // Persiste XP em camp_players (lightweight summary para o mestre)
           if(p.email) offlineUpdatePlayerXp(supabaseId,p.email,p.xp);
         });
@@ -886,8 +898,7 @@ export default function App() {
           // Persiste XP nas fichas e em camp_players
           updatedPlayers.forEach(p=>{
             if(p.status==="liberada"&&!p.isNpc&&p.char){
-              updateFichaAsMaster(supabaseId,p.char,p)
-                .catch(e=>console.warn('[episodio] updateFichaAsMaster falhou para',p.char,':',e.message));
+              offlineUpdateFichaAsMaster(supabaseId,p.char,p);  // G6: offline-safe
               if(p.email) offlineUpdatePlayerXp(supabaseId,p.email,p.xp);
             }
           });
